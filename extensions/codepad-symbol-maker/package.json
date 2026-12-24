@@ -7,7 +7,7 @@
   "types": "dist/index.d.ts",
   "scripts": {
     "build": "tsc -b",
-    "test": "npm run build && node --test dist/wizard.test.js dist/template.test.js dist/registry.test.js"
+    "test": "npm run build && node --test dist/wizard.test.js dist/template.test.js dist/registry.test.js dist/references.test.js"
   },
   "devDependencies": {
     "typescript": "^5.9.3",

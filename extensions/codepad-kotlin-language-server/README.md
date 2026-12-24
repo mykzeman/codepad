@@ -16,7 +16,8 @@ don't need a JDK. The LSP message plumbing is Microsoft's
 ## What works
 
 Document symbols (`textDocument/documentSymbol`): the Outline view,
-breadcrumbs, and "Go to Symbol in Editor".
+breadcrumbs, "Go to Symbol in Editor", and Codepad's own "Insert Symbol
+Reference" picker.
 
 ## Not yet built
 
@@ -24,8 +25,6 @@ breadcrumbs, and "Go to Symbol in Editor".
 - Anything across files: workspace symbols, go to definition, references.
 - Syntax errors, types, completion, hover.
 - Syntax highlighting (a grammar or semantic tokens).
-- Feeding these symbols into Codepad's own "Insert Symbol Reference" picker,
-  which still only knows symbols its wizard created.
 
 ## Development
 

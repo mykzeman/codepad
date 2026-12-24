@@ -1,7 +1,7 @@
 # @codepad/symbol-maker
 
 The "create a variable/function/class without typing, reference it later
-without retyping" feature, split into three pieces:
+without retyping" feature, split into four pieces:
 
 - **`wizard.ts`** — `wizardSteps()` derives the click-only step order (one
   per modifier group, then a type step if the kind has any, then naming)
@@ -18,12 +18,11 @@ without retyping" feature, split into three pieces:
   silently leaving literal `{...}` text in the inserted declaration.
 - **`registry.ts`** — `SymbolRegistry`, the per-project store of created
   symbols, searchable by language/kind/scope/name-substring, most recent
-  first. This is the hand-rolled fallback the plan calls out: once the
-  extension host and real language servers exist, lookups should prefer
-  resolving against a language's own LSP symbol index where one exists, and
-  fall back to this registry where it doesn't (C/Kotlin's LSPs are less
-  uniformly reliable than Java's) or for symbols the wizard just created
-  that the language server hasn't reanalyzed yet.
+  first. This is the hand-rolled fallback the plan calls out, for
+  languages without a language server and symbols the server doesn't report.
+- **`references.ts`** — `referenceCandidates()` builds the list the
+  reference picker shows: the open file's language server symbols first,
+  then registry entries they don't cover.
 
 Naming itself isn't implemented in this package — per the plan, it reuses
 [`@codepad/onscreen-keyboard`](../codepad-onscreen-keyboard)'s
@@ -31,10 +30,9 @@ Naming itself isn't implemented in this package — per the plan, it reuses
 
 ## Not yet built
 
-The actual wizard UI (webview panel walking `wizardSteps()`), the
-reference-insertion picker UI over `SymbolRegistry.search()`, and the LSP
-integration for languages that have one — all need the VSCodium extension
-host, which hasn't been started yet.
+References to symbols in other files, beyond ones the wizard created. The
+wizard and picker UI live in
+[`codepad-vscode-extension`](../codepad-vscode-extension).
 
 ## Development
 

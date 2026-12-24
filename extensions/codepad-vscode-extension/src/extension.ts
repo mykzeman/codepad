@@ -1,6 +1,7 @@
 import * as vscode from "vscode";
 import { registerKeyboardPanel, openKeyboardPanel } from "./keyboardPanel";
-import { newSymbolCommand, symbolRegistrySearch } from "./symbolMakerCommand";
+import { newSymbolCommand } from "./symbolMakerCommand";
+import { insertSymbolReferenceCommand } from "./symbolReferenceCommand";
 import { startKotlinLanguageClient, stopKotlinLanguageClient } from "./kotlinLanguageClient";
 import { insertModuleImportCommand } from "./moduleReferenceCommand";
 import {
@@ -28,34 +29,6 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand("codepad.openWorkspace", () => void openWorkspaceCommand()),
     vscode.commands.registerCommand("codepad.openWorkspaceWithWizard", () => void openWorkspaceWithWizardCommand()),
   );
-}
-
-async function insertSymbolReferenceCommand(): Promise<void> {
-  const editor = vscode.window.activeTextEditor;
-  if (!editor) {
-    void vscode.window.showWarningMessage("Codepad: open a file first.");
-    return;
-  }
-
-  const results = symbolRegistrySearch(editor.document.languageId);
-  if (results.length === 0) {
-    void vscode.window.showInformationMessage("Codepad: no symbols created yet for this language.");
-    return;
-  }
-
-  const picked = await vscode.window.showQuickPick(
-    results.map((s) => ({ label: s.name, description: s.kindId, detail: s.type })),
-    { placeHolder: "Insert reference to..." },
-  );
-  if (!picked) {
-    return;
-  }
-
-  await editor.edit((editBuilder) => {
-    for (const selection of editor.selections) {
-      editBuilder.replace(selection, picked.label);
-    }
-  });
 }
 
 export function deactivate(): Promise<void> {
