@@ -24,6 +24,16 @@
         "configuration": "./language-configuration/kotlin.json"
       }
     ],
+    "grammars": [
+      {
+        "language": "kotlin",
+        "scopeName": "source.kotlin",
+        "path": "./syntaxes/kotlin.tmLanguage.json",
+        "tokenTypes": {
+          "meta.template.expression.kotlin": "other"
+        }
+      }
+    ],
     "commands": [
       {
         "command": "codepad.openKeyboard",
@@ -69,6 +79,7 @@
   },
   "scripts": {
     "build": "tsc --noEmit -p tsconfig.json && node esbuild.mjs",
+    "test": "node --test test/kotlinGrammar.test.mjs",
     "package": "npm run build && vsce package --no-dependencies -o codepad.vsix"
   },
   "dependencies": {
@@ -84,6 +95,8 @@
     "@types/node": "^22.20.0",
     "@types/vscode": "^1.125.0",
     "esbuild": "^0.25.0",
-    "@vscode/vsce": "^3.2.1"
+    "@vscode/vsce": "^3.2.1",
+    "vscode-oniguruma": "^2.0.1",
+    "vscode-textmate": "^9.2.0"
   }
 }

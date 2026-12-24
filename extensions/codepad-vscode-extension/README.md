@@ -41,6 +41,9 @@ here.
   manifest also registers `.kt`/`.kts` as the `kotlin` language: VSCodium
   has no built-in Kotlin support, so without that no `kotlin.json` rule set
   would ever match an open file.
+- **`syntaxes/kotlin.tmLanguage.json`** — Kotlin syntax highlighting, as a
+  TextMate grammar so it works with every theme and before the language
+  server has started. Tested in `test/` with the engine VS Code uses.
 - **`ruleSets.ts`** — bundles `c.json`/`java.json`/`kotlin.json` directly
   into the compiled extension via esbuild's JSON loader, so there's no
   runtime file path to resolve.
@@ -60,6 +63,7 @@ internal build task definitions.
 
 ```
 npm run build     # typecheck + esbuild bundle to dist/extension.js
+npm test          # Kotlin grammar tests
 npm run package   # build, then vsce package -> codepad.vsix
 ```
 

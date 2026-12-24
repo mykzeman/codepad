@@ -32,7 +32,9 @@ Codepad's own "Insert Symbol Reference" picker uses both.
 - The implicit lambda parameter `it`, which depends on types.
 - Anything across files: workspace symbols, go to definition, references.
 - Syntax errors, types, completion, hover.
-- Syntax highlighting (a grammar or semantic tokens).
+- Semantic highlighting. Colours come from a TextMate grammar in
+  [`codepad-vscode-extension`](../codepad-vscode-extension), which can only
+  go by spelling: any capitalised name is coloured as a type.
 
 ## Development
 
