@@ -1,6 +1,7 @@
 import * as vscode from "vscode";
 import { registerKeyboardPanel, openKeyboardPanel } from "./keyboardPanel";
 import { newSymbolCommand, symbolRegistrySearch } from "./symbolMakerCommand";
+import { startKotlinLanguageClient, stopKotlinLanguageClient } from "./kotlinLanguageClient";
 import { insertModuleImportCommand } from "./moduleReferenceCommand";
 import {
   blankFileCommand,
@@ -13,6 +14,7 @@ import {
 
 export function activate(context: vscode.ExtensionContext): void {
   registerKeyboardPanel(context);
+  startKotlinLanguageClient(context);
 
   context.subscriptions.push(
     vscode.commands.registerCommand("codepad.openKeyboard", () => openKeyboardPanel(context)),
@@ -56,4 +58,6 @@ async function insertSymbolReferenceCommand(): Promise<void> {
   });
 }
 
-export function deactivate(): void {}
+export function deactivate(): Promise<void> {
+  return stopKotlinLanguageClient();
+}

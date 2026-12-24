@@ -80,6 +80,7 @@ codepad/
     codepad-rules/           (JSON language rule sets + schema)
     codepad-onscreen-keyboard/  (code-block keyboard panel — ported concept from the old WPF app)
     codepad-symbol-maker/     (variable/function/class creation wizard + symbol registry)
+    codepad-kotlin-language-server/ (Kotlin lexer, declaration parser and LSP server)
     codepad-module-reference/ (stdlib + project-dependency browser, import insertion)
   scripts/                   (dev setup, build, package)
 ```
@@ -135,9 +136,11 @@ webview panel with real editor access instead of key injection:
 - Naming step reuses the on-screen keyboard's predictive word list — no free
   typing required.
 - Every created symbol is registered (name, kind, type, declaring file/scope)
-  in a per-project symbol registry. Where the active language has LSP
-  support in VSCodium already (C/C++, Java, Kotlin all do), prefer resolving
-  against the real language server's symbol index over hand-rolled tracking.
+  in a per-project symbol registry. Where the active language has a
+  language server, prefer resolving against its symbol index over
+  hand-rolled tracking. VSCodium has no built-in Kotlin support, so Codepad
+  ships its own server, written from scratch
+  (`codepad-kotlin-language-server`).
 - Reference insertion: a searchable list of existing symbols (filtered by
   kind/scope/recency) that inserts a reference at the cursor on selection.
 

@@ -32,6 +32,12 @@ here.
   from a real document, and where `top-of-file` vs. an empty
   `after-existing-imports` file gets resolved against a real `package`
   declaration line).
+- **`kotlinLanguageClient.ts`** — runs
+  [`@codepad/kotlin-language-server`](../codepad-kotlin-language-server) in
+  its own process (bundled to `dist/kotlinServer.js`) for Kotlin files. The
+  manifest also registers `.kt`/`.kts` as the `kotlin` language: VSCodium
+  has no built-in Kotlin support, so without that no `kotlin.json` rule set
+  would ever match an open file.
 - **`ruleSets.ts`** — bundles `c.json`/`java.json`/`kotlin.json` directly
   into the compiled extension via esbuild's JSON loader, so there's no
   runtime file path to resolve.

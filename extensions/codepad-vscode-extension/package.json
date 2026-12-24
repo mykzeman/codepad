@@ -16,6 +16,14 @@
   "main": "./dist/extension.js",
   "activationEvents": ["onStartupFinished"],
   "contributes": {
+    "languages": [
+      {
+        "id": "kotlin",
+        "aliases": ["Kotlin"],
+        "extensions": [".kt", ".kts"],
+        "configuration": "./language-configuration/kotlin.json"
+      }
+    ],
     "commands": [
       {
         "command": "codepad.openKeyboard",
@@ -67,7 +75,9 @@
     "@codepad/input-core": "0.0.1",
     "@codepad/onscreen-keyboard": "0.0.1",
     "@codepad/symbol-maker": "0.0.1",
-    "@codepad/module-reference": "0.0.1"
+    "@codepad/module-reference": "0.0.1",
+    "@codepad/kotlin-language-server": "0.0.1",
+    "vscode-languageclient": "^12.0.0"
   },
   "devDependencies": {
     "typescript": "^5.9.3",
