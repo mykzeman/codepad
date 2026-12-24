@@ -1,5 +1,7 @@
 import * as vscode from "vscode";
+import type { Local } from "@codepad/kotlin-language-server";
 import { referenceCandidates, type FileSymbol } from "@codepad/symbol-maker";
+import { kotlinLocalsInScope } from "./kotlinLanguageClient";
 import { symbolRegistrySearch } from "./symbolMakerCommand";
 
 export async function insertSymbolReferenceCommand(): Promise<void> {
@@ -9,10 +11,12 @@ export async function insertSymbolReferenceCommand(): Promise<void> {
     return;
   }
 
-  const candidates = referenceCandidates(
-    await fileSymbols(editor.document),
-    symbolRegistrySearch(editor.document.languageId),
-  );
+  const { document, selection } = editor;
+  const [symbols, locals] = await Promise.all([fileSymbols(document), kotlinLocalsInScope(document, selection.start)]);
+  // With real scopes to go by, a wizard-created symbol of this file that the
+  // server doesn't list is out of scope or deleted.
+  const registered = symbolRegistrySearch(document.languageId).filter((s) => !locals || s.scope !== document.uri.fsPath);
+  const candidates = referenceCandidates(symbols, registered, locals?.map(toLocalSymbol));
   if (candidates.length === 0) {
     void vscode.window.showInformationMessage("Codepad: no symbols found in this file yet.");
     return;
@@ -50,6 +54,11 @@ async function fileSymbols(document: vscode.TextDocument): Promise<FileSymbol[]>
     console.error("Codepad: reading document symbols failed", error);
     return [];
   }
+}
+
+function toLocalSymbol(local: Local): FileSymbol {
+  const kind = local.kind === "variable" || local.kind === "function" || local.kind === "class" ? `Local ${local.kind}` : local.kind;
+  return { ...local, kind: kind[0].toUpperCase() + kind.slice(1) };
 }
 
 function toFileSymbol(symbol: vscode.DocumentSymbol): FileSymbol {

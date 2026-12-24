@@ -21,8 +21,8 @@ without retyping" feature, split into four pieces:
   first. This is the hand-rolled fallback the plan calls out, for
   languages without a language server and symbols the server doesn't report.
 - **`references.ts`** — `referenceCandidates()` builds the list the
-  reference picker shows: the open file's language server symbols first,
-  then registry entries they don't cover.
+  reference picker shows: names in scope at the cursor, then the open
+  file's language server symbols, then registry entries they don't cover.
 
 Naming itself isn't implemented in this package — per the plan, it reuses
 [`@codepad/onscreen-keyboard`](../codepad-onscreen-keyboard)'s

@@ -30,6 +30,20 @@ test("adds wizard symbols the file doesn't already list, after the file's own", 
   assert.deepEqual(candidates.map((c) => [c.name, c.kind]), [["count", "Property"], ["local", "variable"]]);
 });
 
+test("locals come first and hide the top-level symbols they shadow", () => {
+  const candidates = referenceCandidates(
+    [{ name: "x", kind: "Property" }, { name: "A", kind: "Class", children: [{ name: "x", kind: "Property" }] }],
+    registered("x", "y"),
+    [{ name: "x", kind: "Parameter", detail: ": Int" }],
+  );
+  assert.deepEqual(candidates.map((c) => [c.name, c.kind, c.container]), [
+    ["x", "Parameter", undefined],
+    ["A", "Class", undefined],
+    ["x", "Property", "A"],
+    ["y", "variable", undefined],
+  ]);
+});
+
 test("works from wizard symbols alone", () => {
   assert.deepEqual(referenceCandidates([], registered("x")).map((c) => c.name), ["x"]);
 });

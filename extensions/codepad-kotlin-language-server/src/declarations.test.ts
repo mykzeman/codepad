@@ -169,7 +169,7 @@ test("ranges cover modifiers and body; name ranges cover just the name", () => {
 });
 
 test("destructuring in scripts declares each name", () => {
-  assert.deepEqual(outline("val (a, _, b: Int) = triple\nfor (i in 1..2) { val hidden = i }"), ["property a", "property b"]);
+  assert.deepEqual(outline("val (a, _, b: Int) = triple\nfor (i in 1..2) { val hidden = i }"), ["property a", "property b : Int"]);
 });
 
 test("half-typed code doesn't lose the declarations after it", () => {

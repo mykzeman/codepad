@@ -25,8 +25,8 @@ here.
   word list, without a custom webview just for naming), then
   `renderDeclaration()`s the result and inserts it as a snippet.
 - **`symbolReferenceCommand.ts`** — `codepad.insertSymbolReference` lists
-  the open file's symbols from its language server (any language that has
-  one), plus wizard-created symbols from the session's `SymbolRegistry`,
+  what's in scope at the cursor (Kotlin only), then the open file's symbols
+  from its language server (any language that has one), then wizard-created symbols from the session's `SymbolRegistry`,
   and inserts the picked name.
 - **`moduleReferenceCommand.ts`** — `codepad.insertModuleImport` searches
   the active language's stdlib index, then resolves a real insertion line

@@ -43,6 +43,17 @@ test("serves document symbols over stdio and follows edits", { timeout: 20_000 }
     });
     assert.deepEqual((await symbols()).map((s) => s.name), ["A", "c"]);
 
+    const position = { line: 1, character: 12 };
+    await client.sendNotification("textDocument/didChange", {
+      textDocument: { uri, version: 3 },
+      contentChanges: [{ text: "class A {\n  fun b(d: Int) {}\n}\n" }],
+    });
+    assert.deepEqual(await client.sendRequest("codepad/localsInScope", { textDocument: { uri }, position }), []);
+    assert.deepEqual(
+      await client.sendRequest("codepad/localsInScope", { textDocument: { uri }, position: { line: 1, character: 17 } }),
+      [{ name: "d", kind: "parameter", detail: ": Int" }],
+    );
+
     await client.sendRequest("shutdown");
     await client.sendNotification("exit");
     assert.equal(await exited, 0);

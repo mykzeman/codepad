@@ -19,8 +19,9 @@ export interface ReferenceCandidate {
 }
 
 /**
- * Everything the reference picker offers: the file's real symbols in source
- * order, then wizard-created ones the language server didn't report (locals,
+ * Everything the reference picker offers: what's in scope at the cursor in
+ * the order given (nearest first), then the file's real symbols in source
+ * order, then wizard-created ones the language server didn't report (in
  * other files, or no language server at all).
  *
  * Entries that would insert the same text for the same thing, such as
@@ -29,8 +30,10 @@ export interface ReferenceCandidate {
 export function referenceCandidates(
   fileSymbols: readonly FileSymbol[],
   registered: readonly RegisteredSymbol[],
+  locals: readonly FileSymbol[] = [],
 ): ReferenceCandidate[] {
-  const candidates: ReferenceCandidate[] = [];
+  const candidates: ReferenceCandidate[] = locals.map(({ name, kind, detail }) => ({ name, kind, detail }));
+  const localNames = new Set(locals.map((l) => l.name));
   const seen = new Set<string>();
 
   const visit = (symbols: readonly FileSymbol[], container?: string): void => {
@@ -38,7 +41,8 @@ export function referenceCandidates(
       const name = insertableName(symbol.name);
       const key = JSON.stringify([name, symbol.kind, container]);
       // A constructor is called by its class's name, which is already listed.
-      if (name && symbol.kind !== "Constructor" && !seen.has(key)) {
+      const isShadowed = !container && localNames.has(name);
+      if (name && !isShadowed && symbol.kind !== "Constructor" && !seen.has(key)) {
         seen.add(key);
         candidates.push({ name, kind: symbol.kind, detail: symbol.detail || undefined, container });
       }

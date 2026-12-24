@@ -11,17 +11,25 @@ don't need a JDK. The LSP message plumbing is Microsoft's
 - **`declarations.ts`**: `parseDeclarations()` finds classes, functions,
   properties and so on, with class members nested. No `vscode` or LSP
   dependency; positions are source offsets.
+- **`locals.ts`**: `localsInScope()` lists the variables, parameters and
+  local functions visible at an offset, nearest first and minus shadowed
+  names.
+- **`tokenCursor.ts`**: reading and stepping over tokens, shared by the two
+  above.
 - **`server.ts`** / **`main.ts`**: the LSP server and its entry point.
 
 ## What works
 
 Document symbols (`textDocument/documentSymbol`): the Outline view,
-breadcrumbs, "Go to Symbol in Editor", and Codepad's own "Insert Symbol
-Reference" picker.
+breadcrumbs, and "Go to Symbol in Editor".
+
+Names in scope at the cursor (`codepad/localsInScope`, a custom request).
+
+Codepad's own "Insert Symbol Reference" picker uses both.
 
 ## Not yet built
 
-- Locals and parameters: function bodies are skipped.
+- The implicit lambda parameter `it`, which depends on types.
 - Anything across files: workspace symbols, go to definition, references.
 - Syntax errors, types, completion, hover.
 - Syntax highlighting (a grammar or semantic tokens).
