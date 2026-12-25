@@ -171,8 +171,12 @@ function getKeyboardHtml(
   .tab.active { background: var(--vscode-button-background); color: var(--vscode-button-foreground); }
   .section { display: none; }
   .section.active { display: block; }
-  .row { display: flex; gap: 3px; margin-bottom: 3px; }
-  button.key { flex: none; min-width: 28px; height: 32px; padding: 0 6px; cursor: pointer; background: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground); border: 1px solid var(--vscode-button-border, transparent); border-radius: 3px; font-size: 12px; }
+  /* Layouts are 15 units wide, so sizing a unit from the panel keeps every key in view. Longer rows wrap. */
+  #sections { container-type: inline-size; }
+  .row { --unit: min(100cqw / 15, 44px); display: flex; margin-bottom: 3px; }
+  .row.wrap { flex-wrap: wrap; row-gap: 3px; }
+  .key { flex: none; box-sizing: border-box; width: calc(var(--unit) * var(--units) - 3px); margin-right: 3px; }
+  button.key { height: max(32px, var(--unit)); padding: 0; white-space: nowrap; overflow: hidden; cursor: pointer; background: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground); border: 1px solid var(--vscode-button-border, transparent); border-radius: 3px; font-size: min(14px, (var(--unit) * var(--units) - 9px) / (var(--chars) * 0.6)); }
   button.key:hover { background: var(--vscode-button-secondaryHoverBackground); }
   button.key.active-modifier { background: var(--vscode-button-background); color: var(--vscode-button-foreground); }
   /* Always takes up the same space, so the keys below never move under the pointer. */
@@ -249,11 +253,12 @@ function getKeyboardHtml(
       const container = document.createElement('div');
       for (const row of rows) {
         const rowEl = document.createElement('div');
-        rowEl.className = 'row';
+        rowEl.className = row.reduce((units, key) => units + key.width, 0) > 15 ? 'row wrap' : 'row';
         for (const key of row) {
           if (key.kind === 'spacer') {
             const spacer = document.createElement('div');
-            spacer.style.width = (key.width * 28) + 'px';
+            spacer.className = 'key';
+            spacer.style.setProperty('--units', key.width);
             rowEl.appendChild(spacer);
             continue;
           }
@@ -262,8 +267,9 @@ function getKeyboardHtml(
           if ((key.kind === 'shift' && shiftActive) || (key.kind === 'capsLock' && capsActive)) {
             btn.className += ' active-modifier';
           }
-          btn.style.minWidth = (key.width * 28) + 'px';
           btn.textContent = keyLabel(key);
+          btn.style.setProperty('--units', key.width);
+          btn.style.setProperty('--chars', btn.textContent.length || 1);
           btn.title = key.id;
           btn.addEventListener('click', () => activate(key));
           rowEl.appendChild(btn);
