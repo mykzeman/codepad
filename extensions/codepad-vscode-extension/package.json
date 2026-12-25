@@ -54,6 +54,10 @@
         "title": "Codepad: Insert Module Import"
       },
       {
+        "command": "codepad.collectFileSymbols",
+        "title": "Codepad: Add File's Symbols to Project"
+      },
+      {
         "command": "codepad.newWorkspaceWizard",
         "title": "Codepad: New Workspace with Wizard"
       },

@@ -1,12 +1,15 @@
 import * as vscode from "vscode";
 import { registerKeyboardPanel, openKeyboardPanel } from "./keyboardPanel";
 import { registerSymbolMakerPanel, openSymbolMakerPanel } from "./symbolMakerPanel";
+import { loadSymbolRegistry } from "./symbolRegistry";
+import { collectFileSymbolsCommand } from "./collectSymbolsCommand";
 import { insertSymbolReferenceCommand } from "./symbolReferenceCommand";
 import { startKotlinLanguageClient, stopKotlinLanguageClient } from "./kotlinLanguageClient";
 import { insertModuleImportCommand } from "./moduleReferenceCommand";
 import { newWorkspaceWithGitAndWizardCommand, newWorkspaceWizardCommand } from "./newWorkspaceWizardCommand";
 
 export function activate(context: vscode.ExtensionContext): void {
+  loadSymbolRegistry(context);
   registerKeyboardPanel(context);
   registerSymbolMakerPanel(context);
   startKotlinLanguageClient(context);
@@ -16,6 +19,7 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand("codepad.newSymbol", () => openSymbolMakerPanel(context)),
     vscode.commands.registerCommand("codepad.insertModuleImport", () => void insertModuleImportCommand()),
     vscode.commands.registerCommand("codepad.insertSymbolReference", () => void insertSymbolReferenceCommand()),
+    vscode.commands.registerCommand("codepad.collectFileSymbols", () => void collectFileSymbolsCommand()),
     vscode.commands.registerCommand("codepad.newWorkspaceWizard", () => void newWorkspaceWizardCommand()),
     vscode.commands.registerCommand("codepad.newWorkspaceWithGitAndWizard", () => void newWorkspaceWithGitAndWizardCommand()),
   );

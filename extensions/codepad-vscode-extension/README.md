@@ -9,7 +9,7 @@ here.
 - **`extension.ts`** — activates on `onStartupFinished` (not lazily on first
   command) since a physically disabled user may not be able to drive the
   keyboard-driven command palette to trigger lazy activation in the first
-  place; registers the four commands below.
+  place; registers the commands below.
 - **`keyboardPanel.ts`** — `codepad.openKeyboard` opens a webview showing
   QWERTY/Blocks/Math/Misc from `@codepad/onscreen-keyboard`, with Blocks
   built from the active file's `codepad-rules` language. Shift/Caps state
@@ -25,8 +25,16 @@ here.
   the last-focused text editor as a snippet.
 - **`symbolReferenceCommand.ts`** — `codepad.insertSymbolReference` lists
   what's in scope at the cursor (Kotlin only), then the open file's symbols
-  from its language server (any language that has one), then wizard-created symbols from the session's `SymbolRegistry`,
-  and inserts the picked name.
+  from its language server (any language that has one), then wizard-created and
+  collected symbols from the project's `SymbolRegistry`, and inserts the
+  picked name.
+- **`collectSymbolsCommand.ts`** — `codepad.collectFileSymbols` adds every
+  symbol the open file declares to the project's list, so other files can
+  reference them. Running it again on a file replaces what it found there
+  before. `fileSymbols.ts` gets them from the language server, or from
+  `scanSymbols()` for C and Java, which have none here.
+- **`symbolRegistry.ts`** — the project's symbol list, saved in the
+  workspace's own storage so it's still there after a restart.
 - **`moduleReferenceCommand.ts`** — `codepad.insertModuleImport` searches
   the active language's stdlib index, then resolves a real insertion line
   from the document (`planImportInsertion()` only reasons about an
@@ -46,6 +54,10 @@ here.
 - **`ruleSets.ts`** — bundles `c.json`/`java.json`/`kotlin.json` directly
   into the compiled extension via esbuild's JSON loader, so there's no
   runtime file path to resolve.
+
+The File, Add and Tools menu entries for these commands aren't in this
+manifest: VS Code has no way for an extension to add to the menu bar, so
+[`03-menus.patch`](../../build/patches/user/03-menus.patch) registers them.
 
 ## Why a `.vsix` install instead of an in-tree VSCodium build extension
 

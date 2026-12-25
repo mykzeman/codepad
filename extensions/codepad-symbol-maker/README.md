@@ -1,7 +1,7 @@
 # @codepad/symbol-maker
 
 The "create a variable/function/class without typing, reference it later
-without retyping" feature, split into four pieces:
+without retyping" feature, split into five pieces:
 
 - **`wizard.ts`** — `wizardSteps()` derives the click-only step order (one
   per modifier group, then a type step if the kind has any, then naming)
@@ -20,6 +20,11 @@ without retyping" feature, split into four pieces:
   symbols, searchable by language/kind/scope/name-substring, most recent
   first. This is the hand-rolled fallback the plan calls out, for
   languages without a language server and symbols the server doesn't report.
+  `collectFile()` records everything found in a file, replacing what was
+  collected from it before.
+- **`scan.ts`** — `scanSymbols()` finds what a C or Java file declares when
+  there's no language server to ask. It skips function bodies, so locals and
+  parameters aren't listed.
 - **`references.ts`** — `referenceCandidates()` builds the list the
   reference picker shows: names in scope at the cursor, then the open
   file's language server symbols, then registry entries they don't cover.
@@ -30,8 +35,8 @@ Naming itself isn't implemented in this package — per the plan, it reuses
 
 ## Not yet built
 
-References to symbols in other files, beyond ones the wizard created. The
-wizard and picker UI live in
+References to symbols in other files, beyond ones the wizard created or
+that were collected from a file. The wizard and picker UI live in
 [`codepad-vscode-extension`](../codepad-vscode-extension).
 
 ## Development

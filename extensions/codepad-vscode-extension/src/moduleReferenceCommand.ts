@@ -1,9 +1,10 @@
 import * as vscode from "vscode";
 import { searchStdlib, planImportInsertion, parseImportPath, type RuleSetImportEntry } from "@codepad/module-reference";
 import { ruleSetForLanguage } from "./ruleSets";
+import { currentTextEditor } from "./symbolMakerPanel";
 
 export async function insertModuleImportCommand(): Promise<void> {
-  const editor = vscode.window.activeTextEditor;
+  const editor = currentTextEditor();
   if (!editor) {
     void vscode.window.showWarningMessage("Codepad: open a file first.");
     return;
