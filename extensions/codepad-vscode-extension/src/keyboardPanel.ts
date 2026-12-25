@@ -327,6 +327,10 @@ function getKeyboardHtml(
       });
     }
 
+    // Keys act on the editor, so clicking one shouldn't move focus here: it
+    // could arrive after the editor was focused, and the key would be lost.
+    document.addEventListener('mousedown', (event) => event.preventDefault());
+
     window.addEventListener('message', ({ data: message }) => {
       if (message.type === 'suggestions') {
         renderSuggestions(message.batch, message.suggestions);
