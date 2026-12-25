@@ -13,14 +13,18 @@ export interface RegisteredSymbol {
   readonly name: string;
   readonly kindId: string;
   readonly languageId: string;
+  /** Its type, or the signature a language server gave for it. */
   readonly type?: string;
   /** Declaring file path, or a project-wide scope identifier for symbols not tied to one file. */
   readonly scope: string;
-  readonly declaration: string;
+  /** The text the wizard inserted. Absent on symbols collected from a file. */
+  readonly declaration?: string;
   readonly createdAt: number;
 }
 
 export type NewSymbol = Omit<RegisteredSymbol, "id" | "createdAt">;
+
+export type CollectedSymbol = Pick<NewSymbol, "name" | "kindId" | "type">;
 
 export interface SymbolQuery {
   readonly languageId?: string;
@@ -39,14 +43,37 @@ function generateId(): string {
 }
 
 export class SymbolRegistry {
-  private readonly symbols: RegisteredSymbol[] = [];
+  private symbols: RegisteredSymbol[];
 
-  constructor(private readonly now: () => number = Date.now) {}
+  /** `initial` restores what a previous session's all() returned. */
+  constructor(
+    private readonly now: () => number = Date.now,
+    initial: readonly RegisteredSymbol[] = [],
+  ) {
+    this.symbols = initial.slice();
+  }
 
   register(symbol: NewSymbol): RegisteredSymbol {
     const registered: RegisteredSymbol = { ...symbol, id: generateId(), createdAt: this.now() };
     this.symbols.push(registered);
     return registered;
+  }
+
+  /**
+   * Records every symbol found in a file, replacing what was collected from
+   * it before so renamed and deleted ones don't linger. Symbols the wizard
+   * made there stay while `text` still mentions them: they may be locals,
+   * which aren't collected.
+   */
+  collectFile(file: Pick<NewSymbol, "scope" | "languageId">, symbols: readonly CollectedSymbol[], text: string): void {
+    const collectedNames = new Set(symbols.map((s) => s.name));
+    const createdAt = this.now();
+    this.symbols = [
+      ...this.symbols.filter(
+        (s) => s.scope !== file.scope || (s.declaration !== undefined && !collectedNames.has(s.name) && text.includes(s.name)),
+      ),
+      ...symbols.map(({ name, kindId, type }) => ({ name, kindId, type, ...file, id: generateId(), createdAt })),
+    ];
   }
 
   all(): readonly RegisteredSymbol[] {

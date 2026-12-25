@@ -2,14 +2,13 @@ import * as vscode from "vscode";
 import {
   validateSelections,
   renderDeclaration,
-  SymbolRegistry,
   type SymbolSelections,
   type RuleSetSymbolKind,
 } from "@codepad/symbol-maker";
 import { PredictionEngine } from "@codepad/onscreen-keyboard";
 import { ruleSetForLanguage } from "./ruleSets";
+import { registerSymbol } from "./symbolRegistry";
 
-const registry = new SymbolRegistry();
 const predictionEngine = new PredictionEngine();
 
 let currentPanel: vscode.WebviewPanel | undefined;
@@ -145,7 +144,7 @@ async function submitSymbol(panel: vscode.WebviewPanel, message: FromWebviewMess
   const declaration = renderDeclaration(symbolKind, selections);
   await editor.insertSnippet(new vscode.SnippetString(declaration));
 
-  registry.register({
+  registerSymbol({
     name: selections.name,
     kindId: symbolKind.id,
     languageId: editor.document.languageId,
@@ -158,8 +157,10 @@ async function submitSymbol(panel: vscode.WebviewPanel, message: FromWebviewMess
   void panel.webview.postMessage({ kind: "inserted", name: selections.name });
 }
 
-export function symbolRegistrySearch(languageId: string, text?: string) {
-  return registry.search({ languageId, text });
+/** The editor a menu command should act on: a Codepad panel may have focus while the file is open beside it. */
+export function currentTextEditor(): vscode.TextEditor | undefined {
+  const { activeTextEditor, visibleTextEditors } = vscode.window;
+  return activeTextEditor ?? visibleTextEditors.find((editor) => editor === targetEditor);
 }
 
 function getNonce(): string {

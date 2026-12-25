@@ -53,3 +53,31 @@ test("search() orders most recently registered first and respects the limit", ()
   const results = registry.search({}, 2);
   assert.deepEqual(results.map((s) => s.name), ["third", "second"]);
 });
+
+test("collectFile() replaces what was collected from the same file and leaves other files alone", () => {
+  const registry = new SymbolRegistry(fakeClock());
+  const run = { name: "run", kindId: "Function" };
+  registry.collectFile({ scope: "a.c", languageId: "c" }, [run, { name: "old", kindId: "Function" }], "");
+  registry.collectFile({ scope: "b.c", languageId: "c" }, [run], "");
+  registry.collectFile({ scope: "a.c", languageId: "c" }, [run, { name: "renamed", kindId: "Function" }], "");
+
+  assert.deepEqual(registry.search({ scope: "a.c" }).map((s) => s.name), ["run", "renamed"]);
+  assert.deepEqual(registry.search({ scope: "b.c" }).map((s) => s.name), ["run"]);
+});
+
+test("collectFile() keeps wizard symbols only while the file still mentions them", () => {
+  const registry = new SymbolRegistry(fakeClock());
+  for (const name of ["local", "deleted", "count"]) {
+    registry.register({ name, kindId: "variable", languageId: "c", scope: "a.c", declaration: `int ${name};` });
+  }
+  registry.collectFile({ scope: "a.c", languageId: "c" }, [{ name: "count", kindId: "Variable" }], "int count; f() { int local; }");
+
+  assert.deepEqual(registry.all().map((s) => [s.name, s.kindId]), [["local", "variable"], ["count", "Variable"]]);
+});
+
+test("a registry restored from all() has the same symbols", () => {
+  const registry = new SymbolRegistry(fakeClock());
+  registry.collectFile({ scope: "a.c", languageId: "c" }, [{ name: "run", kindId: "Function" }], "");
+  const restored = new SymbolRegistry(fakeClock(), JSON.parse(JSON.stringify(registry.all())));
+  assert.deepEqual(restored.search({ languageId: "c" }).map((s) => s.name), ["run"]);
+});

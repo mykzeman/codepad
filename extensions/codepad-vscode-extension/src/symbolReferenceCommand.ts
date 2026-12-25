@@ -1,11 +1,13 @@
 import * as vscode from "vscode";
 import type { Local } from "@codepad/kotlin-language-server";
 import { referenceCandidates, type FileSymbol } from "@codepad/symbol-maker";
+import { fileSymbols } from "./fileSymbols";
 import { kotlinLocalsInScope } from "./kotlinLanguageClient";
-import { symbolRegistrySearch } from "./symbolMakerPanel";
+import { currentTextEditor } from "./symbolMakerPanel";
+import { projectSymbols } from "./symbolRegistry";
 
 export async function insertSymbolReferenceCommand(): Promise<void> {
-  const editor = vscode.window.activeTextEditor;
+  const editor = currentTextEditor();
   if (!editor) {
     void vscode.window.showWarningMessage("Codepad: open a file first.");
     return;
@@ -13,12 +15,12 @@ export async function insertSymbolReferenceCommand(): Promise<void> {
 
   const { document, selection } = editor;
   const [symbols, locals] = await Promise.all([fileSymbols(document), kotlinLocalsInScope(document, selection.start)]);
-  // With real scopes to go by, a wizard-created symbol of this file that the
-  // server doesn't list is out of scope or deleted.
-  const registered = symbolRegistrySearch(document.languageId).filter((s) => !locals || s.scope !== document.uri.fsPath);
+  // With real scopes to go by, a listed symbol of this file that the server
+  // doesn't report is out of scope or deleted.
+  const registered = projectSymbols(document).filter((s) => !locals || s.scope !== document.uri.fsPath);
   const candidates = referenceCandidates(symbols, registered, locals?.map(toLocalSymbol));
   if (candidates.length === 0) {
-    void vscode.window.showInformationMessage("Codepad: no symbols found in this file yet.");
+    void vscode.window.showInformationMessage("Codepad: no symbols found in this file or the project's list yet.");
     return;
   }
 
@@ -41,31 +43,7 @@ export async function insertSymbolReferenceCommand(): Promise<void> {
   });
 }
 
-/** Asks whichever language server handles the document, so this isn't limited to Kotlin. Empty if there is none. */
-async function fileSymbols(document: vscode.TextDocument): Promise<FileSymbol[]> {
-  try {
-    const symbols = await vscode.commands.executeCommand<vscode.DocumentSymbol[] | undefined>(
-      "vscode.executeDocumentSymbolProvider",
-      document.uri,
-    );
-    return (symbols ?? []).map(toFileSymbol);
-  } catch (error) {
-    // Wizard-created symbols can still be offered.
-    console.error("Codepad: reading document symbols failed", error);
-    return [];
-  }
-}
-
 function toLocalSymbol(local: Local): FileSymbol {
   const kind = local.kind === "variable" || local.kind === "function" || local.kind === "class" ? `Local ${local.kind}` : local.kind;
   return { ...local, kind: kind[0].toUpperCase() + kind.slice(1) };
-}
-
-function toFileSymbol(symbol: vscode.DocumentSymbol): FileSymbol {
-  return {
-    name: symbol.name,
-    kind: vscode.SymbolKind[symbol.kind],
-    detail: symbol.detail,
-    children: symbol.children?.map(toFileSymbol),
-  };
 }
