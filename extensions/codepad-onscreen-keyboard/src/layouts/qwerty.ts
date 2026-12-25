@@ -21,7 +21,7 @@ export const QWERTY_ROWS: readonly (readonly KeyDefinition[])[] = [
     charKey("digit0", "0", ")"),
     charKey("minus", "-", "_"),
     charKey("equals", "=", "+"),
-    commandKey("backspace", "Backspace", "deleteLeft", undefined, 2),
+    commandKey("backspace", "Bksp", "deleteLeft", undefined, 2),
   ],
   [
     commandKey("tab", "Tab", "tab", undefined, 1.5),
