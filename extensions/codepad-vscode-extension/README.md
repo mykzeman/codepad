@@ -16,7 +16,8 @@ here.
   lives in the webview's own JS; clicks resolve to a normalized message
   (`insertText` / `insertSnippet` / `runCommand`) the extension host applies
   against the last-focused text editor (tracked separately, since focusing
-  the webview clears `vscode.window.activeTextEditor`).
+  the webview clears `vscode.window.activeTextEditor`). Commands go to
+  whatever has focus, so `runCommand` focuses that editor first.
 - **`keyboardSuggestions.ts`** — autocomplete for that panel. VS Code opens
   its suggestion popup only for real keystrokes, not for text an extension
   inserts, so the panel asks for the same completions
