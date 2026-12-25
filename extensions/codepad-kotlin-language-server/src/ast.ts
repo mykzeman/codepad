@@ -104,6 +104,8 @@ export interface ClassDeclaration extends DeclarationNode {
   readonly parameters?: readonly Parameter[];
   readonly supertypes: readonly Supertype[];
   readonly entries: readonly EnumEntry[];
+  /** Where its "{" is, if it has a body. */
+  readonly bodyStart?: number;
   readonly members: readonly Statement[];
 }
 
@@ -125,6 +127,8 @@ export interface ObjectDeclaration extends DeclarationNode {
   readonly kind: "object";
   readonly name?: Name;
   readonly supertypes: readonly Supertype[];
+  /** Where its "{" is, if it has a body. */
+  readonly bodyStart?: number;
   readonly members: readonly Statement[];
 }
 

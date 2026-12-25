@@ -11,6 +11,9 @@ don't need a JDK. The LSP message plumbing is Microsoft's
 - **`parser.ts`**: `parseKotlin()` turns a file into a full syntax tree
   (`ast.ts`) and lists its syntax errors. It never throws, and reports at
   most one error per statement.
+- **`completion.ts`**: `completionsAt()` lists what could be typed at an
+  offset. It parses the file with a made-up name at the cursor, then goes by
+  where that name lands in the tree.
 - **`declarations.ts`**: `parseDeclarations()` finds classes, functions,
   properties and so on, with class members nested. No `vscode` or LSP
   dependency; positions are source offsets.
@@ -26,6 +29,12 @@ don't need a JDK. The LSP message plumbing is Microsoft's
 Syntax errors: missing brackets, unclosed text, unfinished declarations and
 so on, updated as you type.
 
+Completion within a file: names in scope, the file's own functions, classes
+and their members by name (`Color.RED`, `this.name`), argument names, types
+where a type goes, keywords that fit the place, the most used standard
+library names, and Codepad's code blocks, which the client passes in as
+`initializationOptions`. Nothing is offered where a new name is being made up.
+
 Document symbols (`textDocument/documentSymbol`): the Outline view,
 breadcrumbs, and "Go to Symbol in Editor".
 
@@ -36,8 +45,10 @@ Codepad's own "Insert Symbol Reference" picker uses both.
 ## Not yet built
 
 - The implicit lambda parameter `it`, which depends on types.
-- Anything across files: workspace symbols, go to definition, references.
-- Types, completion, hover, and errors that aren't about syntax, such as an
+- The full standard library, and imports.
+- Anything across files beyond offering their words: workspace symbols, go to definition, references.
+- Types, and what needs them: completion after a value (`customer.`), hover,
+  and errors that aren't about syntax, such as an
   unknown name.
 - Semantic highlighting. Colours come from a TextMate grammar in
   [`codepad-vscode-extension`](../codepad-vscode-extension), which can only

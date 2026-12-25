@@ -3,10 +3,13 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import * as path from "node:path";
 import {
+  CompletionItemKind,
+  InsertTextFormat,
   StreamMessageReader,
   StreamMessageWriter,
   SymbolKind,
   createProtocolConnection,
+  type CompletionItem,
   type DocumentSymbol,
   type PublishDiagnosticsParams,
 } from "vscode-languageserver/node";
@@ -21,6 +24,7 @@ test("serves document symbols over stdio and follows edits", { timeout: 20_000 }
       processId: process.pid,
       rootUri: null,
       capabilities: {},
+      initializationOptions: { blocks: [{ id: "when", label: "when", template: "when ($1) {}" }] },
     });
     assert.equal(capabilities.documentSymbolProvider, true);
     await client.sendNotification("initialized", {});
@@ -54,6 +58,22 @@ test("serves document symbols over stdio and follows edits", { timeout: 20_000 }
       await client.sendRequest("codepad/localsInScope", { textDocument: { uri }, position: { line: 1, character: 17 } }),
       [{ name: "d", kind: "parameter", detail: ": Int" }],
     );
+
+    const items = await client.sendRequest<CompletionItem[]>("textDocument/completion", {
+      textDocument: { uri },
+      position: { line: 1, character: 17 },
+    });
+    assert.deepEqual(items[0], {
+      label: "d",
+      labelDetails: { detail: ": Int" },
+      detail: "d: Int",
+      kind: CompletionItemKind.Variable,
+      insertTextFormat: InsertTextFormat.PlainText,
+      sortText: "00000",
+    });
+    const when = items.find((i) => i.label === "when");
+    assert.equal(when?.insertText, "when ($1) {}");
+    assert.equal(when?.insertTextFormat, InsertTextFormat.Snippet);
 
     const nextDiagnostics = () =>
       new Promise<PublishDiagnosticsParams>((resolve) => client.onNotification("textDocument/publishDiagnostics", resolve));
