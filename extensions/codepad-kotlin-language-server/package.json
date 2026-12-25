@@ -2,12 +2,12 @@
   "name": "@codepad/kotlin-language-server",
   "version": "0.0.1",
   "private": true,
-  "description": "Kotlin language server written from scratch for Codepad: error-tolerant lexer and declaration parser, served over LSP. Document symbols and local scopes so far.",
+  "description": "Kotlin language server written from scratch for Codepad: error-tolerant lexer and parsers, served over LSP. Syntax errors, document symbols and local scopes so far.",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "scripts": {
     "build": "tsc -b",
-    "test": "npm run build && node --test dist/lexer.test.js dist/declarations.test.js dist/locals.test.js dist/server.test.js"
+    "test": "npm run build && node --test dist/lexer.test.js dist/parser.test.js dist/declarations.test.js dist/locals.test.js dist/server.test.js"
   },
   "dependencies": {
     "vscode-languageserver": "^11.0.2",

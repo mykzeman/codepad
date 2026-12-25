@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { tokenize } from "./lexer";
+import { readString, tokenize } from "./lexer";
 
 const texts = (source: string) => tokenize(source).map((t) => t.text);
 
@@ -41,4 +41,16 @@ test("many nested unterminated templates stay fast", () => {
   const started = performance.now();
   tokenize('"${\n'.repeat(500));
   assert.ok(performance.now() - started < 2000);
+});
+
+test("a string with several dollars takes that many to start a template", () => {
+  assert.deepEqual(texts('$$"${" $$"$${"}"}" c'), ['$$"${"', '$$"$${"}"}"', "c"]);
+});
+
+test("reads the templates and escapes in a string", () => {
+  const source = 'x "a $b \\q ${c}"';
+  const { closed, templates, badEscapes } = readString(source, 2);
+  assert.equal(closed, true);
+  assert.deepEqual(templates.map((t) => source.slice(t.codeStart, t.codeEnd)), ["b", "c"]);
+  assert.deepEqual(badEscapes, [source.indexOf("\\")]);
 });

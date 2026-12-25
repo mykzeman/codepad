@@ -1,13 +1,16 @@
 import {
+  DiagnosticSeverity,
   SymbolKind,
   TextDocumentSyncKind,
   TextDocuments,
   type Connection,
+  type Diagnostic,
   type DocumentSymbol,
   type TextDocumentPositionParams,
 } from "vscode-languageserver/node";
 import { TextDocument } from "vscode-languageserver-textdocument";
 import { localsInScope } from "./locals";
+import { parseKotlin } from "./parser";
 import { parseDeclarations, type Declaration, type DeclarationKind } from "./declarations";
 
 const SYMBOL_KINDS: Record<DeclarationKind, SymbolKind> = {
@@ -29,6 +32,9 @@ const SYMBOL_KINDS: Record<DeclarationKind, SymbolKind> = {
  * snippets and give no way to ask for just the names in scope.
  */
 export const LOCALS_REQUEST = "codepad/localsInScope";
+
+/** Long enough that errors don't flicker between the keystrokes of a word. */
+const DIAGNOSTICS_DELAY_MS = 300;
 
 /** Registers the language server's handlers and starts listening. */
 export function startServer(connection: Connection): void {
@@ -52,8 +58,41 @@ export function startServer(connection: Connection): void {
     return document ? localsInScope(document.getText(), document.offsetAt(position)) : [];
   });
 
+  const pending = new Map<string, NodeJS.Timeout>();
+  documents.onDidChangeContent(({ document: { uri } }) => {
+    // Not the old versions of files that a Git diff opens.
+    if (!/^(file|untitled):/.test(uri)) {
+      return;
+    }
+    clearTimeout(pending.get(uri));
+    pending.set(
+      uri,
+      setTimeout(() => {
+        pending.delete(uri);
+        const document = documents.get(uri);
+        if (document) {
+          void connection.sendDiagnostics({ uri, version: document.version, diagnostics: syntaxErrors(document) });
+        }
+      }, DIAGNOSTICS_DELAY_MS),
+    );
+  });
+  documents.onDidClose(({ document: { uri } }) => {
+    clearTimeout(pending.get(uri));
+    pending.delete(uri);
+    void connection.sendDiagnostics({ uri, diagnostics: [] });
+  });
+
   documents.listen(connection);
   connection.listen();
+}
+
+function syntaxErrors(document: TextDocument): Diagnostic[] {
+  return parseKotlin(document.getText(), { isScript: document.uri.endsWith(".kts") }).errors.map(({ message, start, end }) => ({
+    message,
+    range: { start: document.positionAt(start), end: document.positionAt(end) },
+    severity: DiagnosticSeverity.Error,
+    source: "Kotlin",
+  }));
 }
 
 function toDocumentSymbol(document: TextDocument, declaration: Declaration, isMember: boolean): DocumentSymbol {
