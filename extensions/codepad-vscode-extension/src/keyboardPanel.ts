@@ -70,9 +70,13 @@ export function openKeyboardPanel(context: vscode.ExtensionContext): void {
     languageLabel: ruleSet?.displayName ?? languageId ?? "(no active file)",
   });
 
+  // One at a time: keys take different times to act, and fast clicks must not overtake each other.
+  let queue = Promise.resolve();
   panel.webview.onDidReceiveMessage(
     (message: KeyboardMessage) => {
-      void handleKeyboardMessage(message, suggestions);
+      queue = queue
+        .then(() => handleKeyboardMessage(message, suggestions))
+        .catch((error: unknown) => console.error("Codepad: keyboard key failed", error));
     },
     undefined,
     context.subscriptions,
@@ -122,6 +126,8 @@ async function handleKeyboardMessage(message: KeyboardMessage, suggestions: Keyb
       break;
     case "runCommand":
       if (message.commandId) {
+        // Editor commands act on whatever has focus, which is this panel after a click.
+        await vscode.window.showTextDocument(editor.document, editor.viewColumn ?? vscode.ViewColumn.One);
         await vscode.commands.executeCommand(message.commandId, ...(message.commandArgs ?? []));
       }
       break;
