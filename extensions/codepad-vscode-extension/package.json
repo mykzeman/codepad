@@ -37,11 +37,13 @@
     "commands": [
       {
         "command": "codepad.openKeyboard",
-        "title": "Codepad: Open On-Screen Keyboard"
+        "title": "Codepad: Open On-Screen Keyboard",
+        "icon": "$(keyboard)"
       },
       {
         "command": "codepad.newSymbol",
-        "title": "Codepad: New Symbol"
+        "title": "Codepad: New Symbol",
+        "icon": "$(symbol-variable)"
       },
       {
         "command": "codepad.insertSymbolReference",
@@ -52,30 +54,42 @@
         "title": "Codepad: Insert Module Import"
       },
       {
-        "command": "codepad.blankFile",
-        "title": "Codepad: Blank File"
-      },
-      {
         "command": "codepad.newWorkspaceWizard",
         "title": "Codepad: New Workspace with Wizard"
       },
       {
         "command": "codepad.newWorkspaceWithGitAndWizard",
         "title": "Codepad: New Workspace with Git and Wizard"
-      },
-      {
-        "command": "codepad.newWorkspaceWithGit",
-        "title": "Codepad: New Workspace with Git"
-      },
-      {
-        "command": "codepad.openWorkspace",
-        "title": "Codepad: Open Workspace"
-      },
-      {
-        "command": "codepad.openWorkspaceWithWizard",
-        "title": "Codepad: Open Workspace with Wizard"
       }
-    ]
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "codepad.openKeyboard",
+          "group": "navigation@1",
+          "when": "!isWeb"
+        },
+        {
+          "command": "codepad.newSymbol",
+          "group": "navigation@2",
+          "when": "!isWeb"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "codepad.openKeyboard",
+        "key": "ctrl+alt+k"
+      },
+      {
+        "command": "codepad.newSymbol",
+        "key": "ctrl+alt+n",
+        "when": "editorTextFocus"
+      }
+    ],
+    "configurationDefaults": {
+      "security.workspace.trust.enabled": false
+    }
   },
   "scripts": {
     "build": "tsc --noEmit -p tsconfig.json && node esbuild.mjs",

@@ -17,13 +17,12 @@ here.
   (`insertText` / `insertSnippet` / `runCommand`) the extension host applies
   against the last-focused text editor (tracked separately, since focusing
   the webview clears `vscode.window.activeTextEditor`).
-- **`symbolMakerCommand.ts`** — `codepad.newSymbol` walks
-  `@codepad/symbol-maker`'s `wizardSteps()` via `QuickPick`s (single-select
-  for non-multiple modifier groups, multi-select otherwise), names the
-  symbol through a `QuickPick` whose item list is re-filled from
-  `PredictionEngine.getSuggestions()` on every keystroke (the predictive
-  word list, without a custom webview just for naming), then
-  `renderDeclaration()`s the result and inserts it as a snippet.
+- **`symbolMakerPanel.ts`** — `codepad.newSymbol` opens a webview form built
+  from the active language's `symbolKinds`: kind, modifiers and type are
+  picked by clicking, and the name field offers
+  `PredictionEngine.getSuggestions()` as you go. Insert validates the
+  choices, renders them with `renderDeclaration()` and adds the result to
+  the last-focused text editor as a snippet.
 - **`symbolReferenceCommand.ts`** — `codepad.insertSymbolReference` lists
   what's in scope at the cursor (Kotlin only), then the open file's symbols
   from its language server (any language that has one), then wizard-created symbols from the session's `SymbolRegistry`,

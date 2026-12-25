@@ -129,6 +129,10 @@ else
     git reset -q --hard HEAD~
   done
   rm -rf .build out*
+  # build_cli.sh's own `mkdir openssl` (no -p) fails if a prior run's
+  # extracted @vscode/openssl-prebuilt tarball is still sitting here -
+  # gitignored, so `git reset --hard` above doesn't touch it.
+  rm -rf cli/openssl
   cd ..
 fi
 
@@ -157,3 +161,18 @@ if [[ -f "${SCRIPT_DIR}/icons/stable/codium_clt.svg" ]]; then
 fi
 
 . build.sh
+
+# codepad-vscode-extension ships as a regular installed extension, not a
+# core-build-integrated one - build.sh's packaging above has no knowledge of
+# it. Package it and install into the packaged app's own CLI so a fresh
+# build actually has Codepad's commands (on-screen keyboard, symbol maker,
+# workspace wizard) wired up, instead of leaving the welcome page's Codepad
+# entries pointing at commands nothing has registered.
+CODEPAD_EXT_DIR="${SCRIPT_DIR}/../extensions/codepad-vscode-extension"
+CODEPAD_CLI="${VSCODIUM_DIR}/VSCode-win32-${VSCODE_ARCH}/bin/codepad.cmd"
+if [[ -d "${CODEPAD_EXT_DIR}" && -f "${CODEPAD_CLI}" ]]; then
+  ( cd "${CODEPAD_EXT_DIR}" && npm run package )
+  "${CODEPAD_CLI}" --install-extension "${CODEPAD_EXT_DIR}/codepad.vsix" --force
+else
+  echo "codepad-vscode-extension or the packaged CLI not found - skipping extension install."
+fi

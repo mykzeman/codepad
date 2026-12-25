@@ -19,24 +19,22 @@ const STARTER_FILES: Record<string, { fileName: string; content: string }> = {
   },
 };
 
-export async function blankFileCommand(): Promise<void> {
-  await vscode.commands.executeCommand("workbench.action.files.newUntitledFile");
+interface GitExtensionApi {
+  init(root: vscode.Uri): Promise<unknown>;
 }
 
-export async function openWorkspaceCommand(): Promise<void> {
-  await vscode.commands.executeCommand("workbench.action.files.openFolder");
+interface GitExtensionExports {
+  getAPI(version: 1): GitExtensionApi;
 }
 
-export async function openWorkspaceWithWizardCommand(): Promise<void> {
-  await newWorkspaceWizardCommand();
-}
-
-export async function newWorkspaceWithGitCommand(): Promise<void> {
-  await vscode.commands.executeCommand("git.clone");
-}
-
-export async function newWorkspaceWithGitAndWizardCommand(): Promise<void> {
-  await newWorkspaceWizardCommand();
+async function initGitRepo(folderUri: vscode.Uri): Promise<void> {
+  const gitExtension = vscode.extensions.getExtension<GitExtensionExports>("vscode.git");
+  if (!gitExtension) {
+    void vscode.window.showWarningMessage("Codepad: the built-in Git extension isn't available, skipping git init.");
+    return;
+  }
+  const exports = gitExtension.isActive ? gitExtension.exports : await gitExtension.activate();
+  await exports.getAPI(1).init(folderUri);
 }
 
 /**
@@ -44,9 +42,11 @@ export async function newWorkspaceWithGitAndWizardCommand(): Promise<void> {
  * Click-only, no typed paths: language from a QuickPick, folder from the
  * native OS folder picker (which has its own point-and-click "New Folder"
  * affordance), starter file written and the folder opened as the new
- * workspace.
+ * workspace. `initGit` runs `git init` (via the built-in Git extension's
+ * API) before opening, since opening the folder reloads the window and
+ * nothing queued after that call is guaranteed to run.
  */
-export async function newWorkspaceWizardCommand(): Promise<void> {
+async function runNewWorkspaceWizard(options: { initGit: boolean }): Promise<void> {
   const languagePick = await vscode.window.showQuickPick(
     SUPPORTED_LANGUAGES.map((id) => {
       const ruleSet = ruleSetForLanguage(id) as RuleSet;
@@ -75,5 +75,17 @@ export async function newWorkspaceWizardCommand(): Promise<void> {
 
   await vscode.workspace.fs.writeFile(fileUri, Buffer.from(starter.content, "utf8"));
 
+  if (options.initGit) {
+    await initGitRepo(folderUri);
+  }
+
   await vscode.commands.executeCommand("vscode.openFolder", folderUri, { forceNewWindow: false });
+}
+
+export async function newWorkspaceWizardCommand(): Promise<void> {
+  await runNewWorkspaceWizard({ initGit: false });
+}
+
+export async function newWorkspaceWithGitAndWizardCommand(): Promise<void> {
+  await runNewWorkspaceWizard({ initGit: true });
 }

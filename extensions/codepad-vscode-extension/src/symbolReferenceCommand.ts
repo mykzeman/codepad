@@ -2,7 +2,7 @@ import * as vscode from "vscode";
 import type { Local } from "@codepad/kotlin-language-server";
 import { referenceCandidates, type FileSymbol } from "@codepad/symbol-maker";
 import { kotlinLocalsInScope } from "./kotlinLanguageClient";
-import { symbolRegistrySearch } from "./symbolMakerCommand";
+import { symbolRegistrySearch } from "./symbolMakerPanel";
 
 export async function insertSymbolReferenceCommand(): Promise<void> {
   const editor = vscode.window.activeTextEditor;
