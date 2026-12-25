@@ -26,11 +26,11 @@ actually installed, not just the stdlib) is a later addition to this same
 package.
 
 `planImportInsertion()` only reasons about the list of *existing import
-lines* the caller passes in, returning an index within that list. Where an
-empty import block anchors in a file that has none yet (literally
-top-of-file for C vs. after a Java package declaration) needs real document
-access this package doesn't have — `RuleSetImports.insertPosition` is
-exposed for whatever does have that context once the extension host exists.
+lines* the caller passes in, returning an index within that list.
+`importInsertLine()` picks the actual line from the whole file's lines: after
+the existing imports but not inside an `#if` block, or in a file without any,
+below what has to come first (a Java package, C++'s `#pragma once`, C#'s
+`#define`).
 
 ## Development
 

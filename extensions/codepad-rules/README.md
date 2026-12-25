@@ -34,5 +34,7 @@ validate any schema change against it before replicating the shape to
 4. Replace `symbolKinds` with the kinds that make sense for the language
    (Java/Kotlin add visibility modifiers and real classes, for instance).
 5. Replace `imports` with the language's import syntax and stdlib index.
-6. Run `node scripts/validate-rules.js` from the repo root to check the file
+6. Add the file to `RULE_SETS` in `codepad-vscode-extension/src/ruleSets.ts`,
+   and a starter file to `newWorkspaceWizardCommand.ts`.
+7. Run `node scripts/validate-rules.js` from the repo root to check the file
    against the schema before committing.

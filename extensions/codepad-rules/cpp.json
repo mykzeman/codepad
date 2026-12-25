@@ -1,0 +1,199 @@
+{
+  "$schema": "./schema/language-rules.schema.json",
+  "languageId": "cpp",
+  "displayName": "C++",
+  "fileExtensions": [".cpp", ".cc", ".cxx", ".hpp", ".hh", ".hxx", ".h"],
+  "indentation": "brace",
+  "blocks": [
+    {
+      "id": "if",
+      "label": "if",
+      "template": "if (${1:condition}) {\n    $0\n}"
+    },
+    {
+      "id": "if-else",
+      "label": "if / else",
+      "template": "if (${1:condition}) {\n    $0\n} else {\n    \n}"
+    },
+    {
+      "id": "for",
+      "label": "for",
+      "template": "for (int ${1:i} = 0; $1 < ${2:count}; ++$1) {\n    $0\n}"
+    },
+    {
+      "id": "range-for",
+      "label": "range for",
+      "template": "for (const auto& ${1:item} : ${2:collection}) {\n    $0\n}"
+    },
+    {
+      "id": "while",
+      "label": "while",
+      "template": "while (${1:condition}) {\n    $0\n}"
+    },
+    {
+      "id": "do-while",
+      "label": "do / while",
+      "template": "do {\n    $0\n} while (${1:condition});"
+    },
+    {
+      "id": "function",
+      "label": "function",
+      "template": "${1:void} ${2:name}(${3:}) {\n    $0\n}"
+    },
+    {
+      "id": "class",
+      "label": "class",
+      "template": "class ${1:Name} {\npublic:\n    $0\n};"
+    },
+    {
+      "id": "struct",
+      "label": "struct",
+      "template": "struct ${1:Name} {\n    $0\n};"
+    },
+    {
+      "id": "namespace",
+      "label": "namespace",
+      "template": "namespace ${1:name} {\n\n$0\n\n}"
+    },
+    {
+      "id": "lambda",
+      "label": "lambda",
+      "template": "auto ${1:name} = [&](${2:}) {\n    $0\n};"
+    },
+    {
+      "id": "try-catch",
+      "label": "try / catch",
+      "template": "try {\n    $0\n} catch (const ${1:std::exception}& ${2:e}) {\n    \n}"
+    },
+    {
+      "id": "switch",
+      "label": "switch",
+      "template": "switch (${1:expression}) {\n    case ${2:value}:\n        $0\n        break;\n    default:\n        break;\n}"
+    }
+  ],
+  "symbolKinds": [
+    {
+      "id": "variable",
+      "label": "Variable",
+      "modifiers": [
+        {
+          "id": "storage",
+          "label": "Storage",
+          "multiple": true,
+          "options": [
+            { "id": "static", "label": "static", "text": "static " },
+            { "id": "const", "label": "const", "text": "const " },
+            { "id": "constexpr", "label": "constexpr", "text": "constexpr " },
+            { "id": "inline", "label": "inline", "text": "inline " }
+          ]
+        }
+      ],
+      "types": [
+        "int", "float", "double", "bool", "char", "unsigned int", "long", "std::size_t",
+        "std::string", "std::vector<int>", "std::vector<float>",
+        "std::vector<std::string>", "FString", "FVector", "FRotator", "AActor*"
+      ],
+      "template": "{storage}{type} {name}{};"
+    },
+    {
+      "id": "function",
+      "label": "Function",
+      "modifiers": [
+        {
+          "id": "storage",
+          "label": "Storage",
+          "multiple": true,
+          "options": [
+            { "id": "static", "label": "static", "text": "static " },
+            { "id": "const", "label": "const", "text": "const " },
+            { "id": "constexpr", "label": "constexpr", "text": "constexpr " },
+            { "id": "inline", "label": "inline", "text": "inline " }
+          ]
+        }
+      ],
+      "types": [
+        "void", "int", "float", "double", "bool", "char", "unsigned int", "long",
+        "std::size_t", "std::string", "std::vector<int>", "std::vector<float>",
+        "std::vector<std::string>", "FString", "FVector", "FRotator", "AActor*"
+      ],
+      "template": "{storage}{type} {name}() {\n    $0\n}"
+    },
+    {
+      "id": "method",
+      "label": "Method",
+      "modifiers": [
+        {
+          "id": "qualifiers",
+          "label": "Qualifiers",
+          "multiple": true,
+          "options": [
+            { "id": "virtual", "label": "virtual", "text": "virtual " },
+            { "id": "static", "label": "static", "text": "static " }
+          ]
+        },
+        {
+          "id": "suffix",
+          "label": "After the name",
+          "multiple": true,
+          "options": [
+            { "id": "const", "label": "const", "text": " const" },
+            { "id": "override", "label": "override", "text": " override" }
+          ]
+        }
+      ],
+      "types": [
+        "void", "int", "float", "double", "bool", "char", "unsigned int", "long",
+        "std::size_t", "std::string", "std::vector<int>", "std::vector<float>",
+        "std::vector<std::string>", "FString", "FVector", "FRotator", "AActor*"
+      ],
+      "template": "{qualifiers}{type} {name}(){suffix} {\n    $0\n}"
+    },
+    {
+      "id": "class",
+      "label": "Class",
+      "template": "class {name} {\npublic:\n    $0\n};"
+    },
+    {
+      "id": "struct",
+      "label": "Struct",
+      "template": "struct {name} {\n    $0\n};"
+    },
+    {
+      "id": "enum",
+      "label": "Enum class",
+      "template": "enum class {name} {\n    $0\n};"
+    },
+    {
+      "id": "namespace",
+      "label": "Namespace",
+      "template": "namespace {name} {\n\n$0\n\n}"
+    }
+  ],
+  "imports": {
+    "statementTemplate": "#include <{path}>",
+    "insertPosition": "top-of-file",
+    "stdlib": [
+      { "path": "iostream", "label": "Console I/O", "description": "cout, cin, cerr" },
+      { "path": "string", "label": "Strings", "description": "std::string, to_string" },
+      { "path": "vector", "label": "Vector", "description": "Resizable array" },
+      { "path": "array", "label": "Array", "description": "Fixed-size array" },
+      { "path": "map", "label": "Map", "description": "Sorted key-value collection" },
+      { "path": "unordered_map", "label": "Unordered map", "description": "Hash table" },
+      { "path": "memory", "label": "Smart pointers", "description": "unique_ptr, shared_ptr, make_unique" },
+      { "path": "algorithm", "label": "Algorithms", "description": "sort, find, clamp, min, max" },
+      { "path": "functional", "label": "Functions", "description": "std::function, bind" },
+      { "path": "cmath", "label": "Math functions", "description": "sqrt, pow, sin, cos" },
+      { "path": "random", "label": "Random numbers", "description": "mt19937, uniform_int_distribution" },
+      { "path": "chrono", "label": "Time", "description": "steady_clock, durations, frame timing" },
+      { "path": "thread", "label": "Threads", "description": "std::thread, sleep_for" },
+      { "path": "fstream", "label": "Files", "description": "ifstream, ofstream" },
+      { "path": "cstdint", "label": "Fixed-width integers", "description": "int32_t, uint8_t" },
+      { "path": "SDL3/SDL.h", "label": "SDL 3", "description": "Windows, input, audio and rendering" },
+      { "path": "SDL2/SDL.h", "label": "SDL 2", "description": "Windows, input, audio and rendering" },
+      { "path": "SFML/Graphics.hpp", "label": "SFML graphics", "description": "RenderWindow, Sprite, Texture" },
+      { "path": "raylib.h", "label": "raylib", "description": "InitWindow, DrawText, simple games" },
+      { "path": "GLFW/glfw3.h", "label": "GLFW", "description": "OpenGL and Vulkan windows and input" },
+      { "path": "glm/glm.hpp", "label": "GLM", "description": "vec3, mat4, graphics math" }
+    ]
+  }
+}

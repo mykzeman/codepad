@@ -1,0 +1,144 @@
+{
+  "$schema": "./schema/language-rules.schema.json",
+  "languageId": "lua",
+  "displayName": "Lua",
+  "fileExtensions": [".lua", ".luau"],
+  "indentation": "brace",
+  "blocks": [
+    {
+      "id": "if",
+      "label": "if",
+      "template": "if ${1:condition} then\n    $0\nend"
+    },
+    {
+      "id": "if-else",
+      "label": "if / else",
+      "template": "if ${1:condition} then\n    $0\nelse\n    \nend"
+    },
+    {
+      "id": "for",
+      "label": "for",
+      "template": "for ${1:i} = 1, ${2:count} do\n    $0\nend"
+    },
+    {
+      "id": "for-pairs",
+      "label": "for pairs",
+      "template": "for ${1:key}, ${2:value} in pairs(${3:table}) do\n    $0\nend"
+    },
+    {
+      "id": "for-ipairs",
+      "label": "for ipairs",
+      "template": "for ${1:i}, ${2:item} in ipairs(${3:list}) do\n    $0\nend"
+    },
+    {
+      "id": "while",
+      "label": "while",
+      "template": "while ${1:condition} do\n    $0\nend"
+    },
+    {
+      "id": "repeat-until",
+      "label": "repeat / until",
+      "template": "repeat\n    $0\nuntil ${1:condition}"
+    },
+    {
+      "id": "function",
+      "label": "function",
+      "template": "local function ${1:name}(${2:})\n    $0\nend"
+    },
+    {
+      "id": "method",
+      "label": "method",
+      "template": "function ${1:Class}:${2:method}(${3:})\n    $0\nend"
+    },
+    {
+      "id": "love-load",
+      "label": "LÖVE load",
+      "template": "function love.load()\n    $0\nend"
+    },
+    {
+      "id": "love-update",
+      "label": "LÖVE update",
+      "template": "function love.update(dt)\n    $0\nend"
+    },
+    {
+      "id": "love-draw",
+      "label": "LÖVE draw",
+      "template": "function love.draw()\n    $0\nend"
+    },
+    {
+      "id": "roblox-service",
+      "label": "Roblox service",
+      "template": "local ${1:Players} = game:GetService(\"$1\")\n$0"
+    }
+  ],
+  "symbolKinds": [
+    {
+      "id": "variable",
+      "label": "Variable",
+      "modifiers": [
+        {
+          "id": "scope",
+          "label": "Scope",
+          "multiple": false,
+          "options": [
+            { "id": "local", "label": "local", "text": "local " },
+            { "id": "global", "label": "global", "text": "" }
+          ]
+        }
+      ],
+      "template": "{scope}{name} = $0"
+    },
+    {
+      "id": "function",
+      "label": "Function",
+      "modifiers": [
+        {
+          "id": "scope",
+          "label": "Scope",
+          "multiple": false,
+          "options": [
+            { "id": "local", "label": "local", "text": "local " },
+            { "id": "global", "label": "global", "text": "" }
+          ]
+        }
+      ],
+      "template": "{scope}function {name}()\n    $0\nend"
+    },
+    {
+      "id": "table",
+      "label": "Table",
+      "modifiers": [
+        {
+          "id": "scope",
+          "label": "Scope",
+          "multiple": false,
+          "options": [
+            { "id": "local", "label": "local", "text": "local " },
+            { "id": "global", "label": "global", "text": "" }
+          ]
+        }
+      ],
+      "template": "{scope}{name} = {\n    $0\n}"
+    },
+    {
+      "id": "class",
+      "label": "Class (table with new)",
+      "template": "local {name} = {}\n{name}.__index = {name}\n\nfunction {name}.new()\n    local self = setmetatable({}, {name})\n    $0\n    return self\nend"
+    }
+  ],
+  "imports": {
+    "statementTemplate": "local {name} = require(\"{path}\")",
+    "insertPosition": "top-of-file",
+    "stdlib": [
+      { "path": "utf8", "label": "UTF-8 (LÖVE)", "description": "Text handling for characters beyond ASCII" },
+      { "path": "enet", "label": "ENet (LÖVE)", "description": "Multiplayer networking" },
+      { "path": "socket", "label": "LuaSocket", "description": "TCP, UDP and precise time" },
+      { "path": "socket.http", "label": "LuaSocket HTTP", "description": "Web requests" },
+      { "path": "https", "label": "HTTPS (LÖVE 12)", "description": "Secure web requests" },
+      { "path": "bit", "label": "Bit operations (LuaJIT)", "description": "band, bor, lshift" },
+      { "path": "ffi", "label": "FFI (LuaJIT)", "description": "Call C libraries" },
+      { "path": "lfs", "label": "LuaFileSystem", "description": "Directories and file attributes" },
+      { "path": "lpeg", "label": "LPeg", "description": "Pattern matching and parsing" }
+    ]
+  }
+}

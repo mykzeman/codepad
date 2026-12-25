@@ -1,0 +1,310 @@
+{
+  "$schema": "./schema/language-rules.schema.json",
+  "languageId": "csharp",
+  "displayName": "C#",
+  "fileExtensions": [".cs"],
+  "indentation": "brace",
+  "blocks": [
+    {
+      "id": "if",
+      "label": "if",
+      "template": "if (${1:condition})\n{\n    $0\n}"
+    },
+    {
+      "id": "if-else",
+      "label": "if / else",
+      "template": "if (${1:condition})\n{\n    $0\n}\nelse\n{\n    \n}"
+    },
+    {
+      "id": "for",
+      "label": "for",
+      "template": "for (int ${1:i} = 0; $1 < ${2:count}; $1++)\n{\n    $0\n}"
+    },
+    {
+      "id": "foreach",
+      "label": "foreach",
+      "template": "foreach (var ${1:item} in ${2:collection})\n{\n    $0\n}"
+    },
+    {
+      "id": "while",
+      "label": "while",
+      "template": "while (${1:condition})\n{\n    $0\n}"
+    },
+    {
+      "id": "do-while",
+      "label": "do / while",
+      "template": "do\n{\n    $0\n} while (${1:condition});"
+    },
+    {
+      "id": "method",
+      "label": "method",
+      "template": "${1:public} ${2:void} ${3:MethodName}(${4:})\n{\n    $0\n}"
+    },
+    {
+      "id": "class",
+      "label": "class",
+      "template": "${1:public} class ${2:ClassName}\n{\n    $0\n}"
+    },
+    {
+      "id": "try-catch",
+      "label": "try / catch",
+      "template": "try\n{\n    $0\n}\ncatch (${1:Exception} ${2:e})\n{\n    \n}"
+    },
+    {
+      "id": "switch",
+      "label": "switch",
+      "template": "switch (${1:expression})\n{\n    case ${2:value}:\n        $0\n        break;\n    default:\n        break;\n}"
+    },
+    {
+      "id": "unity-start",
+      "label": "Unity Start",
+      "template": "private void Start()\n{\n    $0\n}"
+    },
+    {
+      "id": "unity-update",
+      "label": "Unity Update",
+      "template": "private void Update()\n{\n    $0\n}"
+    },
+    {
+      "id": "unity-coroutine",
+      "label": "Unity coroutine",
+      "template": "private IEnumerator ${1:Routine}()\n{\n    $0\n    yield return new WaitForSeconds(${2:1f});\n}"
+    }
+  ],
+  "symbolKinds": [
+    {
+      "id": "variable",
+      "label": "Variable",
+      "types": [
+        "int", "float", "double", "bool", "string", "char", "long", "byte", "object",
+        "Vector2", "Vector3", "Quaternion", "Color", "GameObject", "Transform",
+        "Rigidbody"
+      ],
+      "template": "{type} {name};"
+    },
+    {
+      "id": "field",
+      "label": "Field",
+      "modifiers": [
+        {
+          "id": "attributes",
+          "label": "Unity attributes",
+          "multiple": true,
+          "options": [
+            { "id": "serialize-field", "label": "[SerializeField]", "text": "[SerializeField] " }
+          ]
+        },
+        {
+          "id": "visibility",
+          "label": "Visibility",
+          "multiple": false,
+          "options": [
+            { "id": "private", "label": "private", "text": "private " },
+            { "id": "public", "label": "public", "text": "public " },
+            { "id": "protected", "label": "protected", "text": "protected " },
+            { "id": "internal", "label": "internal", "text": "internal " }
+          ]
+        },
+        {
+          "id": "qualifiers",
+          "label": "Qualifiers",
+          "multiple": true,
+          "options": [
+            { "id": "static", "label": "static", "text": "static " },
+            { "id": "readonly", "label": "readonly", "text": "readonly " }
+          ]
+        }
+      ],
+      "types": [
+        "int", "float", "double", "bool", "string", "char", "long", "byte", "object",
+        "Vector2", "Vector3", "Quaternion", "Color", "GameObject", "Transform",
+        "Rigidbody"
+      ],
+      "template": "{attributes}{visibility}{qualifiers}{type} {name};"
+    },
+    {
+      "id": "property",
+      "label": "Property",
+      "modifiers": [
+        {
+          "id": "visibility",
+          "label": "Visibility",
+          "multiple": false,
+          "options": [
+            { "id": "public", "label": "public", "text": "public " },
+            { "id": "private", "label": "private", "text": "private " },
+            { "id": "protected", "label": "protected", "text": "protected " },
+            { "id": "internal", "label": "internal", "text": "internal " }
+          ]
+        },
+        {
+          "id": "qualifiers",
+          "label": "Qualifiers",
+          "multiple": true,
+          "options": [
+            { "id": "static", "label": "static", "text": "static " },
+            { "id": "virtual", "label": "virtual", "text": "virtual " },
+            { "id": "override", "label": "override", "text": "override " }
+          ]
+        },
+        {
+          "id": "setter",
+          "label": "Setter",
+          "multiple": false,
+          "options": [
+            { "id": "public", "label": "set", "text": "set; " },
+            { "id": "private", "label": "private set", "text": "private set; " },
+            { "id": "none", "label": "(read-only)", "text": "" }
+          ]
+        }
+      ],
+      "types": [
+        "int", "float", "double", "bool", "string", "char", "long", "byte", "object",
+        "Vector2", "Vector3", "Quaternion", "Color", "GameObject", "Transform",
+        "Rigidbody"
+      ],
+      "template": "{visibility}{qualifiers}{type} {name} { get; {setter}}"
+    },
+    {
+      "id": "method",
+      "label": "Method",
+      "modifiers": [
+        {
+          "id": "visibility",
+          "label": "Visibility",
+          "multiple": false,
+          "options": [
+            { "id": "public", "label": "public", "text": "public " },
+            { "id": "private", "label": "private", "text": "private " },
+            { "id": "protected", "label": "protected", "text": "protected " },
+            { "id": "internal", "label": "internal", "text": "internal " }
+          ]
+        },
+        {
+          "id": "qualifiers",
+          "label": "Qualifiers",
+          "multiple": true,
+          "options": [
+            { "id": "static", "label": "static", "text": "static " },
+            { "id": "virtual", "label": "virtual", "text": "virtual " },
+            { "id": "override", "label": "override", "text": "override " },
+            { "id": "async", "label": "async", "text": "async " }
+          ]
+        }
+      ],
+      "types": [
+        "void", "int", "float", "double", "bool", "string", "char", "long", "byte",
+        "object", "Vector2", "Vector3", "Quaternion", "Color", "GameObject", "Transform",
+        "Rigidbody", "IEnumerator", "Task"
+      ],
+      "template": "{visibility}{qualifiers}{type} {name}()\n{\n    $0\n}"
+    },
+    {
+      "id": "class",
+      "label": "Class",
+      "modifiers": [
+        {
+          "id": "visibility",
+          "label": "Visibility",
+          "multiple": false,
+          "options": [
+            { "id": "public", "label": "public", "text": "public " },
+            { "id": "internal", "label": "internal", "text": "internal " }
+          ]
+        },
+        {
+          "id": "qualifiers",
+          "label": "Qualifiers",
+          "multiple": true,
+          "options": [
+            { "id": "static", "label": "static", "text": "static " },
+            { "id": "abstract", "label": "abstract", "text": "abstract " },
+            { "id": "sealed", "label": "sealed", "text": "sealed " },
+            { "id": "partial", "label": "partial", "text": "partial " }
+          ]
+        }
+      ],
+      "template": "{visibility}{qualifiers}class {name}\n{\n    $0\n}"
+    },
+    {
+      "id": "unity-script",
+      "label": "Unity script (MonoBehaviour)",
+      "template": "public class {name} : MonoBehaviour\n{\n    $0\n}"
+    },
+    {
+      "id": "struct",
+      "label": "Struct",
+      "modifiers": [
+        {
+          "id": "visibility",
+          "label": "Visibility",
+          "multiple": false,
+          "options": [
+            { "id": "public", "label": "public", "text": "public " },
+            { "id": "internal", "label": "internal", "text": "internal " }
+          ]
+        }
+      ],
+      "template": "{visibility}struct {name}\n{\n    $0\n}"
+    },
+    {
+      "id": "interface",
+      "label": "Interface",
+      "modifiers": [
+        {
+          "id": "visibility",
+          "label": "Visibility",
+          "multiple": false,
+          "options": [
+            { "id": "public", "label": "public", "text": "public " },
+            { "id": "internal", "label": "internal", "text": "internal " }
+          ]
+        }
+      ],
+      "template": "{visibility}interface {name}\n{\n    $0\n}"
+    },
+    {
+      "id": "enum",
+      "label": "Enum",
+      "modifiers": [
+        {
+          "id": "visibility",
+          "label": "Visibility",
+          "multiple": false,
+          "options": [
+            { "id": "public", "label": "public", "text": "public " },
+            { "id": "internal", "label": "internal", "text": "internal " }
+          ]
+        }
+      ],
+      "template": "{visibility}enum {name}\n{\n    $0\n}"
+    }
+  ],
+  "imports": {
+    "statementTemplate": "using {path};",
+    "insertPosition": "after-existing-imports",
+    "stdlib": [
+      { "path": "System", "label": "System", "description": "Console, Math, Random, Exception, Action" },
+      { "path": "System.Collections", "label": "Collections (non-generic)", "description": "IEnumerator, needed for Unity coroutines" },
+      { "path": "System.Collections.Generic", "label": "Generic collections", "description": "List, Dictionary, HashSet, Queue" },
+      { "path": "System.Linq", "label": "LINQ", "description": "Where, Select, OrderBy on collections" },
+      { "path": "System.IO", "label": "Files and streams", "description": "File, Path, StreamReader" },
+      { "path": "System.Text", "label": "Text", "description": "StringBuilder, Encoding" },
+      { "path": "System.Text.Json", "label": "JSON", "description": "JsonSerializer" },
+      { "path": "System.Threading.Tasks", "label": "Tasks", "description": "Task, async and await" },
+      { "path": "System.Numerics", "label": "Numerics", "description": "Vector2, Vector3, Matrix4x4 outside an engine" },
+      { "path": "UnityEngine", "label": "Unity engine", "description": "MonoBehaviour, GameObject, Transform, Vector3" },
+      { "path": "UnityEngine.UI", "label": "Unity UI", "description": "Button, Image, Slider" },
+      { "path": "UnityEngine.UIElements", "label": "Unity UI Toolkit", "description": "UIDocument, VisualElement" },
+      { "path": "UnityEngine.SceneManagement", "label": "Unity scenes", "description": "SceneManager, LoadScene" },
+      { "path": "UnityEngine.InputSystem", "label": "Unity Input System", "description": "InputAction, Keyboard, Gamepad" },
+      { "path": "UnityEngine.Events", "label": "Unity events", "description": "UnityEvent" },
+      { "path": "TMPro", "label": "Unity TextMesh Pro", "description": "TMP_Text, TextMeshProUGUI" },
+      { "path": "UnityEditor", "label": "Unity editor scripting", "description": "Editor, EditorWindow, MenuItem" },
+      { "path": "Godot", "label": "Godot engine", "description": "Node, Node2D, GD, Vector2" },
+      { "path": "Microsoft.Xna.Framework", "label": "MonoGame", "description": "Game, GameTime, Vector2, Color" },
+      { "path": "Microsoft.Xna.Framework.Graphics", "label": "MonoGame graphics", "description": "SpriteBatch, Texture2D" },
+      { "path": "Microsoft.Xna.Framework.Input", "label": "MonoGame input", "description": "Keyboard, Mouse, GamePad" }
+    ]
+  }
+}

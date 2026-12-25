@@ -26,8 +26,8 @@ test("blocksFromRuleSet() turns every rule-set block into a snippet key", () => 
   assert.equal(ifKey!.width, 3.5);
 });
 
-test("blocksFromRuleSet() works against the real java.json and kotlin.json rule sets", () => {
-  for (const fileName of ["java.json", "kotlin.json"]) {
+test("blocksFromRuleSet() works against every other real rule set", () => {
+  for (const fileName of ["cpp.json", "csharp.json", "gdscript.json", "java.json", "kotlin.json", "lua.json"]) {
     const ruleSet = loadRuleSet(fileName);
     const keys = blocksFromRuleSet(ruleSet);
     assert.equal(keys.length, ruleSet.blocks.length, `${fileName}: expected one key per block`);

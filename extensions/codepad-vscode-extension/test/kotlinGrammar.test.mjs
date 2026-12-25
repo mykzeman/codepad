@@ -1,21 +1,7 @@
 import test from "node:test";
-import assert from "node:assert/strict";
-import { loadKotlinGrammar, tokenizeText } from "./grammar.mjs";
+import { checker, loadGrammar } from "./grammar.mjs";
 
-const grammar = await loadKotlinGrammar();
-
-/** Asserts the innermost scope of each listed piece of text, in order of appearance. */
-function check(source, ...expected) {
-  const tokens = tokenizeText(grammar, source).filter((t) => t.text.trim());
-  let from = 0;
-  for (const [text, scope] of expected) {
-    const index = tokens.findIndex((t, i) => i >= from && t.text.trim() === text);
-    assert.notEqual(index, -1, `no token "${text}" in ${JSON.stringify(tokens.slice(from).map((t) => t.text))}`);
-    const actual = tokens[index].scopes.at(-1);
-    assert.ok(actual.startsWith(scope), `"${text}" is ${actual}, expected ${scope}`);
-    from = index + 1;
-  }
-}
+const check = checker(await loadGrammar("kotlin"));
 
 test("declarations", () => {
   check("private data class User(val name: String) : Base()",

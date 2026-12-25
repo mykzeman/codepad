@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { buildImportStatement, parseImportPath, planImportInsertion } from "./importStatement";
+import { buildImportStatement, importInsertLine, parseImportPath, planImportInsertion } from "./importStatement";
 import type { RuleSetImports } from "./ruleSetTypes";
 
 const rulesDir = path.join(__dirname, "..", "..", "codepad-rules");
@@ -17,11 +17,14 @@ test("buildImportStatement() renders each language's real syntax", () => {
   assert.equal(buildImportStatement(loadImports("kotlin.json"), "kotlin.collections.List"), "import kotlin.collections.List");
 });
 
-test("parseImportPath() round-trips with buildImportStatement() for all three languages", () => {
+test("parseImportPath() round-trips with buildImportStatement() for every language", () => {
   for (const [fileName, samplePath] of [
     ["c.json", "stdio.h"],
     ["java.json", "java.util.List"],
     ["kotlin.json", "kotlin.collections.List"],
+    ["cpp.json", "SDL3/SDL.h"],
+    ["csharp.json", "System.Collections.Generic"],
+    ["lua.json", "socket.http"],
   ] as const) {
     const rules = loadImports(fileName);
     const statement = buildImportStatement(rules, samplePath);
@@ -67,4 +70,31 @@ test("planImportInsertion() plans insertIndex 0 for a file with no existing impo
     statement: "#include <stdio.h>",
     insertIndex: 0,
   });
+});
+
+test("Lua modules are assigned to a variable named after them", () => {
+  const rules = loadImports("lua.json");
+  assert.equal(buildImportStatement(rules, "socket.http"), 'local http = require("socket.http")');
+  assert.equal(parseImportPath(rules, 'local web = require("socket.http")'), "socket.http");
+});
+
+test("parseImportPath() doesn't take C#'s using statements for imports", () => {
+  const rules = loadImports("csharp.json");
+  assert.equal(parseImportPath(rules, "using var file = File.OpenRead(path);"), undefined);
+  assert.equal(parseImportPath(rules, "using (reader);"), undefined);
+});
+
+test("importInsertLine() goes after the existing imports, but not inside a conditional block", () => {
+  const rules = loadImports("csharp.json");
+  assert.equal(importInsertLine(rules, ["using System;", "using UnityEngine;", "#if UNITY_EDITOR", "using UnityEditor;", "#endif", "class A {}"]), 2);
+  const c = loadImports("c.json");
+  assert.equal(importInsertLine(c, ["#ifndef A_H", "#define A_H", "#include <stdio.h>", "#ifdef X", "#include <math.h>", "#endif", "#endif"]), 3);
+});
+
+test("importInsertLine() keeps what must come first above a file's first import", () => {
+  assert.equal(importInsertLine(loadImports("c.json"), ["int x;"]), 0);
+  assert.equal(importInsertLine(loadImports("cpp.json"), ["// Hero", "#pragma once", "class A;"]), 2);
+  assert.equal(importInsertLine(loadImports("java.json"), ["// Hero", "package a.b;", "class A {}"]), 2);
+  assert.equal(importInsertLine(loadImports("csharp.json"), ["#define DEMO", "global using System;", "class A {}"]), 2);
+  assert.equal(importInsertLine(loadImports("csharp.json"), ["class A {}"]), 0);
 });

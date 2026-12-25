@@ -40,16 +40,14 @@ here.
   symbol the open file declares to the project's list, so other files can
   reference them. Running it again on a file replaces what it found there
   before. `fileSymbols.ts` gets them from the language server, or from
-  `scanSymbols()` for C and Java, which have none here.
+  `scanSymbols()` for languages with none installed.
 - **`symbolRegistry.ts`** — the project's symbol list, saved in the
   workspace's own storage so it's still there after a restart.
 - **`moduleReferenceCommand.ts`** — `codepad.insertModuleImport` searches
   the active language's stdlib index, then resolves a real insertion line
   from the document (`planImportInsertion()` only reasons about an
   already-extracted list of import lines; this is where that list comes
-  from a real document, and where `top-of-file` vs. an empty
-  `after-existing-imports` file gets resolved against a real `package`
-  declaration line).
+  from a real document). GDScript has nothing to import, and says so.
 - **`kotlinLanguageClient.ts`** — runs
   [`@codepad/kotlin-language-server`](../codepad-kotlin-language-server) in
   its own process (bundled to `dist/kotlinServer.js`) for Kotlin files. The
@@ -59,7 +57,10 @@ here.
 - **`syntaxes/kotlin.tmLanguage.json`** — Kotlin syntax highlighting, as a
   TextMate grammar so it works with every theme and before the language
   server has started. Tested in `test/` with the engine VS Code uses.
-- **`ruleSets.ts`** — bundles `c.json`/`java.json`/`kotlin.json` directly
+- **`syntaxes/gdscript.tmLanguage.json`** — the same for Godot's GDScript,
+  which VSCodium doesn't know either. C, C++, C#, Java and Lua are built in;
+  the manifest only adds Roblox's `.luau` files to Lua.
+- **`ruleSets.ts`** — bundles the `codepad-rules` language files directly
   into the compiled extension via esbuild's JSON loader, so there's no
   runtime file path to resolve.
 
@@ -82,7 +83,7 @@ internal build task definitions.
 
 ```
 npm run build     # typecheck + esbuild bundle to dist/extension.js
-npm test          # Kotlin grammar tests
+npm test          # grammar tests
 npm run package   # build, then vsce package -> codepad.vsix
 ```
 
