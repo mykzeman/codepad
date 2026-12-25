@@ -17,6 +17,13 @@ here.
   (`insertText` / `insertSnippet` / `runCommand`) the extension host applies
   against the last-focused text editor (tracked separately, since focusing
   the webview clears `vscode.window.activeTextEditor`).
+- **`keyboardSuggestions.ts`** — autocomplete for that panel. VS Code opens
+  its suggestion popup only for real keystrokes, not for text an extension
+  inserts, so the panel asks for the same completions
+  (`vscode.executeCompletionItemProvider`) and shows the best six as
+  buttons. Works for any language; until the Kotlin server offers
+  completions, Kotlin gets words already in the file. Edits a server only
+  supplies when an item is resolved (some auto-imports) aren't applied.
 - **`symbolMakerPanel.ts`** — `codepad.newSymbol` opens a webview form built
   from the active language's `symbolKinds`: kind, modifiers and type are
   picked by clicking, and the name field offers

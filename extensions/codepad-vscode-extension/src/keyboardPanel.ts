@@ -8,16 +8,19 @@ import {
 } from "@codepad/onscreen-keyboard";
 import { OPERATOR_ROWS } from "@codepad/onscreen-keyboard";
 import { MISC_ROWS } from "@codepad/onscreen-keyboard";
+import { KeyboardSuggestions } from "./keyboardSuggestions";
 import { ruleSetForLanguage } from "./ruleSets";
 
 type PanelRows = readonly (readonly KeyDefinition[])[];
 
 interface KeyboardMessage {
-  readonly type: "insertText" | "insertSnippet" | "runCommand";
+  readonly type: "ready" | "insertText" | "insertSnippet" | "runCommand" | "acceptSuggestion";
   readonly text?: string;
   readonly template?: string;
   readonly commandId?: string;
   readonly commandArgs?: readonly unknown[];
+  readonly batch?: number;
+  readonly index?: number;
 }
 
 let currentPanel: vscode.WebviewPanel | undefined;
@@ -52,6 +55,11 @@ export function openKeyboardPanel(context: vscode.ExtensionContext): void {
   const ruleSet = languageId ? ruleSetForLanguage(languageId) : undefined;
   const blockRows: PanelRows = ruleSet ? [blocksFromRuleSet(ruleSet)] : [];
 
+  const suggestions = new KeyboardSuggestions(
+    () => targetEditor,
+    (list) => void panel.webview.postMessage({ type: "suggestions", ...list }),
+  );
+
   panel.webview.html = getKeyboardHtml(panel.webview, {
     qwerty: QWERTY_ROWS,
     qwertyNav: QWERTY_NAV_ROWS,
@@ -64,7 +72,7 @@ export function openKeyboardPanel(context: vscode.ExtensionContext): void {
 
   panel.webview.onDidReceiveMessage(
     (message: KeyboardMessage) => {
-      void handleKeyboardMessage(message);
+      void handleKeyboardMessage(message, suggestions);
     },
     undefined,
     context.subscriptions,
@@ -72,6 +80,7 @@ export function openKeyboardPanel(context: vscode.ExtensionContext): void {
 
   panel.onDidDispose(
     () => {
+      suggestions.dispose();
       currentPanel = undefined;
     },
     undefined,
@@ -79,7 +88,12 @@ export function openKeyboardPanel(context: vscode.ExtensionContext): void {
   );
 }
 
-async function handleKeyboardMessage(message: KeyboardMessage): Promise<void> {
+async function handleKeyboardMessage(message: KeyboardMessage, suggestions: KeyboardSuggestions): Promise<void> {
+  if (message.type === "ready") {
+    suggestions.refreshSoon();
+    return;
+  }
+
   const editor = targetEditor;
   if (!editor) {
     void vscode.window.showWarningMessage("Codepad: no editor to type into. Open a file first.");
@@ -99,6 +113,11 @@ async function handleKeyboardMessage(message: KeyboardMessage): Promise<void> {
     case "insertSnippet":
       if (message.template) {
         await editor.insertSnippet(new vscode.SnippetString(message.template));
+      }
+      break;
+    case "acceptSuggestion":
+      if (message.batch !== undefined && message.index !== undefined) {
+        await suggestions.accept(message.batch, message.index);
       }
       break;
     case "runCommand":
@@ -150,11 +169,17 @@ function getKeyboardHtml(
   button.key { flex: none; min-width: 28px; height: 32px; padding: 0 6px; cursor: pointer; background: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground); border: 1px solid var(--vscode-button-border, transparent); border-radius: 3px; font-size: 12px; }
   button.key:hover { background: var(--vscode-button-secondaryHoverBackground); }
   button.key.active-modifier { background: var(--vscode-button-background); color: var(--vscode-button-foreground); }
+  /* Always takes up the same space, so the keys below never move under the pointer. */
+  .suggestions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 40px; gap: 4px; height: 84px; margin-bottom: 8px; }
+  .suggestions .hint { grid-column: 1 / -1; align-self: center; opacity: 0.7; font-size: 12px; }
+  button.suggestion { padding: 0 8px; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground); border: 1px solid var(--vscode-button-border, transparent); border-radius: 4px; font-family: var(--vscode-editor-font-family); font-size: 14px; }
+  button.suggestion:hover { background: var(--vscode-button-secondaryHoverBackground); }
   .lang-label { opacity: 0.7; font-size: 12px; margin-bottom: 8px; }
 </style>
 </head>
 <body>
   <div class="lang-label">Blocks for: <span id="langLabel"></span></div>
+  <div class="suggestions" id="suggestions" role="group" aria-label="Suggestions"></div>
   <div class="tabs" id="tabs"></div>
   <div id="sections"></div>
 
@@ -271,7 +296,34 @@ function getKeyboardHtml(
       }
     }
 
+    function renderSuggestions(batch, suggestions) {
+      const container = document.getElementById('suggestions');
+      container.innerHTML = '';
+      if (suggestions.length === 0) {
+        const hint = document.createElement('div');
+        hint.className = 'hint';
+        hint.textContent = 'Suggestions show up here as you type.';
+        container.appendChild(hint);
+      }
+      suggestions.forEach(({ label, detail }, index) => {
+        const btn = document.createElement('button');
+        btn.className = 'suggestion';
+        btn.textContent = label;
+        btn.title = detail ? label + ' - ' + detail : label;
+        btn.addEventListener('click', () => vscode.postMessage({ type: 'acceptSuggestion', batch, index }));
+        container.appendChild(btn);
+      });
+    }
+
+    window.addEventListener('message', ({ data: message }) => {
+      if (message.type === 'suggestions') {
+        renderSuggestions(message.batch, message.suggestions);
+      }
+    });
+
     render();
+    renderSuggestions(0, []);
+    vscode.postMessage({ type: 'ready' });
   </script>
 </body>
 </html>`;
