@@ -309,15 +309,16 @@ class Parser {
     }
     const supertypes = this.supertypes();
     this.whereClause();
-    const { entries, members } = this.at("{") ? this.classBody(isEnum) : { entries: [], members: [] };
+    const { bodyStart, entries, members } = this.at("{") ? this.classBody(isEnum) : { bodyStart: undefined, entries: [], members: [] };
     return {
-      kind: "class", ...modifiers, isInterface, name, typeParameters, parameters, supertypes, entries, members,
+      kind: "class", ...modifiers, isInterface, name, typeParameters, parameters, supertypes, bodyStart, entries, members,
       ...this.span(start),
     };
   }
 
-  private classBody(isEnum: boolean): { entries: ast.EnumEntry[]; members: ast.Statement[] } {
-    return this.braces(() => ({ entries: isEnum ? this.enumEntries() : [], members: this.members("class") }));
+  private classBody(isEnum: boolean): { bodyStart: number; entries: ast.EnumEntry[]; members: ast.Statement[] } {
+    const bodyStart = this.peek().start;
+    return this.braces(() => ({ bodyStart, entries: isEnum ? this.enumEntries() : [], members: this.members("class") }));
   }
 
   private enumEntries(): ast.EnumEntry[] {
@@ -387,8 +388,8 @@ class Parser {
       this.expected("Expected a name after 'object'");
     }
     const supertypes = this.supertypes();
-    const members = this.at("{") ? this.classBody(false).members : [];
-    return { kind: "object", ...modifiers, name, supertypes, members, ...this.span(start) };
+    const { bodyStart, members } = this.at("{") ? this.classBody(false) : { bodyStart: undefined, members: [] };
+    return { kind: "object", ...modifiers, name, supertypes, bodyStart, members, ...this.span(start) };
   }
 
   private functionDeclaration(start: number, modifiers: ast.Modifiers, nameRequired: boolean): ast.FunctionDeclaration {
@@ -1323,8 +1324,11 @@ class Parser {
       case "object": {
         this.pos++;
         const supertypes = this.supertypes();
-        const members = this.at("{") ? this.classBody(false).members : (this.expected("Expected '{' after 'object'"), []);
-        return { kind: "object", annotations: [], modifiers: [], supertypes, members, ...this.span(start) };
+        if (!this.at("{")) {
+          this.expected("Expected '{' after 'object'");
+        }
+        const { bodyStart, members } = this.at("{") ? this.classBody(false) : { bodyStart: undefined, members: [] };
+        return { kind: "object", annotations: [], modifiers: [], supertypes, bodyStart, members, ...this.span(start) };
       }
       case "fun":
         return this.functionDeclaration(start, { annotations: [], modifiers: [] }, false);
