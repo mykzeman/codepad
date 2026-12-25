@@ -129,3 +129,18 @@ test("renders a Unity field, a C# read-only property and a Godot export", () => 
     "@export var health: int",
   );
 });
+
+test("renders an Unreal actor, property and function", () => {
+  assert.equal(
+    renderDeclaration(loadSymbolKind("cpp.json", "unreal-class"), { modifiers: { specifiers: ["none"] }, type: "AActor", name: "ADoor" }),
+    "UCLASS()\nclass ADoor : public AActor {\n    GENERATED_BODY()\n\npublic:\n    $0\n};",
+  );
+  assert.equal(
+    renderDeclaration(loadSymbolKind("cpp.json", "unreal-property"), { modifiers: { access: ["edit"] }, type: "float", name: "Health" }),
+    "UPROPERTY(EditAnywhere, BlueprintReadWrite)\nfloat Health = {};",
+  );
+  assert.equal(
+    renderDeclaration(loadSymbolKind("cpp.json", "unreal-function"), { modifiers: { access: ["callable"] }, type: "void", name: "Open" }),
+    "UFUNCTION(BlueprintCallable)\nvoid Open() {\n    $0\n}",
+  );
+});

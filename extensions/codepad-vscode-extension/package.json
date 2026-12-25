@@ -32,6 +32,10 @@
       {
         "id": "lua",
         "extensions": [".luau"]
+      },
+      {
+        "id": "json",
+        "extensions": [".uproject", ".uplugin"]
       }
     ],
     "grammars": [

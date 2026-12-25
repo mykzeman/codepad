@@ -132,7 +132,11 @@
             "properties": {
               "path": { "type": "string" },
               "label": { "type": "string" },
-              "description": { "type": "string" }
+              "description": { "type": "string" },
+              "statementTemplate": {
+                "type": "string",
+                "description": "Overrides the language's statementTemplate for this entry, e.g. '#include \"{path}\"' for Unreal's headers. Must contain a {path} placeholder."
+              }
             }
           }
         }

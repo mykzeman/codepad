@@ -22,7 +22,7 @@ Decisions locked in (2026-07-10):
 | AT hardware strategy | Input-agnostic (no vendor SDKs; ride on OS-level AT: Windows Eye Control, switch-to-key adapters) |
 | Platform | Windows only for v1 |
 | MVP languages | C, Java, Kotlin (brace/C-family syntax) |
-| Game development languages | C#, C++, GDScript (Godot), Lua (LÖVE, Roblox) |
+| Game development languages | C# (Unity), C++ (Unreal), GDScript (Godot), Lua (LÖVE, Roblox) |
 | Symbol naming | Wizard + on-screen keyboard's predictive word list, not free typing |
 | Module reference editor | Stdlib + installed project dependencies (Maven/Gradle, vcpkg/conan) |
 | Language-specific behavior | Defined in JSON rule-set files, not hardcoded per-language logic |

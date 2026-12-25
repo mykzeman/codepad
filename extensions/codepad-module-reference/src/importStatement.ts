@@ -6,7 +6,8 @@ import type { RuleSetImports } from "./ruleSetTypes";
  */
 export function buildImportStatement(rules: RuleSetImports, path: string): string {
   const name = (path.split(/[./]/).at(-1) ?? path).replace(/\W/g, "_");
-  return rules.statementTemplate.split("{path}").join(path).split("{name}").join(name);
+  const template = rules.stdlib.find((entry) => entry.path === path)?.statementTemplate ?? rules.statementTemplate;
+  return template.split("{path}").join(path).split("{name}").join(name);
 }
 
 /**
@@ -16,12 +17,19 @@ export function buildImportStatement(rules: RuleSetImports, path: string): strin
  * different kind of line entirely).
  */
 export function parseImportPath(rules: RuleSetImports, line: string): string | undefined {
-  const pattern = rules.statementTemplate
-    .replace(/[\\^$.*+?()[\]|]/g, "\\$&")
-    .replace("{name}", "\\w+")
-    // No import path has these, but C#'s "using var file = File.OpenRead(path);" does.
-    .replace("{path}", "([^()=]+)");
-  return new RegExp(`^${pattern}$`).exec(line.trim())?.[1];
+  const templates = new Set([rules.statementTemplate, ...rules.stdlib.flatMap((entry) => entry.statementTemplate ?? [])]);
+  for (const template of templates) {
+    const pattern = template
+      .replace(/[\\^$.*+?()[\]|]/g, "\\$&")
+      .replace("{name}", "\\w+")
+      // No import path has these, but C#'s "using var file = File.OpenRead(path);" does.
+      .replace("{path}", "([^()=]+)");
+    const path = new RegExp(`^${pattern}$`).exec(line.trim())?.[1];
+    if (path !== undefined) {
+      return path;
+    }
+  }
+  return undefined;
 }
 
 /**
@@ -29,6 +37,12 @@ export function parseImportPath(rules: RuleSetImports, line: string): string | u
  * without any, after whatever has to stay above them.
  */
 export function importInsertLine(rules: RuleSetImports, lines: readonly string[]): number {
+  // Unreal's build fails unless a header's generated include is the last one.
+  const generated = lines.findIndex((text) => /^\s*#\s*include\s+"[^"]*\.generated\.h"/.test(text));
+  if (generated >= 0) {
+    return generated;
+  }
+
   // An import after "#if UNITY_EDITOR" is only there in some builds, so prefer
   // the last one outside such blocks. An include guard puts all of them in one.
   let depth = 0;

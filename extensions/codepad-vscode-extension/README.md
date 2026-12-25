@@ -59,7 +59,12 @@ here.
   server has started. Tested in `test/` with the engine VS Code uses.
 - **`syntaxes/gdscript.tmLanguage.json`** — the same for Godot's GDScript,
   which VSCodium doesn't know either. C, C++, C#, Java and Lua are built in;
-  the manifest only adds Roblox's `.luau` files to Lua.
+  the manifest only adds Roblox's `.luau` files to Lua, and Unreal's
+  `.uproject` and `.uplugin` files to JSON.
+- **`unrealStarter.ts`** — the wizard's Unreal Engine project. It has no
+  engine version, so Unreal asks for one: right-click `MyGame.uproject` and
+  choose "Switch Unreal Engine version". It needs Unreal 5.1 or later and a
+  C++ compiler, and writes "Hello, Codepad!" on screen when played.
 - **`ruleSets.ts`** — bundles the `codepad-rules` language files directly
   into the compiled extension via esbuild's JSON loader, so there's no
   runtime file path to resolve.

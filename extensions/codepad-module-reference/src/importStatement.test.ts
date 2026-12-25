@@ -98,3 +98,17 @@ test("importInsertLine() keeps what must come first above a file's first import"
   assert.equal(importInsertLine(loadImports("csharp.json"), ["#define DEMO", "global using System;", "class A {}"]), 2);
   assert.equal(importInsertLine(loadImports("csharp.json"), ["class A {}"]), 0);
 });
+
+test("Unreal's headers are included with quotes, and other C++ headers without", () => {
+  const rules = loadImports("cpp.json");
+  assert.equal(buildImportStatement(rules, "GameFramework/Actor.h"), '#include "GameFramework/Actor.h"');
+  assert.equal(buildImportStatement(rules, "vector"), "#include <vector>");
+  assert.deepEqual(planImportInsertion(rules, ['#include "Engine/World.h"'], "Engine/World.h"), { alreadyPresent: true });
+  assert.equal(importInsertLine(rules, ['#include "Hero.h"', "", "int x;"]), 1);
+});
+
+test("importInsertLine() keeps Unreal's generated include last", () => {
+  const rules = loadImports("cpp.json");
+  assert.equal(importInsertLine(rules, ["#pragma once", '#include "CoreMinimal.h"', '#include "Hero.generated.h"', "UCLASS()"]), 2);
+  assert.equal(importInsertLine(rules, ["#pragma once", '#include "Hero.generated.h" // last']), 1);
+});

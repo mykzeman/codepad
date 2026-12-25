@@ -30,7 +30,8 @@ lines* the caller passes in, returning an index within that list.
 `importInsertLine()` picks the actual line from the whole file's lines: after
 the existing imports but not inside an `#if` block, or in a file without any,
 below what has to come first (a Java package, C++'s `#pragma once`, C#'s
-`#define`).
+`#define`). In an Unreal header it's always above the `.generated.h` include,
+which has to stay last.
 
 ## Development
 
