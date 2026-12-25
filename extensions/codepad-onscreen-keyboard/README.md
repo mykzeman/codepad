@@ -25,6 +25,8 @@ of injecting synthetic keystrokes.
   input-core abstracts pointer events; a real store backed by the extension
   host's `ExtensionContext.globalState` gets wired in once the extension
   exists.
+- **`suggestions.ts`** — `pickSuggestions()` narrows an editor's completions
+  down to the few that fit on the keyboard, best match first.
 - **`layouts/`** — the other three panels: `QWERTY_ROWS` (+ `QWERTY_NAV_ROWS`
   / `QWERTY_ARROW_ROWS`), `OPERATOR_ROWS` (Math/Logic), and `MISC_ROWS`
   (copy/cut/paste/undo/redo/select). Ported from `KeyboardLayouts.cs`,
