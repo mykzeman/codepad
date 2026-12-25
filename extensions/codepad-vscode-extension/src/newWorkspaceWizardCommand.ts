@@ -1,15 +1,21 @@
 import * as vscode from "vscode";
-import { ruleSetForLanguage, type RuleSet } from "./ruleSets";
+import { ruleSetForLanguage } from "./ruleSets";
+import { UNREAL_STARTER } from "./unrealStarter";
 
-const SUPPORTED_LANGUAGES: readonly string[] = ["c", "cpp", "csharp", "gdscript", "java", "kotlin", "lua"];
-
-interface StarterFile {
+export interface StarterFile {
   readonly fileName: string;
   readonly content: string;
 }
 
-/** `projectFiles` are what the language's tools need before they can run the starter file. */
-const STARTER_FILES: Record<string, StarterFile & { readonly projectFiles?: readonly StarterFile[] }> = {
+export interface Starter extends StarterFile {
+  /** What the language's tools need before they can run the starter file. */
+  readonly projectFiles?: readonly StarterFile[];
+  /** What the wizard calls it, if not by its language's name. */
+  readonly label?: string;
+}
+
+/** In the order the wizard lists them, by language or, for engines sharing one, by engine. */
+const STARTERS: Record<string, Starter> = {
   c: {
     fileName: "main.c",
     content: '#include <stdio.h>\n\nint main(void) {\n    printf("Hello, Codepad!\\n");\n    return 0;\n}\n',
@@ -18,6 +24,7 @@ const STARTER_FILES: Record<string, StarterFile & { readonly projectFiles?: read
     fileName: "main.cpp",
     content: '#include <iostream>\n\nint main() {\n    std::cout << "Hello, Codepad!\\n";\n    return 0;\n}\n',
   },
+  unreal: UNREAL_STARTER,
   csharp: {
     fileName: "Program.cs",
     content:
@@ -98,10 +105,7 @@ async function writeIfMissing(uri: vscode.Uri, content: string): Promise<void> {
  */
 async function runNewWorkspaceWizard(options: { initGit: boolean }): Promise<void> {
   const languagePick = await vscode.window.showQuickPick(
-    SUPPORTED_LANGUAGES.map((id) => {
-      const ruleSet = ruleSetForLanguage(id) as RuleSet;
-      return { label: ruleSet.displayName, languageId: id };
-    }),
+    Object.entries(STARTERS).map(([id, starter]) => ({ label: starter.label ?? ruleSetForLanguage(id)?.displayName ?? id, starter })),
     { placeHolder: "Language for the new workspace" },
   );
   if (!languagePick) {
@@ -120,7 +124,7 @@ async function runNewWorkspaceWizard(options: { initGit: boolean }): Promise<voi
   }
   const folderUri = folderUris[0];
 
-  const starter = STARTER_FILES[languagePick.languageId];
+  const starter = languagePick.starter;
   for (const file of [starter, ...(starter.projectFiles ?? [])]) {
     await writeIfMissing(vscode.Uri.joinPath(folderUri, file.fileName), file.content);
   }

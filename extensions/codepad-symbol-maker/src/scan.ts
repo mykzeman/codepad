@@ -49,6 +49,8 @@ const TYPES: Readonly<Record<BraceLanguage, Readonly<Record<string, string>>>> =
   java: JAVA_TYPES,
   csharp: { ...JAVA_TYPES, struct: "Struct" },
 };
+/** DECLARE_DELEGATE(FOnDone) and its many variants, such as DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnHit, float, Damage). */
+const UNREAL_DELEGATE = /^DECLARE_[A-Z_]*(?:DELEGATE|EVENT)(?:_|$)/;
 const ACCESS_SPECIFIERS: readonly string[] = ["public", "protected", "private"];
 
 /** Literals that the ordinary "..." pattern would misread. */
@@ -204,7 +206,7 @@ class Scanner {
       }
     } else if (isFirst && ACCESS_SPECIFIERS.includes(text) && next === ":") {
       this.position += 2;
-    } else if (isFirst && next === "(" && text !== container && /^[A-Z][A-Z0-9_]+$/.test(text)) {
+    } else if (isFirst && next === "(" && text !== container && /^[A-Z][A-Z0-9_]+$/.test(text) && !UNREAL_DELEGATE.test(text)) {
       // UPROPERTY(...) and GENERATED_BODY() have no ";", so they'd run into the next declaration.
       this.position++;
       this.group();
@@ -396,6 +398,10 @@ class Scanner {
       return [];
     }
     if (this.language === "cpp") {
+      if (UNREAL_DELEGATE.test(first)) {
+        const name = unrealDelegateName(first, statement[1]?.inner ?? []);
+        return name !== undefined ? [{ name, kind: "Type" }] : [];
+      }
       if (first === "using" && statement[2]?.text === "=") {
         return [{ name: statement[1].text, kind: "Type" }];
       }
@@ -504,6 +510,22 @@ class Scanner {
     }
     return IDENTIFIER.test(name) ? parameters : undefined;
   }
+}
+
+/** The first argument, or the second where the first is a return type or an event's owner. */
+function unrealDelegateName(macro: string, tokens: readonly string[]): string | undefined {
+  let skip = /_RetVal|_EVENT/.test(macro) ? 1 : 0;
+  let depth = 0;
+  for (const token of tokens) {
+    if (skip === 0) {
+      return IDENTIFIER.test(token) ? token : undefined;
+    }
+    depth += /^[<([]$/.test(token) ? 1 : /^[>)\]]$/.test(token) ? -1 : 0;
+    if (token === "," && depth === 0) {
+      skip--;
+    }
+  }
+  return undefined;
 }
 
 /** The index of the ">" matching the "<" at `open`, or -1. */

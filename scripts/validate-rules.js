@@ -110,6 +110,9 @@ function validateRuleSet(fileName, data) {
         const where = `imports.stdlib[${i}]`;
         if (!isNonEmptyString(entry.path)) fail(errors, `${where}.path must be a non-empty string`);
         if (!isNonEmptyString(entry.label)) fail(errors, `${where}.label must be a non-empty string`);
+        if (entry.statementTemplate !== undefined && !String(entry.statementTemplate).includes("{path}")) {
+          fail(errors, `${where}.statementTemplate must contain "{path}" if present`);
+        }
       });
     }
   }

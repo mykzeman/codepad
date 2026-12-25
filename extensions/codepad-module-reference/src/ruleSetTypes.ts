@@ -4,6 +4,8 @@ export interface RuleSetImportEntry {
   readonly path: string;
   readonly label: string;
   readonly description?: string;
+  /** Overrides the language's template, e.g. for Unreal's headers, which are included with quotes. */
+  readonly statementTemplate?: string;
 }
 
 export interface RuleSetImports {

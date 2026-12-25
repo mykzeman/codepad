@@ -161,6 +161,28 @@ public:
   ]);
 });
 
+test("C++: Unreal's delegates are types, whatever comes before their name", () => {
+  const source = `
+DECLARE_LOG_CATEGORY_EXTERN(LogGame, Log, All);
+DECLARE_DELEGATE(FOnDone);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnHit, float, Damage);
+DECLARE_DELEGATE_RetVal_OneParam(TMap<FName, int32>, FGetScores, int32);
+UCLASS()
+class AHero : public AActor {
+  GENERATED_BODY()
+public:
+  DECLARE_EVENT(AHero, FJumped);
+  UPROPERTY(BlueprintAssignable)
+  FOnHit OnHit;
+  UPROPERTY()
+  TObjectPtr<UStaticMeshComponent> Mesh;
+};`;
+  assert.deepEqual(flat(scanSymbols(source, "cpp")), [
+    "Type FOnDone", "Type FOnHit", "Type FGetScores",
+    "Class AHero", "Type AHero.FJumped", "Field AHero.OnHit", "Field AHero.Mesh",
+  ]);
+});
+
 test("C#: types, members, properties and events, but no locals or parameters", () => {
   const source = `
 #define DEBUG_MODE

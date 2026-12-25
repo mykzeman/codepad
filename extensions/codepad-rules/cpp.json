@@ -69,6 +69,36 @@
       "id": "switch",
       "label": "switch",
       "template": "switch (${1:expression}) {\n    case ${2:value}:\n        $0\n        break;\n    default:\n        break;\n}"
+    },
+    {
+      "id": "unreal-header",
+      "label": "Unreal header",
+      "template": "#pragma once\n\n#include \"CoreMinimal.h\"\n#include \"${TM_FILENAME_BASE}.generated.h\"\n\n$0"
+    },
+    {
+      "id": "unreal-begin-play",
+      "label": "Unreal BeginPlay",
+      "template": "virtual void BeginPlay() override {\n    Super::BeginPlay();\n    $0\n}"
+    },
+    {
+      "id": "unreal-tick",
+      "label": "Unreal Tick (actor)",
+      "template": "virtual void Tick(float DeltaSeconds) override {\n    Super::Tick(DeltaSeconds);\n    $0\n}"
+    },
+    {
+      "id": "unreal-log",
+      "label": "Unreal log",
+      "template": "UE_LOG(LogTemp, ${1|Log,Warning,Error|}, TEXT(\"${2:message}\"));$0"
+    },
+    {
+      "id": "unreal-component",
+      "label": "Unreal add component",
+      "template": "${1:Mesh} = CreateDefaultSubobject<${2:UStaticMeshComponent}>(TEXT(\"$1\"));$0"
+    },
+    {
+      "id": "unreal-cast",
+      "label": "Unreal cast",
+      "template": "if (${1:ACharacter}* ${2:Character} = Cast<$1>(${3:OtherActor})) {\n    $0\n}"
     }
   ],
   "symbolKinds": [
@@ -167,6 +197,82 @@
       "id": "namespace",
       "label": "Namespace",
       "template": "namespace {name} {\n\n$0\n\n}"
+    },
+    {
+      "id": "unreal-class",
+      "label": "Unreal class (name actors A..., others U...)",
+      "modifiers": [
+        {
+          "id": "specifiers",
+          "label": "Blueprint use",
+          "multiple": false,
+          "options": [
+            { "id": "none", "label": "(default)", "text": "" },
+            { "id": "blueprintable", "label": "Blueprintable (Blueprints can extend it)", "text": "Blueprintable" },
+            { "id": "spawnable", "label": "Component Blueprints can add", "text": "ClassGroup = (Custom), meta = (BlueprintSpawnableComponent)" }
+          ]
+        }
+      ],
+      "types": [
+        "AActor", "APawn", "ACharacter", "APlayerController", "AGameModeBase", "UObject",
+        "UActorComponent", "USceneComponent", "UGameInstance", "UUserWidget"
+      ],
+      "template": "UCLASS({specifiers})\nclass {name} : public {type} {\n    GENERATED_BODY()\n\npublic:\n    $0\n};"
+    },
+    {
+      "id": "unreal-struct",
+      "label": "Unreal struct (name it F...)",
+      "template": "USTRUCT(BlueprintType)\nstruct {name} {\n    GENERATED_BODY()\n\n    $0\n};"
+    },
+    {
+      "id": "unreal-enum",
+      "label": "Unreal enum (name it E...)",
+      "template": "UENUM(BlueprintType)\nenum class {name} : uint8 {\n    $0\n};"
+    },
+    {
+      "id": "unreal-property",
+      "label": "Unreal property",
+      "modifiers": [
+        {
+          "id": "access",
+          "label": "Who can use it",
+          "multiple": false,
+          "options": [
+            { "id": "edit", "label": "Editor and Blueprints can change it", "text": "EditAnywhere, BlueprintReadWrite" },
+            { "id": "defaults", "label": "Editor can change its default, Blueprints can read it", "text": "EditDefaultsOnly, BlueprintReadOnly" },
+            { "id": "visible", "label": "Editor shows it, Blueprints can read it (components)", "text": "VisibleAnywhere, BlueprintReadOnly" },
+            { "id": "none", "label": "Only C++", "text": "" }
+          ]
+        }
+      ],
+      "types": [
+        "bool", "int32", "float", "double", "FString", "FName", "FText", "FVector",
+        "FVector2D", "FRotator", "FTransform", "FLinearColor", "TArray<FString>", "TArray<int32>",
+        "TObjectPtr<AActor>", "TSubclassOf<AActor>", "TObjectPtr<UStaticMeshComponent>",
+        "TObjectPtr<USceneComponent>"
+      ],
+      "template": "UPROPERTY({access})\n{type} {name} = {};"
+    },
+    {
+      "id": "unreal-function",
+      "label": "Unreal function",
+      "modifiers": [
+        {
+          "id": "access",
+          "label": "Who can use it",
+          "multiple": false,
+          "options": [
+            { "id": "callable", "label": "Blueprints can call it", "text": "BlueprintCallable" },
+            { "id": "pure", "label": "Blueprints can read its result (changes nothing)", "text": "BlueprintPure" },
+            { "id": "none", "label": "Only C++ (delegates, timers)", "text": "" }
+          ]
+        }
+      ],
+      "types": [
+        "void", "bool", "int32", "float", "double", "FString", "FName", "FText", "FVector",
+        "FVector2D", "FRotator", "FTransform", "FLinearColor", "AActor*"
+      ],
+      "template": "UFUNCTION({access})\n{type} {name}() {\n    $0\n}"
     }
   ],
   "imports": {
@@ -193,7 +299,27 @@
       { "path": "SFML/Graphics.hpp", "label": "SFML graphics", "description": "RenderWindow, Sprite, Texture" },
       { "path": "raylib.h", "label": "raylib", "description": "InitWindow, DrawText, simple games" },
       { "path": "GLFW/glfw3.h", "label": "GLFW", "description": "OpenGL and Vulkan windows and input" },
-      { "path": "glm/glm.hpp", "label": "GLM", "description": "vec3, mat4, graphics math" }
+      { "path": "glm/glm.hpp", "label": "GLM", "description": "vec3, mat4, graphics math" },
+      { "path": "CoreMinimal.h", "label": "Unreal core", "description": "FString, FVector, TArray, UE_LOG", "statementTemplate": "#include \"{path}\"" },
+      { "path": "GameFramework/Actor.h", "label": "Unreal actor", "description": "AActor", "statementTemplate": "#include \"{path}\"" },
+      { "path": "GameFramework/Pawn.h", "label": "Unreal pawn", "description": "APawn", "statementTemplate": "#include \"{path}\"" },
+      { "path": "GameFramework/Character.h", "label": "Unreal character", "description": "ACharacter", "statementTemplate": "#include \"{path}\"" },
+      { "path": "GameFramework/CharacterMovementComponent.h", "label": "Unreal character movement", "description": "UCharacterMovementComponent, walk speed, jumping", "statementTemplate": "#include \"{path}\"" },
+      { "path": "GameFramework/PlayerController.h", "label": "Unreal player controller", "description": "APlayerController", "statementTemplate": "#include \"{path}\"" },
+      { "path": "GameFramework/GameModeBase.h", "label": "Unreal game mode", "description": "AGameModeBase", "statementTemplate": "#include \"{path}\"" },
+      { "path": "Components/ActorComponent.h", "label": "Unreal actor component", "description": "UActorComponent", "statementTemplate": "#include \"{path}\"" },
+      { "path": "Components/StaticMeshComponent.h", "label": "Unreal static mesh", "description": "UStaticMeshComponent", "statementTemplate": "#include \"{path}\"" },
+      { "path": "Components/BoxComponent.h", "label": "Unreal box collision", "description": "UBoxComponent, overlap events", "statementTemplate": "#include \"{path}\"" },
+      { "path": "Components/SphereComponent.h", "label": "Unreal sphere collision", "description": "USphereComponent, overlap events", "statementTemplate": "#include \"{path}\"" },
+      { "path": "Camera/CameraComponent.h", "label": "Unreal camera", "description": "UCameraComponent", "statementTemplate": "#include \"{path}\"" },
+      { "path": "GameFramework/SpringArmComponent.h", "label": "Unreal spring arm", "description": "USpringArmComponent, third-person camera", "statementTemplate": "#include \"{path}\"" },
+      { "path": "Engine/World.h", "label": "Unreal world", "description": "UWorld, SpawnActor, line traces", "statementTemplate": "#include \"{path}\"" },
+      { "path": "Engine/Engine.h", "label": "Unreal engine", "description": "GEngine, AddOnScreenDebugMessage", "statementTemplate": "#include \"{path}\"" },
+      { "path": "TimerManager.h", "label": "Unreal timers", "description": "FTimerManager, SetTimer", "statementTemplate": "#include \"{path}\"" },
+      { "path": "Kismet/GameplayStatics.h", "label": "Unreal gameplay helpers", "description": "UGameplayStatics, OpenLevel, PlaySoundAtLocation, ApplyDamage", "statementTemplate": "#include \"{path}\"" },
+      { "path": "EnhancedInputComponent.h", "label": "Unreal Enhanced Input", "description": "UEnhancedInputComponent, BindAction", "statementTemplate": "#include \"{path}\"" },
+      { "path": "EnhancedInputSubsystems.h", "label": "Unreal Enhanced Input subsystem", "description": "UEnhancedInputLocalPlayerSubsystem, mapping contexts", "statementTemplate": "#include \"{path}\"" },
+      { "path": "Blueprint/UserWidget.h", "label": "Unreal UI widget", "description": "UUserWidget, CreateWidget (needs the UMG module)", "statementTemplate": "#include \"{path}\"" }
     ]
   }
 }
