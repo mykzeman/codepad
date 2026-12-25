@@ -44,13 +44,45 @@ const CHAR = /'(?:\\u[\da-fA-F]{4}|\\.|[^'\\\r\n])*'?/y;
 /** Strings nested inside string templates deeper than this are treated as unterminated, to bound recursion. */
 const MAX_TEMPLATE_DEPTH = 64;
 
+const ESCAPE = /\\(?:[tbrn'"\\$]|u[\da-fA-F]{4})/y;
+
 export function tokenize(source: string): Token[] {
   return new Lexer(source).run();
+}
+
+/** Start of a block comment that never closes, which hides the rest of the file. */
+export function findUnclosedComment(source: string): number | undefined {
+  const lexer = new Lexer(source);
+  lexer.run();
+  return lexer.unclosedComment;
+}
+
+export interface Template {
+  /** Offset of its "$". */
+  readonly start: number;
+  /** The code inside: between the braces, or the name after the "$". */
+  readonly codeStart: number;
+  readonly codeEnd: number;
+  readonly closed: boolean;
+}
+
+export interface StringParts {
+  readonly closed: boolean;
+  readonly templates: readonly Template[];
+  /** Offsets of backslashes that don't start a valid escape. */
+  readonly badEscapes: readonly number[];
+}
+
+/** Looks inside the string token starting at an offset. */
+export function readString(source: string, start: number): StringParts {
+  return new Lexer(source).stringParts(start);
 }
 
 class Lexer {
   /** String start -> end. Recovery can revisit a nested string, and without this that is exponential. */
   private readonly stringEnds = new Map<number, number>();
+
+  unclosedComment: number | undefined;
 
   constructor(private readonly source: string) {}
 
@@ -79,7 +111,12 @@ class Lexer {
   private scan(pos: number): [TokenKind, number] {
     const c = this.source[pos];
     if (c === '"') {
-      return ["string", this.stringEnd(pos, 0)];
+      return ["string", this.stringEnd(pos, 0, 1)];
+    }
+    if (c === "$") {
+      // `$$"..."`: a string whose templates start with that many "$".
+      const quote = this.skipDollars(pos);
+      return this.source[quote] === '"' ? ["string", this.stringEnd(quote, 0, quote - pos)] : ["operator", pos + 1];
     }
     if (c === "'") {
       return ["char", this.match(CHAR, pos) ?? pos + 1];
@@ -120,6 +157,9 @@ class Lexer {
           i++;
         }
       }
+      if (depth > 0) {
+        this.unclosedComment ??= pos;
+      }
       return Math.min(i, source.length);
     }
     while (pos < source.length && /[\s\uFEFF]/.test(source[pos])) {
@@ -128,18 +168,80 @@ class Lexer {
     return pos;
   }
 
-  private stringEnd(start: number, depth: number): number {
+  stringParts(start: number): StringParts {
+    const { source } = this;
+    const quote = this.skipDollars(start);
+    const dollars = "$".repeat(Math.max(1, quote - start));
+    const isRaw = source.startsWith('"""', quote);
+    const delimiter = isRaw ? '"""' : '"';
+    const end = this.stringEnd(quote, 0, dollars.length);
+    const templates: Template[] = [];
+    const badEscapes: number[] = [];
+    let i = quote + delimiter.length;
+    while (i < end) {
+      if (source.startsWith(delimiter, i)) {
+        return { closed: true, templates, badEscapes };
+      }
+      if (!isRaw && source[i] === "\\") {
+        const escapeEnd = this.match(ESCAPE, i);
+        if (escapeEnd === undefined) {
+          badEscapes.push(i);
+        }
+        i = escapeEnd ?? i + 2;
+        continue;
+      }
+      if (source.startsWith(dollars, i)) {
+        const codeStart = i + dollars.length;
+        if (source[codeStart] === "{") {
+          let templateEnd = this.templateEnd(codeStart, 0);
+          if (templateEnd !== undefined && templateEnd > end) {
+            templateEnd = undefined; // That "}" belongs to code after the string.
+          }
+          templates.push({
+            start: i,
+            codeStart: codeStart + 1,
+            codeEnd: templateEnd === undefined ? end : templateEnd - 1,
+            closed: templateEnd !== undefined,
+          });
+          if (templateEnd === undefined) {
+            break;
+          }
+          i = templateEnd;
+          continue;
+        }
+        const nameEnd = this.match(QUOTED_IDENTIFIER, codeStart) ?? this.match(IDENTIFIER, codeStart);
+        if (nameEnd !== undefined) {
+          templates.push({ start: i, codeStart, codeEnd: nameEnd, closed: true });
+          i = nameEnd;
+          continue;
+        }
+      }
+      i++;
+    }
+    return { closed: false, templates, badEscapes };
+  }
+
+  private skipDollars(pos: number): number {
+    while (this.source[pos] === "$") {
+      pos++;
+    }
+    return pos;
+  }
+
+  /** `dollars` is how many "$" start a template in it. */
+  private stringEnd(start: number, depth: number, dollars: number): number {
     const known = this.stringEnds.get(start);
     if (known !== undefined) {
       return known;
     }
-    const end = this.source.startsWith('"""', start) ? this.rawStringEnd(start, depth) : this.lineStringEnd(start, depth);
+    const end = this.source.startsWith('"""', start) ? this.rawStringEnd(start, depth, dollars) : this.lineStringEnd(start, depth, dollars);
     this.stringEnds.set(start, end);
     return end;
   }
 
-  private lineStringEnd(start: number, depth: number): number {
+  private lineStringEnd(start: number, depth: number, dollars: number): number {
     const { source } = this;
+    const opener = "$".repeat(dollars) + "{";
     let i = start + 1;
     while (i < source.length && source[i] !== "\n" && source[i] !== "\r") {
       if (source[i] === '"') {
@@ -148,8 +250,8 @@ class Lexer {
       if (source[i] === "\\") {
         // A trailing backslash doesn't escape the newline.
         i += /[\r\n]/.test(source[i + 1] ?? "") ? 1 : 2;
-      } else if (source.startsWith("${", i)) {
-        const end = this.templateEnd(i, depth);
+      } else if (source.startsWith(opener, i)) {
+        const end = this.templateEnd(i + dollars, depth);
         if (end === undefined) {
           break;
         }
@@ -163,8 +265,9 @@ class Lexer {
     return this.lineEnd(start);
   }
 
-  private rawStringEnd(start: number, depth: number): number {
+  private rawStringEnd(start: number, depth: number, dollars: number): number {
     const { source } = this;
+    const opener = "$".repeat(dollars) + "{";
     let i = start + 3;
     while (i < source.length) {
       if (source.startsWith('"""', i)) {
@@ -175,18 +278,18 @@ class Lexer {
         }
         return i;
       }
-      i = (source.startsWith("${", i) ? this.templateEnd(i, depth) : undefined) ?? i + 1;
+      i = (source.startsWith(opener, i) ? this.templateEnd(i + dollars, depth) : undefined) ?? i + 1;
     }
     return source.length;
   }
 
-  /** End of the `${...}` starting at pos, or undefined if it never closes. */
+  /** End of the template whose "{" is at pos, or undefined if it never closes. */
   private templateEnd(pos: number, depth: number): number | undefined {
     if (depth >= MAX_TEMPLATE_DEPTH) {
       return undefined;
     }
     let braces = 1;
-    let i = pos + 2;
+    let i = pos + 1;
     while (i < this.source.length) {
       const afterTrivia = this.skipTrivia(i);
       if (afterTrivia > i) {
@@ -194,7 +297,7 @@ class Lexer {
         continue;
       }
       if (this.source[i] === '"') {
-        i = this.stringEnd(i, depth + 1);
+        i = this.stringEnd(i, depth + 1, 1);
         continue;
       }
       if (this.source[i] === "{") {

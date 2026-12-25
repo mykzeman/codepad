@@ -8,6 +8,7 @@ import {
   SymbolKind,
   createProtocolConnection,
   type DocumentSymbol,
+  type PublishDiagnosticsParams,
 } from "vscode-languageserver/node";
 
 test("serves document symbols over stdio and follows edits", { timeout: 20_000 }, async () => {
@@ -53,6 +54,20 @@ test("serves document symbols over stdio and follows edits", { timeout: 20_000 }
       await client.sendRequest("codepad/localsInScope", { textDocument: { uri }, position: { line: 1, character: 17 } }),
       [{ name: "d", kind: "parameter", detail: ": Int" }],
     );
+
+    const nextDiagnostics = () =>
+      new Promise<PublishDiagnosticsParams>((resolve) => client.onNotification("textDocument/publishDiagnostics", resolve));
+    let published = nextDiagnostics();
+    await client.sendNotification("textDocument/didChange", {
+      textDocument: { uri, version: 4 },
+      contentChanges: [{ text: "val a =\nval b = 1\n" }],
+    });
+    const { version, diagnostics } = await published;
+    assert.equal(version, 4);
+    assert.deepEqual(diagnostics.map((d) => [d.message, d.range.start]), [["Expected a value after '='", { line: 0, character: 6 }]]);
+    published = nextDiagnostics();
+    await client.sendNotification("textDocument/didClose", { textDocument: { uri } });
+    assert.deepEqual((await published).diagnostics, []);
 
     await client.sendRequest("shutdown");
     await client.sendNotification("exit");
