@@ -1,26 +1,60 @@
 import type { RuleSetImports } from "./ruleSetTypes";
 
-/** Renders the full import/include statement for a stdlib or project-dependency path. */
+/**
+ * Renders the full import/include statement for a stdlib or project-dependency path.
+ * {name}, for languages that assign a module to a variable, is the path's last part.
+ */
 export function buildImportStatement(rules: RuleSetImports, path: string): string {
-  return rules.statementTemplate.split("{path}").join(path);
+  const name = (path.split(/[./]/).at(-1) ?? path).replace(/\W/g, "_");
+  return rules.statementTemplate.split("{path}").join(path).split("{name}").join(name);
 }
 
 /**
  * The reverse of buildImportStatement: recovers the path a line was built
- * from, by treating statementTemplate as a fixed prefix/suffix around a
- * single "{path}" placeholder. Returns undefined for lines that don't
- * match the template shape at all (not an import statement, or a
+ * from, whatever {name} it was given. Returns undefined for lines that
+ * don't match the template shape at all (not an import statement, or a
  * different kind of line entirely).
  */
 export function parseImportPath(rules: RuleSetImports, line: string): string | undefined {
-  const [prefix, suffix] = rules.statementTemplate.split("{path}");
-  const trimmed = line.trim();
+  const pattern = rules.statementTemplate
+    .replace(/[\\^$.*+?()[\]|]/g, "\\$&")
+    .replace("{name}", "\\w+")
+    // No import path has these, but C#'s "using var file = File.OpenRead(path);" does.
+    .replace("{path}", "([^()=]+)");
+  return new RegExp(`^${pattern}$`).exec(line.trim())?.[1];
+}
 
-  if (!trimmed.startsWith(prefix) || !trimmed.endsWith(suffix) || trimmed.length < prefix.length + suffix.length) {
-    return undefined;
+/**
+ * The line a new import goes on: after the existing ones, or for a file
+ * without any, after whatever has to stay above them.
+ */
+export function importInsertLine(rules: RuleSetImports, lines: readonly string[]): number {
+  // An import after "#if UNITY_EDITOR" is only there in some builds, so prefer
+  // the last one outside such blocks. An include guard puts all of them in one.
+  let depth = 0;
+  let last: { line: number; depth: number } | undefined;
+  lines.forEach((text, line) => {
+    if (/^\s*#\s*if/.test(text)) {
+      depth++;
+    } else if (/^\s*#\s*endif/.test(text)) {
+      depth--;
+    } else if (parseImportPath(rules, text) !== undefined && (!last || depth <= last.depth)) {
+      last = { line, depth };
+    }
+  });
+  if (last) {
+    return last.line + 1;
   }
 
-  return trimmed.slice(prefix.length, trimmed.length - suffix.length);
+  if (rules.insertPosition === "top-of-file") {
+    return lines.findIndex((text) => /^\s*#\s*pragma\s+once\b/.test(text)) + 1;
+  }
+  const packageLine = lines.findIndex((text) => /^\s*package\s+/.test(text));
+  if (packageLine >= 0) {
+    return packageLine + 1;
+  }
+  // C# requires these to come first.
+  return lines.map((text) => /^\s*(?:#\s*(?:define|undef)|global\s+using|extern\s+alias)\s/.test(text)).lastIndexOf(true) + 1;
 }
 
 export type ImportPlan =
@@ -32,11 +66,7 @@ export type ImportPlan =
  * statement text and where it goes relative to the *other already-existing
  * import lines* the caller passes in (0 = before all of them, N = after
  * all of them — this package only reasons about the import block itself).
- * Where that block anchors within the rest of the file — literally
- * top-of-file for a file with zero imports so far, vs. after a package
- * declaration — needs real document context this package doesn't have;
- * rules.insertPosition is exposed on RuleSetImports for the caller that
- * does have that context to resolve once the extension host exists.
+ * importInsertLine() finds the actual line in a file.
  */
 export function planImportInsertion(
   rules: RuleSetImports,

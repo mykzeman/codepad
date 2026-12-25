@@ -13,7 +13,7 @@
     },
     "languageId": {
       "type": "string",
-      "description": "VS Code language identifier, e.g. \"c\", \"java\", \"kotlin\"."
+      "description": "VS Code language identifier, e.g. \"c\", \"java\", \"csharp\"."
     },
     "displayName": {
       "type": "string"
@@ -25,7 +25,7 @@
     },
     "indentation": {
       "enum": ["brace", "indentation"],
-      "description": "Whether blocks are delimited by braces or by indentation (Python-style). All MVP languages (C, Java, Kotlin) are \"brace\"."
+      "description": "Whether blocks are delimited by braces or by indentation (Python-style). Languages with explicit end markers, such as Lua's \"end\", count as \"brace\"."
     },
     "blocks": {
       "type": "array",
@@ -118,7 +118,7 @@
       "properties": {
         "statementTemplate": {
           "type": "string",
-          "description": "e.g. \"#include <{path}>\" or \"import {path};\". Must contain a {path} placeholder."
+          "description": "e.g. \"#include <{path}>\" or \"import {path};\". Must contain a {path} placeholder. {name}, for languages that assign a module to a variable, is replaced by the path's last part."
         },
         "insertPosition": {
           "enum": ["top-of-file", "after-existing-imports"]

@@ -1,12 +1,49 @@
 import * as vscode from "vscode";
 import { ruleSetForLanguage, type RuleSet } from "./ruleSets";
 
-const SUPPORTED_LANGUAGES: readonly string[] = ["c", "java", "kotlin"];
+const SUPPORTED_LANGUAGES: readonly string[] = ["c", "cpp", "csharp", "gdscript", "java", "kotlin", "lua"];
 
-const STARTER_FILES: Record<string, { fileName: string; content: string }> = {
+interface StarterFile {
+  readonly fileName: string;
+  readonly content: string;
+}
+
+/** `projectFiles` are what the language's tools need before they can run the starter file. */
+const STARTER_FILES: Record<string, StarterFile & { readonly projectFiles?: readonly StarterFile[] }> = {
   c: {
     fileName: "main.c",
     content: '#include <stdio.h>\n\nint main(void) {\n    printf("Hello, Codepad!\\n");\n    return 0;\n}\n',
+  },
+  cpp: {
+    fileName: "main.cpp",
+    content: '#include <iostream>\n\nint main() {\n    std::cout << "Hello, Codepad!\\n";\n    return 0;\n}\n',
+  },
+  csharp: {
+    fileName: "Program.cs",
+    content:
+      'using System;\n\npublic static class Program\n{\n    public static void Main()\n    {\n        Console.WriteLine("Hello, Codepad!");\n    }\n}\n',
+    projectFiles: [
+      {
+        fileName: "App.csproj",
+        content:
+          '<Project Sdk="Microsoft.NET.Sdk">\n\n  <PropertyGroup>\n    <OutputType>Exe</OutputType>\n    <TargetFramework>net8.0</TargetFramework>\n    <RollForward>Major</RollForward>\n  </PropertyGroup>\n\n</Project>\n',
+      },
+    ],
+  },
+  gdscript: {
+    fileName: "main.gd",
+    content: 'extends Node\n\nfunc _ready() -> void:\n\tprint("Hello, Codepad!")\n',
+    projectFiles: [
+      {
+        fileName: "project.godot",
+        content: 'config_version=5\n\n[application]\n\nconfig/name="Codepad Game"\nrun/main_scene="res://main.tscn"\n',
+      },
+      {
+        fileName: "main.tscn",
+        content:
+          '[gd_scene load_steps=2 format=3]\n\n[ext_resource type="Script" path="res://main.gd" id="1"]\n\n[node name="Main" type="Node"]\nscript = ExtResource("1")\n',
+      },
+    ],
   },
   java: {
     fileName: "Main.java",
@@ -16,6 +53,10 @@ const STARTER_FILES: Record<string, { fileName: string; content: string }> = {
   kotlin: {
     fileName: "Main.kt",
     content: 'fun main() {\n    println("Hello, Codepad!")\n}\n',
+  },
+  lua: {
+    fileName: "main.lua",
+    content: 'print("Hello, Codepad!")\n',
   },
 };
 
@@ -35,6 +76,15 @@ async function initGitRepo(folderUri: vscode.Uri): Promise<void> {
   }
   const exports = gitExtension.isActive ? gitExtension.exports : await gitExtension.activate();
   await exports.getAPI(1).init(folderUri);
+}
+
+/** The chosen folder may already hold a project, whose files must survive. */
+async function writeIfMissing(uri: vscode.Uri, content: string): Promise<void> {
+  try {
+    await vscode.workspace.fs.stat(uri);
+  } catch {
+    await vscode.workspace.fs.writeFile(uri, Buffer.from(content, "utf8"));
+  }
 }
 
 /**
@@ -71,9 +121,9 @@ async function runNewWorkspaceWizard(options: { initGit: boolean }): Promise<voi
   const folderUri = folderUris[0];
 
   const starter = STARTER_FILES[languagePick.languageId];
-  const fileUri = vscode.Uri.joinPath(folderUri, starter.fileName);
-
-  await vscode.workspace.fs.writeFile(fileUri, Buffer.from(starter.content, "utf8"));
+  for (const file of [starter, ...(starter.projectFiles ?? [])]) {
+    await writeIfMissing(vscode.Uri.joinPath(folderUri, file.fileName), file.content);
+  }
 
   if (options.initGit) {
     await initGitRepo(folderUri);

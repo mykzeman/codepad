@@ -95,3 +95,37 @@ test("throws if a template references a placeholder no group/type/name covers", 
   };
   assert.throws(() => renderDeclaration(brokenKind, { name: "x" }), /unresolved placeholder/);
 });
+
+test("every symbol kind in every rule set renders with its first choices", () => {
+  for (const fileName of fs.readdirSync(rulesDir).filter((f) => f.endsWith(".json"))) {
+    const { symbolKinds } = JSON.parse(fs.readFileSync(path.join(rulesDir, fileName), "utf8")) as { symbolKinds: RuleSetSymbolKind[] };
+    for (const kind of symbolKinds) {
+      const modifiers = Object.fromEntries((kind.modifiers ?? []).map((group) => [group.id, [group.options[0].id]]));
+      const result = renderDeclaration(kind, { modifiers, type: kind.types?.[0], name: "sample" });
+      assert.ok(result.includes("sample"), `${fileName}: ${kind.id}`);
+    }
+  }
+});
+
+test("renders a Unity field, a C# read-only property and a Godot export", () => {
+  assert.equal(
+    renderDeclaration(loadSymbolKind("csharp.json", "field"), {
+      modifiers: { attributes: ["serialize-field"], visibility: ["private"] },
+      type: "float",
+      name: "speed",
+    }),
+    "[SerializeField] private float speed;",
+  );
+  assert.equal(
+    renderDeclaration(loadSymbolKind("csharp.json", "property"), {
+      modifiers: { visibility: ["public"], setter: ["none"] },
+      type: "int",
+      name: "Score",
+    }),
+    "public int Score { get; }",
+  );
+  assert.equal(
+    renderDeclaration(loadSymbolKind("gdscript.json", "variable"), { modifiers: { annotation: ["export"] }, type: "int", name: "health" }),
+    "@export var health: int",
+  );
+});

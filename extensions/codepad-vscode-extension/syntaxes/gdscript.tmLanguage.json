@@ -1,0 +1,171 @@
+{
+  "name": "GDScript",
+  "scopeName": "source.gdscript",
+  "patterns": [{ "include": "#code" }],
+  "repository": {
+    "code": {
+      "patterns": [
+        { "include": "#comments" },
+        { "include": "#strings" },
+        { "include": "#annotations" },
+        { "include": "#declarations" },
+        { "include": "#nodePaths" },
+        { "include": "#keywords" },
+        { "include": "#numbers" },
+        { "include": "#identifiers" },
+        { "include": "#operators" }
+      ]
+    },
+    "comments": {
+      "patterns": [
+        { "name": "comment.line.documentation.gdscript", "match": "##.*$" },
+        { "name": "comment.line.number-sign.gdscript", "match": "#.*$" }
+      ]
+    },
+    "strings": {
+      "patterns": [
+        { "name": "string.quoted.triple.raw.gdscript", "begin": "\\br\"\"\"", "end": "\"\"\"" },
+        { "name": "string.quoted.triple.raw.gdscript", "begin": "\\br'''", "end": "'''" },
+        { "name": "string.quoted.double.raw.gdscript", "match": "\\br\"(?:\\\\.|[^\"\\\\])*\"?" },
+        { "name": "string.quoted.single.raw.gdscript", "match": "\\br'(?:\\\\.|[^'\\\\])*'?" },
+        {
+          "name": "string.quoted.triple.gdscript",
+          "begin": "[&^$]?\"\"\"",
+          "end": "\"\"\"",
+          "patterns": [{ "include": "#stringContent" }]
+        },
+        {
+          "name": "string.quoted.triple.gdscript",
+          "begin": "[&^$]?'''",
+          "end": "'''",
+          "patterns": [{ "include": "#stringContent" }]
+        },
+        {
+          "name": "string.quoted.double.gdscript",
+          "begin": "[&^$]?\"",
+          "end": "\"|(?<!\\\\)$",
+          "patterns": [{ "include": "#stringContent" }]
+        },
+        {
+          "name": "string.quoted.single.gdscript",
+          "begin": "[&^$]?'",
+          "end": "'|(?<!\\\\)$",
+          "patterns": [{ "include": "#stringContent" }]
+        }
+      ]
+    },
+    "stringContent": {
+      "patterns": [
+        {
+          "name": "constant.character.escape.gdscript",
+          "match": "\\\\(?:u[0-9A-Fa-f]{4}|U[0-9A-Fa-f]{6}|.|$)"
+        },
+        {
+          "name": "constant.other.placeholder.gdscript",
+          "match": "%[-+0]*(?:\\d+|\\*)?(?:\\.(?:\\d+|\\*)?)?[scdoxXfv%]|\\{\\w*\\}"
+        }
+      ]
+    },
+    "annotations": {
+      "name": "entity.name.function.decorator.gdscript",
+      "match": "@[A-Za-z_]\\w*"
+    },
+    "declarations": {
+      "patterns": [
+        {
+          "match": "\\b(func)\\b(?:\\s+([\\p{L}_][\\p{L}\\p{N}_]*))?",
+          "captures": {
+            "1": { "name": "storage.type.function.gdscript" },
+            "2": { "name": "entity.name.function.gdscript" }
+          }
+        },
+        {
+          "match": "\\b(class_name|class|enum)\\b(?:\\s+([\\p{L}_][\\p{L}\\p{N}_]*))?",
+          "captures": {
+            "1": { "name": "storage.type.class.gdscript" },
+            "2": { "name": "entity.name.type.class.gdscript" }
+          }
+        },
+        {
+          "match": "\\b(extends)\\b(?:\\s+([\\p{L}_][\\p{L}\\p{N}_]*))?",
+          "captures": {
+            "1": { "name": "storage.modifier.extends.gdscript" },
+            "2": { "name": "entity.other.inherited-class.gdscript" }
+          }
+        },
+        {
+          "match": "\\b(signal)\\s+([\\p{L}_][\\p{L}\\p{N}_]*)",
+          "captures": {
+            "1": { "name": "storage.type.signal.gdscript" },
+            "2": { "name": "entity.name.function.signal.gdscript" }
+          }
+        },
+        {
+          "match": "\\b(const)\\s+([\\p{L}_][\\p{L}\\p{N}_]*)",
+          "captures": {
+            "1": { "name": "storage.type.const.gdscript" },
+            "2": { "name": "variable.other.constant.gdscript" }
+          }
+        },
+        {
+          "match": "\\b(var)\\b(?:\\s+([\\p{L}_][\\p{L}\\p{N}_]*))?",
+          "captures": {
+            "1": { "name": "storage.type.var.gdscript" },
+            "2": { "name": "variable.other.gdscript" }
+          }
+        },
+        { "name": "storage.modifier.gdscript", "match": "\\bstatic\\b(?=\\s+(?:func|var)\\b)" }
+      ]
+    },
+    "nodePaths": {
+      "patterns": [
+        {
+          "name": "variable.other.node-path.gdscript",
+          "match": "\\$%?[\\p{L}_][\\p{L}\\p{N}_]*(?:/%?[\\p{L}_][\\p{L}\\p{N}_]*)*"
+        },
+        {
+          "name": "variable.other.node-path.gdscript",
+          "match": "(?<![\\w)\\]}\"'\\s])%[\\p{L}_][\\p{L}\\p{N}_]*|(?<=[=(,:\\[]\\s)%[\\p{L}_][\\p{L}\\p{N}_]*|^\\s*%[\\p{L}_][\\p{L}\\p{N}_]*"
+        }
+      ]
+    },
+    "keywords": {
+      "patterns": [
+        {
+          "name": "keyword.control.gdscript",
+          "match": "(?<!\\.)\\b(?:if|elif|else|for|while|match|when|break|continue|pass|return|await|breakpoint|assert)\\b"
+        },
+        { "name": "keyword.operator.word.gdscript", "match": "\\b(?:and|or|not|in|is|as)\\b" },
+        { "name": "constant.language.gdscript", "match": "\\b(?:true|false|null|PI|TAU|INF|NAN)\\b" },
+        { "name": "variable.language.gdscript", "match": "\\b(?:self|super)\\b" },
+        { "name": "support.function.builtin.gdscript", "match": "(?<!\\.)\\b(?:preload|load|print|range|len)\\b(?=\\s*\\()" }
+      ]
+    },
+    "numbers": {
+      "name": "constant.numeric.gdscript",
+      "match": "\\b0[xX][0-9A-Fa-f_]+|\\b0[bB][01_]+|(?:\\b\\d[\\d_]*(?:\\.[\\d_]*)?|(?<![\\w.)\\]])\\.\\d[\\d_]*)(?:[eE][+-]?\\d[\\d_]*)?"
+    },
+    "identifiers": {
+      "patterns": [
+        {
+          "name": "support.type.primitive.gdscript",
+          "match": "\\b(?:void|bool|int|float)\\b"
+        },
+        {
+          "name": "variable.other.constant.gdscript",
+          "match": "\\b[A-Z][A-Z0-9_]+\\b(?!\\s*\\()"
+        },
+        { "name": "entity.name.type.gdscript", "match": "\\b[A-Z][\\p{L}\\p{N}_]*" },
+        { "name": "entity.name.function.gdscript", "match": "\\b[\\p{L}_][\\p{L}\\p{N}_]*(?=\\s*\\()" },
+        { "name": "variable.other.gdscript", "match": "\\b[\\p{L}_][\\p{L}\\p{N}_]*" }
+      ]
+    },
+    "operators": {
+      "patterns": [
+        { "name": "keyword.operator.gdscript", "match": "->|:=|\\*\\*=?|<<=?|>>=?|&&|\\|\\||[=!<>+\\-*/%&|^]=|[=<>+\\-*/%&|^~!]" },
+        { "name": "punctuation.accessor.gdscript", "match": "\\." },
+        { "name": "punctuation.separator.gdscript", "match": "[,:;]" }
+      ]
+    }
+  }
+}

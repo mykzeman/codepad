@@ -97,3 +97,215 @@ test("unfinished code doesn't hang or throw", () => {
   }
   assert.deepEqual(flat(scanSymbols("} int x; struct s { int y;", "c")), ["Variable x", "Struct s", "Field s.y"]);
 });
+
+test("C++: namespaces, classes, templates and members defined outside their class", () => {
+  const source = `
+#pragma once
+#define SPEED 5
+using namespace std;
+using Id = unsigned int;
+namespace game::core {
+class Later;
+enum class State : uint8_t { Idle, Run = 2 };
+template <typename T, class U = std::vector<int>>
+class Pool final : public Base<T>, private Other {
+public:
+  Pool() : size(0), items{1, 2} { int hidden = 1; }
+  explicit Pool(int n);
+  virtual ~Pool() = default;
+  [[nodiscard]] bool empty() const noexcept { return true; }
+  virtual void tick(float dt) = 0;
+  bool operator==(const Pool& o) const { return true; }
+  Pool& operator=(const Pool&) = delete;
+  friend void swap(Pool& a, Pool& b);
+protected:
+  std::map<std::string, std::vector<int>> items, spare;
+  std::function<void(int)> callback;
+  int size{0}, limit = 3;
+  static constexpr const char* text = R"(class Fake { })";
+};
+}
+int core::Pool::count = 0;
+void Hero::jump(int height) { int hidden; }
+Hero::Hero(int hp) : Base(hp), hp_{hp} { }
+Hero::~Hero() { }
+std::unique_ptr<Hero> makeHero() { return {}; }
+auto twice = [](int a) { return a * 2; };`;
+  assert.deepEqual(flat(scanSymbols(source, "cpp")), [
+    "Macro SPEED", "Type Id",
+    "Enum State", "EnumMember State.Idle", "EnumMember State.Run",
+    "Class Pool", "Constructor Pool.Pool", "Constructor Pool.Pool", "Constructor Pool.Pool",
+    "Method Pool.empty", "Method Pool.tick", "Field Pool.items", "Field Pool.spare", "Field Pool.callback",
+    "Field Pool.size", "Field Pool.limit", "Field Pool.text",
+    "Variable count", "Method jump", "Constructor Hero", "Constructor Hero", "Function makeHero", "Variable twice",
+  ]);
+});
+
+test("C++: Unreal's macros don't hide what they decorate", () => {
+  const source = `
+UENUM(BlueprintType)
+enum class EMood : uint8 { Calm UMETA(DisplayName = "Calm"), Angry };
+UCLASS(Blueprintable)
+class MYGAME_API AHero : public ACharacter {
+  GENERATED_BODY()
+public:
+  AHero();
+  UPROPERTY(EditAnywhere, Category = "Stats")
+  float Health = 100.f;
+  UFUNCTION(BlueprintCallable)
+  void Heal(float Amount);
+};`;
+  assert.deepEqual(flat(scanSymbols(source, "cpp")), [
+    "Enum EMood", "EnumMember EMood.Calm", "EnumMember EMood.Angry",
+    "Class AHero", "Constructor AHero.AHero", "Field AHero.Health", "Method AHero.Heal",
+  ]);
+});
+
+test("C#: types, members, properties and events, but no locals or parameters", () => {
+  const source = `
+#define DEBUG_MODE
+using System;
+using static System.Math;
+#region Don't trip on this
+[assembly: Foo("x")]
+namespace Game.Units {
+  public delegate void Hit(int amount);
+  [RequireComponent(typeof(Rigidbody))]
+  public partial class Hero<T> : MonoBehaviour, IUnit where T : class, new() {
+    [Header("Stats")] [SerializeField] private int health = 5, armor;
+    private readonly Dictionary<string, List<int>> bag = new Dictionary<string, List<int>>();
+    private (int x, int y) cell;
+    public static event Action<int> OnHit;
+    public int Health { get; private set; } = 100;
+    public bool IsDead => health <= 0;
+    public string Path => @"C:\";
+    public string Raw => """ class Fake { } """;
+    public int this[int i] { get { return i; } }
+    public Hero(int h) : base(h) { int hidden = 1; }
+    private void Update() { if (health > 0) { Run(); } }
+    public TItem Find<TItem>(string id) where TItem : class { return null; }
+    public (int, int) Split(int n) => (n, n);
+    IEnumerator Wait() { yield return null; }
+    protected abstract void Die();
+    public static Hero<T> operator +(Hero<T> a, Hero<T> b) { return a; }
+    private enum Mode { [Obsolete] Idle, Run = 1 << 2 }
+    private struct Slot { public int Count; }
+  }
+  public interface IUnit { void Tick(float dt); int Level { get; } }
+  public record Point(int X, int Y);
+  public readonly record struct Size(int W) { public int Area() => W; }
+}`;
+  assert.deepEqual(flat(scanSymbols(source, "csharp")), [
+    "Delegate Hit",
+    "Class Hero", "Field Hero.health", "Field Hero.armor", "Field Hero.bag", "Field Hero.cell", "Event Hero.OnHit",
+    "Property Hero.Health", "Property Hero.IsDead", "Property Hero.Path", "Property Hero.Raw",
+    "Constructor Hero.Hero", "Method Hero.Update", "Method Hero.Find", "Method Hero.Split", "Method Hero.Wait", "Method Hero.Die",
+    "Enum Hero.Mode", "EnumMember Hero.Mode.Idle", "EnumMember Hero.Mode.Run", "Struct Hero.Slot", "Field Hero.Slot.Count",
+    "Interface IUnit", "Method IUnit.Tick", "Property IUnit.Level",
+    "Class Point", "Struct Size", "Method Size.Area",
+  ]);
+});
+
+test("C#: file-scoped namespaces and top-level statements", () => {
+  const source = `
+using System;
+namespace Game;
+var player = new Player { Name = "A" };
+Console.WriteLine("Hello");
+if (player != null) { Run(); }
+class Player { public string Name; }`;
+  assert.deepEqual(flat(scanSymbols(source, "csharp")), ["Class Player", "Field Player.Name"]);
+});
+
+test("GDScript: declarations and inner classes, but nothing in function bodies", () => {
+  const source = `
+@tool
+class_name Hero extends CharacterBody2D
+# var commented = 1
+signal died(reason: String)
+enum State { IDLE, RUN = 2, }
+enum {
+	LEFT,
+	RIGHT,
+}
+const SPEED := 300.0
+@export var health: int = 10
+@export_range(0, 10, 0.1) var power = 1
+@onready var sprite: Sprite2D = $Sprite2D
+var score: int:
+	set(value):
+		var hidden = value
+		score = value
+var items = {
+	"a": func(x): return x,
+}
+static func make(
+	a: int,
+	b := "func fake():",
+) -> Hero:
+	var hidden = 1
+	return null
+class Slot extends RefCounted:
+	var count = 0
+
+	func _init(c):
+		count = c
+	class Inner:
+		var deep
+	func clear() -> void:
+		pass
+func _ready() -> void:
+	var hidden = """
+func fake():
+"""`;
+  assert.deepEqual(flat(scanSymbols(source, "gdscript")), [
+    "Class Hero", "Signal died", "Enum State", "EnumMember State.IDLE", "EnumMember State.RUN",
+    "EnumMember LEFT", "EnumMember RIGHT", "Constant SPEED", "Variable health", "Variable power", "Variable sprite",
+    "Variable score", "Variable items", "Function make",
+    "Class Slot", "Variable Slot.count", "Constructor Slot._init", "Class Slot.Inner", "Variable Slot.Inner.deep", "Function Slot.clear",
+    "Function _ready",
+  ]);
+});
+
+test("Lua: functions, variables and table members, but nothing inside functions or blocks", () => {
+  const source = `
+--[[ local commented = 1 ]]
+local Player = { speed = 1, go = function() local hidden = 1 end }
+Player.__index = Player
+local a <const>, b = 1, [[ local fake = 1 ]]
+score = 0
+function Player.new(x) local self = setmetatable({}, Player) hidden = 2 return self end
+function Player:jump(height)
+  if height > 1 then for i = 1, 2 do hidden = i end elseif height == 0 then hidden = 3 else hidden = 4 end
+  repeat hidden = 5 until true
+  while true do break end
+end
+for i = 1, 3 do hidden = i end
+if score == 0 then hidden = 1 end
+local function helper() end
+function love.update(dt) end
+print("x")
+score = 5`;
+  assert.deepEqual(flat(scanSymbols(source, "lua")), [
+    "Variable Player", "Field Player.__index", "Method Player.new", "Method Player.jump",
+    "Variable a", "Variable b", "Variable score", "Function helper", "Table love", "Method love.update",
+  ]);
+});
+
+test("Lua: Luau types and if expressions", () => {
+  const source = `
+export type Point = { x: number }
+local size: number, name: string? = if big then 2 else 1, "n"
+local after = 1`;
+  assert.deepEqual(flat(scanSymbols(source, "lua")), ["Type Point", "Variable size", "Variable name", "Variable after"]);
+});
+
+test("unfinished code doesn't hang or throw in any language", () => {
+  const source = "namespace N { template <class T> class A : B<int> { public: [X] int x{1}; enum E { P, Q }; void f<T>( { local a = [[ function x.y( @export var z = \"\"\"";
+  for (const language of ["c", "cpp", "csharp", "java", "gdscript", "lua"] as const) {
+    for (let i = 0; i <= source.length; i++) {
+      scanSymbols(source.slice(0, i), language);
+      scanSymbols(source.slice(i), language);
+    }
+  }
+});

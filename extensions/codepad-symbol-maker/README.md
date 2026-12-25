@@ -22,9 +22,10 @@ without retyping" feature, split into five pieces:
   languages without a language server and symbols the server doesn't report.
   `collectFile()` records everything found in a file, replacing what was
   collected from it before.
-- **`scan.ts`** — `scanSymbols()` finds what a C or Java file declares when
-  there's no language server to ask. It skips function bodies, so locals and
-  parameters aren't listed.
+- **`scan.ts`** — `scanSymbols()` finds what a C, C++, C#, Java, GDScript or
+  Lua file declares when there's no language server to ask. It skips function
+  bodies, so locals and parameters aren't listed. `scanGdscript.ts` and
+  `scanLua.ts` hold the two languages that don't use braces.
 - **`references.ts`** — `referenceCandidates()` builds the list the
   reference picker shows: names in scope at the cursor, then the open
   file's language server symbols, then registry entries they don't cover.

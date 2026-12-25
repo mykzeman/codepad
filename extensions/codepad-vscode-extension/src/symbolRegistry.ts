@@ -18,18 +18,29 @@ export function registerSymbol(symbol: NewSymbol): void {
 }
 
 export function collectFileSymbols(document: vscode.TextDocument, symbols: readonly CollectedSymbol[]): void {
-  registry.collectFile({ scope: document.uri.fsPath, languageId: symbolLanguage(document) }, symbols, document.getText());
+  registry.collectFile({ scope: document.uri.fsPath, languageId: document.languageId }, symbols, document.getText());
   save();
 }
 
 /** Every symbol listed for the project that code in `document` could use. */
 export function projectSymbols(document: vscode.TextDocument): RegisteredSymbol[] {
-  return registry.search({ languageId: symbolLanguage(document) }, Infinity);
+  const { languageId } = document;
+  return registry
+    .search({}, Infinity)
+    .filter(
+      (s) =>
+        s.languageId === languageId ||
+        // C and C++ files share headers, and VS Code opens those as C++ either way.
+        (isCFamily(s.languageId) && isCFamily(languageId) && (isHeader(s.scope) || isHeader(document.uri.path))),
+    );
 }
 
-/** VS Code opens .h files as C++, but their symbols are for the project's C files. */
-export function symbolLanguage(document: vscode.TextDocument): string {
-  return document.uri.path.toLowerCase().endsWith(".h") ? "c" : document.languageId;
+function isCFamily(languageId: string): boolean {
+  return languageId === "c" || languageId === "cpp";
+}
+
+function isHeader(path: string): boolean {
+  return path.toLowerCase().endsWith(".h");
 }
 
 function save(): void {

@@ -1,0 +1,147 @@
+{
+  "$schema": "./schema/language-rules.schema.json",
+  "languageId": "gdscript",
+  "displayName": "GDScript",
+  "fileExtensions": [".gd"],
+  "indentation": "indentation",
+  "blocks": [
+    {
+      "id": "if",
+      "label": "if",
+      "template": "if ${1:condition}:\n\t${0:pass}"
+    },
+    {
+      "id": "if-else",
+      "label": "if / else",
+      "template": "if ${1:condition}:\n\t${0:pass}\nelse:\n\tpass"
+    },
+    {
+      "id": "for",
+      "label": "for",
+      "template": "for ${1:i} in range(${2:count}):\n\t${0:pass}"
+    },
+    {
+      "id": "for-each",
+      "label": "for-each",
+      "template": "for ${1:item} in ${2:collection}:\n\t${0:pass}"
+    },
+    {
+      "id": "while",
+      "label": "while",
+      "template": "while ${1:condition}:\n\t${0:pass}"
+    },
+    {
+      "id": "match",
+      "label": "match",
+      "template": "match ${1:value}:\n\t${2:pattern}:\n\t\t${0:pass}\n\t_:\n\t\tpass"
+    },
+    {
+      "id": "func",
+      "label": "func",
+      "template": "func ${1:name}(${2:}) -> ${3:void}:\n\t${0:pass}"
+    },
+    {
+      "id": "class",
+      "label": "class",
+      "template": "class ${1:Name}:\n\t${0:pass}"
+    },
+    {
+      "id": "extends",
+      "label": "extends",
+      "template": "extends ${1:Node2D}\n$0"
+    },
+    {
+      "id": "ready",
+      "label": "_ready",
+      "template": "func _ready() -> void:\n\t${0:pass}"
+    },
+    {
+      "id": "process",
+      "label": "_process",
+      "template": "func _process(delta: float) -> void:\n\t${0:pass}"
+    },
+    {
+      "id": "physics-process",
+      "label": "_physics_process",
+      "template": "func _physics_process(delta: float) -> void:\n\t${0:pass}"
+    },
+    {
+      "id": "input",
+      "label": "_input",
+      "template": "func _input(event: InputEvent) -> void:\n\t${0:pass}"
+    }
+  ],
+  "symbolKinds": [
+    {
+      "id": "variable",
+      "label": "Variable",
+      "modifiers": [
+        {
+          "id": "annotation",
+          "label": "Annotation",
+          "multiple": false,
+          "options": [
+            { "id": "none", "label": "(none)", "text": "" },
+            { "id": "export", "label": "@export (shown in the inspector)", "text": "@export " },
+            { "id": "onready", "label": "@onready (set when the node is ready)", "text": "@onready " }
+          ]
+        }
+      ],
+      "types": [
+        "int", "float", "bool", "String", "Vector2", "Vector3", "Color", "Array",
+        "Dictionary", "Node", "Node2D", "Node3D", "PackedScene", "Texture2D"
+      ],
+      "template": "{annotation}var {name}: {type}"
+    },
+    {
+      "id": "constant",
+      "label": "Constant",
+      "types": ["int", "float", "bool", "String", "Vector2", "Vector3", "Color"],
+      "template": "const {name}: {type} = $0"
+    },
+    {
+      "id": "function",
+      "label": "Function",
+      "modifiers": [
+        {
+          "id": "qualifiers",
+          "label": "Qualifiers",
+          "multiple": true,
+          "options": [
+            { "id": "static", "label": "static", "text": "static " }
+          ]
+        }
+      ],
+      "types": [
+        "void", "int", "float", "bool", "String", "Vector2", "Vector3", "Color", "Array",
+        "Dictionary", "Node", "Node2D", "Node3D", "PackedScene", "Texture2D"
+      ],
+      "template": "{qualifiers}func {name}() -> {type}:\n\t${0:pass}"
+    },
+    {
+      "id": "signal",
+      "label": "Signal",
+      "template": "signal {name}"
+    },
+    {
+      "id": "enum",
+      "label": "Enum",
+      "template": "enum {name} { $0 }"
+    },
+    {
+      "id": "class",
+      "label": "Inner class",
+      "template": "class {name}:\n\t${0:pass}"
+    },
+    {
+      "id": "class-name",
+      "label": "Class name for this script",
+      "template": "class_name {name}"
+    }
+  ],
+  "imports": {
+    "statementTemplate": "const {name} = preload(\"{path}\")",
+    "insertPosition": "after-existing-imports",
+    "stdlib": []
+  }
+}
