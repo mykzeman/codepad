@@ -6,6 +6,9 @@ import { tmpdir } from "node:os";
 import * as path from "node:path";
 import { URI } from "vscode-uri";
 import {
+  type Hover,
+  type MarkupContent,
+  type SignatureHelp,
   CompletionItemKind,
   InsertTextFormat,
   StreamMessageReader,
@@ -64,6 +67,13 @@ test("reads a project from disk and follows changes to it", { timeout: 30_000 },
       assert.equal(importTool.title, "Import tools.Tool");
       assert.deepEqual(importTool.edit?.changes?.[uri], [{ range: { start: start(0, 12), end: start(0, 12) }, newText: "\n\nimport tools.Tool" }]);
       assert.ok((await actions("sqrt")).some((a) => a.title === "Import kotlin.math.sqrt"));
+
+      const hover = async (word: string) => ((await client.sendRequest<Hover | null>("textDocument/hover", at(word)))?.contents as MarkupContent | undefined)?.value;
+      assert.equal(await hover("c.name"), "```kotlin\nval c: Customer\n```");
+      assert.match((await hover("println"))!, /^```kotlin\nfun println\(message: .*\)\n```\n\nPrints the given/);
+      assert.equal(await hover("="), undefined);
+      const help = await client.sendRequest<SignatureHelp>("textDocument/signatureHelp", at("\"Ann"));
+      assert.deepEqual([help.signatures[help.activeSignature!].label, help.activeParameter], ["Customer(name: String)", 0]);
 
       const symbols = async (query: string) => (await client.sendRequest<SymbolInformation[]>("workspace/symbol", { query })).map((s) => s.name);
       assert.deepEqual(await symbols("cust"), ["Customer"]);

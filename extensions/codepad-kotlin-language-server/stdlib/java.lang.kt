@@ -27,6 +27,13 @@ import java.util.function.Consumer
 import java.util.function.Function
 import java.util.function.Supplier
 import java.util.stream.Stream
+import kotlin.Boolean
+import kotlin.Byte
+import kotlin.Double
+import kotlin.Float
+import kotlin.Long
+import kotlin.Number
+import kotlin.Short
 
 class AbstractMethodError : IncompatibleClassChangeError {
     constructor()

@@ -308,7 +308,7 @@ class Parser {
       parameters = this.parameters({ typeRequired: true });
     }
     const supertypes = this.supertypes();
-    this.whereClause();
+    this.whereClause(typeParameters);
     const { bodyStart, entries, members } = this.at("{") ? this.classBody(isEnum) : { bodyStart: undefined, entries: [], members: [] };
     return {
       kind: "class", ...modifiers, isInterface, name, typeParameters, parameters, supertypes, bodyStart, entries, members,
@@ -408,7 +408,7 @@ class Parser {
       this.expected("Expected '(' and ')' after the function name, even with no parameters");
     }
     const returnType = this.optionalType("Expected a return type after ':'");
-    this.whereClause();
+    this.whereClause(typeParameters);
     const body = this.functionBody();
     return { kind: "function", ...modifiers, typeParameters, receiver, name, parameters, returnType, body, ...this.span(start) };
   }
@@ -456,7 +456,7 @@ class Parser {
       const type = this.optionalType();
       variable = { name: header.name, type, ...this.span(variableStart) };
     }
-    this.whereClause();
+    this.whereClause(typeParameters);
     let initializer: ast.Expression | undefined;
     let delegate: ast.Expression | undefined;
     if (this.at("=")) {
@@ -612,17 +612,22 @@ class Parser {
     return parameters;
   }
 
-  private whereClause(): void {
+  /** Gives type parameters the bounds that `where T : Bound` adds. */
+  private whereClause(typeParameters: ast.TypeParameter[]): void {
     if (!this.at("where") || !(this.peek(1).kind === "identifier" || this.isText(1, "@"))) {
       return;
     }
     do {
       this.pos++;
       this.annotations();
-      this.name("Expected a type parameter name");
+      const name = this.name("Expected a type parameter name");
       if (this.at(":")) {
         this.pos++;
-        this.type();
+        const bound = this.type();
+        const index = typeParameters.findIndex((p) => p.name.text === name?.text && !p.bound);
+        if (index !== -1) {
+          typeParameters[index] = { ...typeParameters[index], bound };
+        }
       } else {
         this.expected("Expected ':' and a type");
       }
@@ -636,7 +641,8 @@ class Parser {
       while (!this.atEnd() && !this.at(")")) {
         const start = this.pos;
         const modifiers = this.modifiers();
-        const isProperty = this.at("val") || this.at("var");
+        const isMutable = this.at("var");
+        const isProperty = isMutable || this.at("val");
         if (isProperty) {
           this.pos++;
         }
@@ -653,7 +659,7 @@ class Parser {
           this.pos++;
           defaultValue = this.expression();
         }
-        parameters.push({ ...modifiers, isProperty, name, type, defaultValue, ...this.span(start) });
+        parameters.push({ ...modifiers, isProperty, isMutable, name, type, defaultValue, ...this.span(start) });
         if (!this.at(",")) {
           return;
         }

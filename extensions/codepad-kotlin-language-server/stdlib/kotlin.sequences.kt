@@ -58,6 +58,8 @@ fun <T> sequence(block: suspend SequenceScope<T>.() -> Unit): Sequence<T>
 fun <T> iterator(block: suspend SequenceScope<T>.() -> Unit): Iterator<T>
 /** Creates a [Grouping] source from a sequence to be used later with one of group-and-fold operations using the specified [keySelector] function to extract a key from each element. */
 fun <T, K> Sequence<T>.groupingBy(keySelector: (T) -> K): Grouping<T, K>
+/** Creates a [Sequence] that contains a single given element. */
+fun <T> sequenceOf(element: T): Sequence<T>
 /** Creates a sequence that returns all elements from this iterator. */
 fun <T> Iterator<T>.asSequence(): Sequence<T>
 /** Creates a sequence that returns all values from this enumeration. */

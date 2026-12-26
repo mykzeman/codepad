@@ -1284,9 +1284,9 @@ fun CharSequence.sumOf(selector: (Char) -> java.math.BigDecimal): java.math.BigD
 /** Returns the sum of all values produced by [selector] function applied to each character in the char sequence. */
 fun CharSequence.sumOf(selector: (Char) -> java.math.BigInteger): java.math.BigInteger
 /** Returns this char sequence if it is not empty and doesn't consist solely of whitespace characters, or the result of calling [defaultValue] function otherwise. */
-fun <C, R> C.ifBlank(defaultValue: () -> R): R
+fun <C : CharSequence, R> C.ifBlank(defaultValue: () -> R): R
 /** Returns this char sequence if it's not empty or the result of calling [defaultValue] function if the char sequence is empty. */
-fun <C, R> C.ifEmpty(defaultValue: () -> R): R
+fun <C : CharSequence, R> C.ifEmpty(defaultValue: () -> R): R
 /** Sets the character at the specified [index] to the specified [value]. */
 operator fun StringBuilder.set(index: Int, value: Char): Unit
 /** Splits the original char sequence into a pair of char sequences, where *first* char sequence contains characters for which [predicate] yielded `true`, while *second* char sequence contains characters for which [predicate] yielded `false`. */

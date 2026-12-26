@@ -1,8 +1,10 @@
+import { readFileSync } from "node:fs";
 import { readdir, readFile, stat } from "node:fs/promises";
 import * as path from "node:path";
 import type { TextDocuments } from "vscode-languageserver/node";
 import { TextDocument } from "vscode-languageserver-textdocument";
 import { URI } from "vscode-uri";
+import { FileModel } from "./fileModel";
 import { parseKotlin } from "./parser";
 import { Project } from "./project";
 import { readSourceFile, type FileOptions } from "./symbols";
@@ -23,13 +25,22 @@ export const isInProject = (uri: string) => /^(file|untitled):/.test(uri);
 
 /** Keeps a Project up to date with the files in some folders and the documents being edited. */
 export class Workspace {
-  readonly project = new Project();
+  readonly project = new Project((project, uri) => this.load(project, uri));
   private readonly changed = new Set<string>();
   private readonly folders = new Set<string>();
   private readonly queued = new Set<string>();
   private work: Promise<void> = Promise.resolve();
 
   constructor(private readonly documents: TextDocuments<TextDocument>) {}
+
+  private load(project: Project, uri: string): FileModel | undefined {
+    const file = project.get(uri);
+    try {
+      return file && new FileModel(project, uri, this.documents.get(uri)?.getText() ?? readFileSync(URI.parse(uri).fsPath, "utf8"), file);
+    } catch {
+      return undefined; // It has just been deleted.
+    }
+  }
 
   /** Resolves once everything asked for so far has been read. */
   get ready(): Promise<void> {

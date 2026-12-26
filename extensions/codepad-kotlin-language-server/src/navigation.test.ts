@@ -11,7 +11,9 @@ import { readSourceFile, type FileOptions } from "./symbols";
 
 type Files = Record<string, string>;
 
-function projectOf(files: Files, options: FileOptions = {}, project = new Project()): Project {
+const load = (files: Files) => (project: Project, uri: string) => (files[uri] === undefined ? undefined : new FileModel(project, uri, files[uri]));
+
+function projectOf(files: Files, options: FileOptions = {}, project = new Project(load(files))): Project {
   for (const [uri, source] of Object.entries(files)) {
     project.set(readSourceFile(uri, source, parseKotlin(source).file, options));
   }
@@ -187,11 +189,11 @@ test("completes the standard library", () => {
 test("completes other files, importing where needed", () => {
   const files = { b: "package p\nclass Near\nabstract class Shape { val sides = 1; private val hidden = 1 }", c: "package q\nclass Far(val x: Int)\nfun `odd name`() = 1" };
   const near = complete("package p\nfun f() { N| }", files).find((c) => c.label === "Near");
-  assert.equal(near?.importEdit, undefined);
+  assert.equal(near?.edits, undefined);
   const far = complete("package p\nfun f() { F| }", files).find((c) => c.label === "Far");
   assert.equal(far?.importedFrom, "q");
-  assert.deepEqual(far?.importEdit, { offset: 9, text: "\n\nimport q.Far" });
-  assert.equal(complete("package q\nfun f() { F| }", files).find((c) => c.label === "Far")?.importEdit, undefined);
+  assert.deepEqual(far?.edits, [{ offset: 9, text: "\n\nimport q.Far" }]);
+  assert.equal(complete("package q\nfun f() { F| }", files).find((c) => c.label === "Far")?.edits, undefined);
   const inherited = complete("package p\nclass Square : Shape() { fun f() { | } }", files);
   assert.equal(inherited.find((c) => c.label === "sides")?.kind, "property");
   assert.ok(!inherited.some((c) => c.label === "hidden"));

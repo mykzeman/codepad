@@ -34,6 +34,10 @@ public class JavaStubs {
                 }
             }
             imports = new TreeSet<>();
+            if (name.equals("java.lang")) {
+                // A method that returns Java's long gives Kotlin's Long, and not the class of that name here.
+                for (String type : List.of("Boolean", "Byte", "Double", "Float", "Long", "Number", "Short")) imports.add("kotlin." + type);
+            }
             StringBuilder text = new StringBuilder();
             for (Class<?> type : classes) {
                 boolean isOwn = name.equals("java.lang") && OWN.contains(type.getSimpleName()) || name.equals("java.util") && KOTLIN_COLLECTIONS.contains(type.getSimpleName());

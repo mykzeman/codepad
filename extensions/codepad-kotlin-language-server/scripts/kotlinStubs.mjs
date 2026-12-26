@@ -49,7 +49,8 @@ function readFile(source) {
 function signatureKey(source, node) {
   const name = node.kind === "function" ? node.name.text : node.variable.name.text;
   const types = [node.receiver, ...(node.parameters ?? []).map((p) => p.type)].map((t) => t && slice(source, t));
-  return JSON.stringify([node.kind, name, types]);
+  const varargs = (node.parameters ?? []).map((p) => p.modifiers.includes("vararg"));
+  return JSON.stringify([node.kind, name, types, varargs]);
 }
 
 /** Undefined for what isn't part of the public API. */

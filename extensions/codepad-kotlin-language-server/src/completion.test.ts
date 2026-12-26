@@ -110,11 +110,12 @@ test("offers the names of a call's arguments", () => {
 });
 
 test("offers extensions only where something they extend is \"this\"", () => {
-  const source = (body: string) => `fun String.shout() = 1\nfun List<Int>.total() = 1\n${body}`;
+  const source = (body: string) => `class Text; class Items<T>; class A; class B\nfun Text.shout() = 1\nfun Items<A>.total() = 1\n${body}`;
   const functions = (body: string) =>
     complete(source(body)).filter((c) => c.kind === "function" && (c.label === "shout" || c.label === "total")).map((c) => c.label);
-  assert.deepEqual(functions("fun String?.f() { | }"), ["shout"]);
-  assert.deepEqual(functions("fun <T> List<T>.f() = |"), ["total"]);
+  assert.deepEqual(functions("fun Text.f() { | }"), ["shout"]);
+  assert.deepEqual(functions("fun Items<A>.f() = |"), ["total"]);
+  assert.deepEqual(functions("fun Items<B>.f() = |"), []);
   assert.deepEqual(functions("fun f() { | }"), []);
 });
 
