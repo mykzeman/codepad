@@ -130,8 +130,21 @@ A successful build produces a runnable app at
 `$HOME/codepad-vscodium-build/VSCode-win32-x64/Codepad.exe` (or
 `VSCodium.exe` if built via VSCodium's own unmodified `dev/build.sh`), plus
 remote-extension-host builds (`vscode-reh-win32-x64/`,
-`vscode-reh-web-win32-x64/`). No installer packages are produced unless
-`-p` is passed (skipped by default via `SKIP_ASSETS=yes`).
+`vscode-reh-web-win32-x64/`). Pass `-p` to also make an installer,
+`assets/CodepadUserSetup-x64-<version>.exe`.
+
+### On GitHub
+
+[`windows-build.yml`](../.github/workflows/windows-build.yml) does all of
+this on GitHub's computers, for pull requests that change the app and
+whenever it is started from the Actions tab. It then installs Codepad on a
+clean Windows machine and runs [`smoke-test.mjs`](smoke-test.mjs) on it. The
+installer is under "Artifacts" on the run's page. It doesn't publish
+anything.
+
+It uses the VSCodium version in `VSCODIUM_COMMIT`, since the patches may not
+fit a newer one. To move to a newer version, change that and fix whichever
+patches no longer apply.
 
 **Don't `cd` into the vendored checkout and leave your shell sitting
 there.** Windows refuses to delete a directory that any process has as its
@@ -164,6 +177,19 @@ Wrap the hunk in a `diff --git a/... b/...` / `index ...` / `--- a/...` /
 it under `build/patches/user/`. `git apply --ignore-whitespace` is what
 actually applies it, so it needs to be a clean unified diff, not a raw file
 copy.
+
+## What's Codepad's and what's VSCodium's
+
+- `product.json` sets the names, the links in the Help menu, and `updateUrl`:
+  updates only come from [`updates/`](../updates) in this repo.
+- `patches/user/04-no-update-notes.patch` removes VSCodium's announcements
+  from the welcome page and stops VS Code's release notes opening after an
+  update.
+- `patches/user/05-codepad-identity.patch` sets the default themes and
+  layout, the credits, and the names in the installer and issue reporter.
+- The themes and the credits page are in
+  [`codepad-vscode-extension`](../extensions/codepad-vscode-extension). The
+  licence text in `CREDITS.md` has to stay: VSCodium and VS Code require it.
 
 ## Icons
 

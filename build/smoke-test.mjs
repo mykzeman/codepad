@@ -1,0 +1,73 @@
+// Starts an installed Codepad as a brand new user, opens the on-screen
+// keyboard, types with it and checks the result. Needs playwright.
+//
+// Usage: node smoke-test.mjs <path to Codepad.exe> <screenshot folder>
+import assert from "node:assert/strict";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { _electron } from "playwright";
+
+const [executablePath, screenshotDir] = process.argv.slice(2).map((path) => resolve(path));
+mkdirSync(screenshotDir, { recursive: true });
+
+const home = mkdtempSync(join(tmpdir(), "codepad-test-"));
+const project = join(home, "project");
+mkdirSync(project);
+const file = join(project, "Main.kt");
+writeFileSync(file, 'fun main() {\n    println("hi")\n}\n');
+
+const env = { ...process.env };
+delete env.NODE_OPTIONS;
+const app = await _electron.launch({
+  executablePath,
+  args: [
+    ...(process.platform === "linux" ? ["--no-sandbox"] : []),
+    "--disable-gpu",
+    `--user-data-dir=${join(home, "data")}`,
+    `--extensions-dir=${join(home, "extensions")}`,
+    project,
+    file,
+  ],
+  env,
+  timeout: 120_000,
+});
+const window = await app.firstWindow({ timeout: 120_000 });
+window.setDefaultTimeout(60_000);
+// GitHub's machines run everything as administrator. A popup then says that
+// this kind of installation doesn't update, and covers the keyboard's button.
+// People close it by clicking next to it.
+const popup = window.locator(".context-view", { has: window.locator(".product-name") });
+await window.addLocatorHandler(popup, async () => {
+  console.log(`Closing a popup: ${(await popup.innerText()).replace(/\s+/g, " ")}`);
+  await window.locator(".monaco-editor .view-line").last().click();
+});
+try {
+  await window.locator(".monaco-editor .view-line").first().waitFor();
+  assert.match(await window.title(), /Codepad/);
+  await window.locator('[aria-label*="Open On-Screen Keyboard"]').first().click();
+
+  // The keyboard is a page of its own inside the window.
+  let keyboard;
+  for (let tries = 0; !keyboard && tries < 60; tries++) {
+    for (const frame of window.frames()) {
+      if ((await frame.locator("#sections button.key").count().catch(() => 0)) > 0) {
+        keyboard = frame;
+      }
+    }
+    await window.waitForTimeout(500);
+  }
+  assert.ok(keyboard, "the on-screen keyboard didn't open");
+  assert.equal(await keyboard.locator("#langLabel").innerText(), "Kotlin");
+
+  for (const key of ["End", "Enter", "v", "a", "l"]) {
+    await keyboard.getByRole("button", { name: key, exact: true }).first().click();
+  }
+  await window.locator(".monaco-editor .view-line", { hasText: /^\s*val$/ }).first().waitFor();
+  // Only the Kotlin language server knows what can follow.
+  await keyboard.locator("button.suggestion").first().waitFor();
+  console.log("Codepad started, and the on-screen keyboard and Kotlin support work.");
+} finally {
+  await window.screenshot({ path: join(screenshotDir, "codepad.png") });
+  await app.close();
+}

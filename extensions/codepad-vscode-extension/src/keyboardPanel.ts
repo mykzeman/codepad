@@ -24,7 +24,9 @@ interface KeyboardMessage {
   readonly index?: number;
 }
 
-let currentPanel: vscode.WebviewPanel | undefined;
+const VIEW_ID = "codepad.keyboard";
+
+let currentView: vscode.WebviewView | undefined;
 
 /** The editor to act on — tracked separately from activeTextEditor since focusing the webview clears that. */
 let targetEditor: vscode.TextEditor | undefined;
@@ -35,72 +37,95 @@ export function registerKeyboardPanel(context: vscode.ExtensionContext): void {
     vscode.window.onDidChangeActiveTextEditor((editor) => {
       if (editor) {
         targetEditor = editor;
+        postBlocks();
       }
     }),
+    // Changing a file's language reopens it under the new one.
+    vscode.workspace.onDidOpenTextDocument((document) => {
+      if (document === targetEditor?.document) {
+        postBlocks();
+      }
+    }),
+    vscode.window.registerWebviewViewProvider(
+      VIEW_ID,
+      { resolveWebviewView: setUpKeyboardView },
+      { webviewOptions: { retainContextWhenHidden: true } },
+    ),
   );
 }
 
-export function openKeyboardPanel(context: vscode.ExtensionContext): void {
-  if (currentPanel) {
-    currentPanel.reveal(vscode.ViewColumn.Beside);
+/** Shows the keyboard in the bottom panel, leaving the focus in the editor. */
+export async function openKeyboardPanel(): Promise<void> {
+  if (currentView) {
+    currentView.show(true);
     return;
   }
+  // Until it has been shown once, only this command can show it, and it takes the focus.
+  const editor = targetEditor;
+  await vscode.commands.executeCommand(`${VIEW_ID}.focus`);
+  if (editor) {
+    await vscode.window.showTextDocument(editor.document, editor.viewColumn);
+  }
+}
 
-  const panel = vscode.window.createWebviewPanel("codepadKeyboard", "Codepad Keyboard", vscode.ViewColumn.Beside, {
-    enableScripts: true,
-    retainContextWhenHidden: true,
-  });
-  currentPanel = panel;
+/** The view stays open while the user goes from file to file, so its blocks have to follow. */
+function postBlocks(): void {
+  void currentView?.webview.postMessage({ type: "blocks", ...blocksForTarget() });
+}
 
+function blocksForTarget(): { blocks: PanelRows; languageLabel: string } {
   const languageId = targetEditor?.document.languageId;
   const ruleSet = languageId ? ruleSetForLanguage(languageId) : undefined;
-  const blockRows: PanelRows = ruleSet ? [blocksFromRuleSet(ruleSet)] : [];
+  return {
+    blocks: ruleSet ? [blocksFromRuleSet(ruleSet)] : [],
+    languageLabel: ruleSet?.displayName ?? languageId ?? "(no active file)",
+  };
+}
+
+function setUpKeyboardView(view: vscode.WebviewView): void {
+  currentView = view;
+  view.webview.options = { enableScripts: true };
 
   const suggestions = new KeyboardSuggestions(
     () => targetEditor,
-    (list) => void panel.webview.postMessage({ type: "suggestions", ...list }),
+    (list) => void view.webview.postMessage({ type: "suggestions", ...list }),
   );
 
   const problems = new KeyboardProblems(
     () => targetEditor,
-    (report) => void panel.webview.postMessage({ type: "problems", ...report }),
+    (report) => void view.webview.postMessage({ type: "problems", ...report }),
   );
-
-  panel.webview.html = getKeyboardHtml(panel.webview, {
-    qwerty: QWERTY_ROWS,
-    qwertyNav: QWERTY_NAV_ROWS,
-    qwertyArrows: QWERTY_ARROW_ROWS,
-    blocks: blockRows,
-    math: OPERATOR_ROWS,
-    misc: MISC_ROWS,
-    languageLabel: ruleSet?.displayName ?? languageId ?? "(no active file)",
-  });
 
   // One at a time: keys take different times to act, and fast clicks must not overtake each other.
   let queue = Promise.resolve();
-  panel.webview.onDidReceiveMessage(
-    (message: KeyboardMessage) => {
-      queue = queue
-        .then(() => handleKeyboardMessage(message, suggestions, problems))
-        .catch((error: unknown) => console.error("Codepad: keyboard key failed", error));
-    },
-    undefined,
-    context.subscriptions,
-  );
+  const messages = view.webview.onDidReceiveMessage((message: KeyboardMessage) => {
+    queue = queue
+      .then(() => handleKeyboardMessage(message, suggestions, problems))
+      .catch((error: unknown) => console.error("Codepad: keyboard key failed", error));
+  });
 
-  panel.onDidDispose(
-    () => {
-      suggestions.dispose();
-      problems.dispose();
-      currentPanel = undefined;
-    },
-    undefined,
-    context.subscriptions,
-  );
+  view.onDidDispose(() => {
+    messages.dispose();
+    suggestions.dispose();
+    problems.dispose();
+    if (currentView === view) {
+      currentView = undefined;
+    }
+  });
+
+  view.webview.html = getKeyboardHtml({
+    qwerty: QWERTY_ROWS,
+    qwertyNav: QWERTY_NAV_ROWS,
+    qwertyArrows: QWERTY_ARROW_ROWS,
+    math: OPERATOR_ROWS,
+    misc: MISC_ROWS,
+    ...blocksForTarget(),
+  });
 }
 
 async function handleKeyboardMessage(message: KeyboardMessage, suggestions: KeyboardSuggestions, problems: KeyboardProblems): Promise<void> {
   if (message.type === "ready") {
+    postBlocks();
     suggestions.refreshSoon();
     problems.refreshSoon();
     return;
@@ -160,7 +185,6 @@ function getNonce(): string {
 }
 
 function getKeyboardHtml(
-  webview: vscode.Webview,
   sections: {
     qwerty: PanelRows;
     qwertyNav: PanelRows;
@@ -211,14 +235,30 @@ function getKeyboardHtml(
   .problems button.fix:hover { background: var(--vscode-button-hoverBackground); }
   .problems button.next { flex-shrink: 0; }
   .lang-label { opacity: 0.7; font-size: 12px; margin-bottom: 8px; }
+  .nav { margin-top: 8px; }
+  /* The bottom panel is wide and short, so things go side by side, and keys grow with it. */
+  @media (min-width: 700px) {
+    body { display: grid; grid-template-columns: minmax(0, 1fr) clamp(200px, 26vw, 420px); gap: 12px; }
+    #side { order: 1; }
+    .row { --unit: min(100cqw / 15, 64px); }
+    .section.qwerty { display: flex; gap: 8px; }
+    .section.qwerty > div { flex: none; }
+    .qwerty .row { --unit: min((100cqw - 8px) / 21, 64px); }
+    .nav { margin-top: 0; }
+    button.key { height: clamp(28px, (100vh - 54px) / 5 - 3px, 64px); }
+  }
 </style>
 </head>
 <body>
-  <div class="lang-label">Blocks for: <span id="langLabel"></span></div>
-  <div class="suggestions" id="suggestions" role="group" aria-label="Suggestions"></div>
-  <div class="problems" id="problems" role="group" aria-label="Problems here"></div>
-  <div class="tabs" id="tabs"></div>
-  <div id="sections"></div>
+  <div id="side">
+    <div class="lang-label">Blocks for: <span id="langLabel"></span></div>
+    <div class="suggestions" id="suggestions" role="group" aria-label="Suggestions"></div>
+    <div class="problems" id="problems" role="group" aria-label="Problems here"></div>
+  </div>
+  <div id="main">
+    <div class="tabs" id="tabs"></div>
+    <div id="sections"></div>
+  </div>
 
   <script nonce="${nonce}">
     const vscode = acquireVsCodeApi();
@@ -321,11 +361,11 @@ function getKeyboardHtml(
 
         if (id === activeSection) {
           const section = document.createElement('div');
-          section.className = 'section active';
+          section.className = 'section active ' + id;
           section.appendChild(renderRows(data[id]));
           if (id === 'qwerty') {
             const navWrap = document.createElement('div');
-            navWrap.style.marginTop = '8px';
+            navWrap.className = 'nav';
             navWrap.appendChild(renderRows(data.qwertyNav));
             navWrap.appendChild(renderRows(data.qwertyArrows));
             section.appendChild(navWrap);
@@ -389,6 +429,12 @@ function getKeyboardHtml(
         renderSuggestions(message.batch, message.suggestions);
       } else if (message.type === 'problems') {
         renderProblems(message);
+      } else if (message.type === 'blocks') {
+        data.blocks = message.blocks;
+        document.getElementById('langLabel').textContent = message.languageLabel;
+        if (activeSection === 'blocks') {
+          render();
+        }
       }
     });
 

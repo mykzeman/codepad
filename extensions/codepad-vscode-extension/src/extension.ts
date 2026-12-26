@@ -15,13 +15,16 @@ export function activate(context: vscode.ExtensionContext): void {
   startKotlinLanguageClient(context);
 
   context.subscriptions.push(
-    vscode.commands.registerCommand("codepad.openKeyboard", () => openKeyboardPanel(context)),
+    vscode.commands.registerCommand("codepad.openKeyboard", () => openKeyboardPanel()),
     vscode.commands.registerCommand("codepad.newSymbol", () => openSymbolMakerPanel(context)),
     vscode.commands.registerCommand("codepad.insertModuleImport", () => void insertModuleImportCommand()),
     vscode.commands.registerCommand("codepad.insertSymbolReference", () => void insertSymbolReferenceCommand()),
     vscode.commands.registerCommand("codepad.collectFileSymbols", () => void collectFileSymbolsCommand()),
     vscode.commands.registerCommand("codepad.newWorkspaceWizard", () => void newWorkspaceWizardCommand()),
     vscode.commands.registerCommand("codepad.newWorkspaceWithGitAndWizard", () => void newWorkspaceWithGitAndWizardCommand()),
+    vscode.commands.registerCommand("codepad.showCredits", () =>
+      vscode.commands.executeCommand("markdown.showPreview", vscode.Uri.file(context.asAbsolutePath("CREDITS.md"))),
+    ),
   );
 }
 

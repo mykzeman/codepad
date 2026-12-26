@@ -10,9 +10,11 @@ here.
   command) since a physically disabled user may not be able to drive the
   keyboard-driven command palette to trigger lazy activation in the first
   place; registers the commands below.
-- **`keyboardPanel.ts`** — `codepad.openKeyboard` opens a webview showing
+- **`keyboardPanel.ts`** — `codepad.openKeyboard` shows the Keyboard tab of the
+  bottom panel, next to the terminal: a webview view with
   QWERTY/Blocks/Math/Misc from `@codepad/onscreen-keyboard`, with Blocks
-  built from the active file's `codepad-rules` language. Shift/Caps state
+  built from the active file's `codepad-rules` language, following it from
+  file to file. Shift/Caps state
   lives in the webview's own JS; clicks resolve to a normalized message
   (`insertText` / `insertSnippet` / `runCommand`) the extension host applies
   against the last-focused text editor (tracked separately, since focusing
@@ -56,6 +58,8 @@ here.
   manifest also registers `.kt`/`.kts` as the `kotlin` language: VSCodium
   has no built-in Kotlin support, so without that no `kotlin.json` rule set
   would ever match an open file.
+- **`themes/`** and **`CREDITS.md`** — Codepad Dark and Codepad Light, the
+  app's default themes, and the page that Help > Credits opens.
 - **`syntaxes/kotlin.tmLanguage.json`** — Kotlin syntax highlighting, as a
   TextMate grammar so it works with every theme and before the language
   server has started. Tested in `test/` with the engine VS Code uses.
@@ -75,16 +79,30 @@ The File, Add and Tools menu entries for these commands aren't in this
 manifest: VS Code has no way for an extension to add to the menu bar, so
 [`03-menus.patch`](../../build/patches/user/03-menus.patch) registers them.
 
-## Why a `.vsix` install instead of an in-tree VSCodium build extension
+## Folders that aren't trusted yet
 
-VSCodium's own build (`dev/build.sh`) resets and reapplies patches on every
-run (`git reset --hard` inside the vendored `vscode` clone), and its gulp
-tasks have specific per-extension bundling configs. Building this as a
-normal, standalone extension and installing it into the already-built app
-via `codium.cmd --install-extension` is the standard, supported way any
-extension gets into a VS Code/VSCodium install — it survives rebuilds of
-the vendored tree untouched and doesn't require understanding vscode's
-internal build task definitions.
+`capabilities.untrustedWorkspaces` in the manifest keeps the extension on in
+Restricted Mode, which a new user's first folder may open in. Without it the
+keyboard is missing, and so is the only way some people have to go on. It's
+safe because the extension only reads and edits files, and never runs code
+from the folder. Keep it that way, or limit what runs in untrusted folders.
+
+## How it gets into the app
+
+[`build/bundle-extension.sh`](../../build/bundle-extension.sh) copies the
+built extension into the packaged app's `resources/app/extensions/codepad`,
+next to the editor's own built-in extensions. `build-codepad.sh` runs it at
+the end of every build. That makes it part of the app, so it's there for
+every user of the computer, in any installer or archive made from the app,
+and it can't be uninstalled by accident.
+
+It isn't built as part of the VSCodium source tree because that tree is
+reset on every build, and its gulp tasks need bundling settings for each
+extension.
+
+Builds used to install it into the profile of whoever ran the build
+(`~/.codepad/extensions`). Such a copy is ignored unless its version is
+higher than the built-in one's.
 
 ## Development
 
@@ -94,18 +112,19 @@ npm test          # grammar tests
 npm run package   # build, then vsce package -> codepad.vsix
 ```
 
-Install into the local build and verify (the vendored checkout lives
-outside this repo — see [build/README.md](../../build/README.md) for why):
+Put it into the local build without rebuilding the app, and verify (the
+vendored checkout lives outside this repo, see
+[build/README.md](../../build/README.md) for why):
 
 ```bash
-"$HOME/codepad-vscodium-build/VSCode-win32-x64/bin/codium.cmd" --install-extension codepad.vsix --force
-"$HOME/codepad-vscodium-build/VSCode-win32-x64/VSCodium.exe" --verbose
+build/bundle-extension.sh "$HOME/codepad-vscodium-build/VSCode-win32-x64"
+"$HOME/codepad-vscodium-build/VSCode-win32-x64/Codepad.exe" --verbose
 ```
 
-Then check `%APPDATA%\VSCodium\logs\<latest>\window1\exthost\exthost.log`
+Then check `%APPDATA%\Codepad\logs\<latest>\window1\exthost\exthost.log`
 for `_doActivateExtension codepad.codepad` with no `[error]` lines.
 
-**Always fully close every `VSCodium.exe` process before relaunching to
+**Always fully close every `Codepad.exe` process before relaunching to
 check logs.** Electron's single-instance lock means a second launch while
 one is still running just hands off to the existing window via IPC instead
 of starting a fresh session — the new log folder it creates stays empty,

@@ -15,6 +15,11 @@
   "categories": ["Other"],
   "main": "./dist/extension.js",
   "activationEvents": ["onStartupFinished"],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true
+    }
+  },
   "contributes": {
     "languages": [
       {
@@ -38,6 +43,20 @@
         "extensions": [".uproject", ".uplugin"]
       }
     ],
+    "themes": [
+      {
+        "id": "Codepad Dark",
+        "label": "Codepad Dark",
+        "uiTheme": "vs-dark",
+        "path": "./themes/codepad-dark.json"
+      },
+      {
+        "id": "Codepad Light",
+        "label": "Codepad Light",
+        "uiTheme": "vs",
+        "path": "./themes/codepad-light.json"
+      }
+    ],
     "grammars": [
       {
         "language": "kotlin",
@@ -53,6 +72,25 @@
         "path": "./syntaxes/gdscript.tmLanguage.json"
       }
     ],
+    "viewsContainers": {
+      "panel": [
+        {
+          "id": "codepadKeyboard",
+          "title": "Keyboard",
+          "icon": "$(keyboard)"
+        }
+      ]
+    },
+    "views": {
+      "codepadKeyboard": [
+        {
+          "id": "codepad.keyboard",
+          "name": "Keyboard",
+          "type": "webview",
+          "icon": "$(keyboard)"
+        }
+      ]
+    },
     "commands": [
       {
         "command": "codepad.openKeyboard",
@@ -83,6 +121,10 @@
       {
         "command": "codepad.newWorkspaceWithGitAndWizard",
         "title": "Codepad: New Workspace with Git and Wizard"
+      },
+      {
+        "command": "codepad.showCredits",
+        "title": "Codepad: Credits"
       }
     ],
     "menus": {
