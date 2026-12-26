@@ -1,7 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import * as path from "node:path";
+import { URI } from "vscode-uri";
 import {
   CompletionItemKind,
   InsertTextFormat,
@@ -9,10 +12,108 @@ import {
   StreamMessageWriter,
   SymbolKind,
   createProtocolConnection,
-  type CompletionItem,
+  type CompletionList,
+  FileChangeType,
+  type CodeAction,
   type DocumentSymbol,
+  type Location,
+  type ProtocolConnection,
+  type SymbolInformation,
   type PublishDiagnosticsParams,
 } from "vscode-languageserver/node";
+
+test("reads a project from disk and follows changes to it", { timeout: 30_000 }, async () => {
+  const folder = await mkdtemp(path.join(tmpdir(), "codepad kotlin "));
+  const uriOf = (name: string) => URI.file(path.join(folder, name)).toString();
+  const text = (name: string, source: string) => writeFile(path.join(folder, name), source);
+  await mkdir(path.join(folder, "build"));
+  await mkdir(path.join(folder, "src/build"), { recursive: true });
+  await text("build/Generated.kt", "class Generated");
+  await text("src/build/Tool.kt", "package tools\n\nclass Tool");
+  await text("Shop.kt", "package shop\n\nclass Customer(val name: String)\n");
+  await withServer(
+    { workspaceFolders: [{ uri: URI.file(folder).toString(), name: "shop" }], initializationOptions: { library: path.join(__dirname, "../stdlib") } },
+    async (client) => {
+      const uri = uriOf("Main.kt");
+      const source = "package shop\n\nfun main() {\n    val c: Customer = Customer(\"Ann\")\n    println(c.name)\n    val t: Tool\n    sqrt(2.0)\n}\n";
+      await client.sendNotification("textDocument/didOpen", { textDocument: { uri, languageId: "kotlin", version: 1, text: source } });
+      const at = (word: string) => {
+        const before = source.slice(0, source.indexOf(word) + 1).split("\n");
+        return { textDocument: { uri }, position: { line: before.length - 1, character: before[before.length - 1].length } };
+      };
+      const start = (line: number, character: number) => ({ line, character });
+
+      const definition = await client.sendRequest<Location[]>("textDocument/definition", at("name)"));
+      assert.deepEqual(definition.map((l) => [l.uri, l.range.start]), [[uriOf("Shop.kt"), start(2, 19)]]);
+      const [println] = await client.sendRequest<Location[]>("textDocument/definition", at("println"));
+      assert.match(println.uri, /stdlib\/kotlin\.io\.kt$/);
+
+      const references = await client.sendRequest<Location[]>("textDocument/references", { ...at("Customer"), context: { includeDeclaration: true } });
+      assert.deepEqual(references.map((l) => [l.uri, l.range.start]), [
+        [uriOf("Shop.kt"), start(2, 6)],
+        [uri, start(3, 11)],
+        [uri, start(3, 22)],
+      ]);
+
+      const actions = async (word: string) => {
+        const { position } = at(word);
+        return client.sendRequest<CodeAction[]>("textDocument/codeAction", { textDocument: { uri }, range: { start: position, end: position }, context: { diagnostics: [] } });
+      };
+      const [importTool, ...others] = await actions("Tool");
+      assert.equal(others.length, 0);
+      assert.equal(importTool.title, "Import tools.Tool");
+      assert.deepEqual(importTool.edit?.changes?.[uri], [{ range: { start: start(0, 12), end: start(0, 12) }, newText: "\n\nimport tools.Tool" }]);
+      assert.ok((await actions("sqrt")).some((a) => a.title === "Import kotlin.math.sqrt"));
+
+      const symbols = async (query: string) => (await client.sendRequest<SymbolInformation[]>("workspace/symbol", { query })).map((s) => s.name);
+      assert.deepEqual(await symbols("cust"), ["Customer"]);
+      assert.deepEqual(await symbols("generated"), []);
+
+      const changed = async (name: string, type: FileChangeType) => client.sendNotification("workspace/didChangeWatchedFiles", { changes: [{ uri: uriOf(name), type }] });
+      await text("Order.kt", "package shop\n\nclass Order");
+      await changed("Order.kt", FileChangeType.Created);
+      assert.deepEqual(await symbols("order"), ["Order"]);
+      await rm(path.join(folder, "Order.kt"));
+      await changed("Order.kt", FileChangeType.Deleted);
+      assert.deepEqual(await symbols("order"), []);
+
+      // Only the folder is mentioned when it comes or goes as a whole.
+      await mkdir(path.join(folder, "more/deep"), { recursive: true });
+      await text("more/deep/Extra.kt", "class Extra");
+      await changed("more", FileChangeType.Created);
+      assert.deepEqual(await symbols("extra"), ["Extra"]);
+      await rm(path.join(folder, "more"), { recursive: true });
+      await changed("more", FileChangeType.Deleted);
+      assert.deepEqual(await symbols("extra"), []);
+      await text("build/Generated.kt", "class Generated2");
+      await changed("build/Generated.kt", FileChangeType.Changed);
+      assert.deepEqual(await symbols("generated"), []);
+
+      // Deleted without a word, as a watcher can miss things.
+      await rm(path.join(folder, "Shop.kt"));
+      assert.deepEqual(await client.sendRequest("textDocument/definition", at("name)")), []);
+
+      // An unsaved file is part of the project for as long as it's open.
+      await client.sendNotification("textDocument/didClose", { textDocument: { uri } });
+      assert.deepEqual(await symbols("main"), []);
+    },
+  ).finally(() => rm(folder, { recursive: true }));
+});
+
+/** Runs `use` with a server that is told `parameters` at the start. */
+async function withServer(parameters: object, use: (client: ProtocolConnection) => Promise<void>): Promise<void> {
+  const child = spawn(process.execPath, [path.join(__dirname, "main.js"), "--stdio"], { stdio: ["pipe", "pipe", "inherit"] });
+  const client = createProtocolConnection(new StreamMessageReader(child.stdout), new StreamMessageWriter(child.stdin));
+  client.listen();
+  try {
+    await client.sendRequest("initialize", { processId: process.pid, rootUri: null, capabilities: {}, ...parameters });
+    await client.sendNotification("initialized", {});
+    await use(client);
+  } finally {
+    client.dispose();
+    child.kill();
+  }
+}
 
 test("serves document symbols over stdio and follows edits", { timeout: 20_000 }, async () => {
   const child = spawn(process.execPath, [path.join(__dirname, "main.js"), "--stdio"], { stdio: ["pipe", "pipe", "inherit"] });
@@ -59,7 +160,7 @@ test("serves document symbols over stdio and follows edits", { timeout: 20_000 }
       [{ name: "d", kind: "parameter", detail: ": Int" }],
     );
 
-    const items = await client.sendRequest<CompletionItem[]>("textDocument/completion", {
+    const { items } = await client.sendRequest<CompletionList>("textDocument/completion", {
       textDocument: { uri },
       position: { line: 1, character: 17 },
     });

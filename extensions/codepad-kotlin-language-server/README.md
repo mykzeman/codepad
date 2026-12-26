@@ -14,6 +14,16 @@ don't need a JDK. The LSP message plumbing is Microsoft's
 - **`completion.ts`**: `completionsAt()` lists what could be typed at an
   offset. It parses the file with a made-up name at the cursor, then goes by
   where that name lands in the tree.
+- **`symbols.ts`**: describes what a file declares, without its syntax tree,
+  so that a whole project fits in memory.
+- **`project.ts`**: `Project` holds the symbols of every file and library,
+  and finds them by package, import and inheritance.
+- **`fileModel.ts`**: `FileModel` lists every name one file uses and works
+  out what each refers to. Where it can't tell, it says so and gives
+  everything with the right name.
+- **`navigation.ts`**, **`imports.ts`**: definitions, references, symbol
+  search and missing imports, on top of those.
+- **`workspace.ts`**: reads the project's files and follows changes to them.
 - **`declarations.ts`**: `parseDeclarations()` finds classes, functions,
   properties and so on, with class members nested. No `vscode` or LSP
   dependency; positions are source offsets.
@@ -29,11 +39,17 @@ don't need a JDK. The LSP message plumbing is Microsoft's
 Syntax errors: missing brackets, unclosed text, unfinished declarations and
 so on, updated as you type.
 
-Completion within a file: names in scope, the file's own functions, classes
-and their members by name (`Color.RED`, `this.name`), argument names, types
-where a type goes, keywords that fit the place, the most used standard
-library names, and Codepad's code blocks, which the client passes in as
-`initializationOptions`. Nothing is offered where a new name is being made up.
+Completion: names in scope, members of classes, argument names, types where a
+type goes, keywords that fit the place, the standard library, and Codepad's
+code blocks, which the client passes in as `initializationOptions`. A name
+from another package brings its import along. Nothing is offered where a new
+name is being made up.
+
+Go to definition, find references, workspace symbols, and a quick fix that
+imports the name at the cursor. Members after a dot are found when the type
+is written out or can be told from a constructor or function call. When it
+can't, definition offers every member with that name, and references include
+uses that might be the one.
 
 Document symbols (`textDocument/documentSymbol`): the Outline view,
 breadcrumbs, and "Go to Symbol in Editor".
@@ -44,15 +60,30 @@ Codepad's own "Insert Symbol Reference" picker uses both.
 
 ## Not yet built
 
-- The implicit lambda parameter `it`, which depends on types.
-- The full standard library, and imports.
-- Anything across files beyond offering their words: workspace symbols, go to definition, references.
-- Types, and what needs them: completion after a value (`customer.`), hover,
-  and errors that aren't about syntax, such as an
-  unknown name.
+- Generic types, so nothing is known about `it`, the elements of a list, or
+  a variable after an `is` check.
+- Rename. References that are only a guess make it unsafe for now.
+- Hover, and errors that aren't about syntax, such as an unknown name.
+- Libraries other than the standard one, and Java source files.
 - Semantic highlighting. Colours come from a TextMate grammar in
   [`codepad-vscode-extension`](../codepad-vscode-extension), which can only
   go by spelling: any capitalised name is coloured as a type.
+
+## The standard library
+
+`stdlib/` has the signatures of Kotlin's standard library and the most used
+Java packages, as Kotlin files that the server reads like any others. "Go to
+Definition" opens them too. They're generated, so don't edit them:
+
+```
+# With the kotlin-stdlib sources jar from Maven Central unpacked somewhere:
+node scripts/kotlinStubs.mjs path/to/sources
+# With a JDK. Only needed for this, never by users:
+java scripts/JavaStubs.java stdlib
+```
+
+Extensions of arrays such as `IntArray` are left out, as they repeat those of
+`Array` several times over. Parameters of Java methods have no real names.
 
 ## Checking the parser
 
