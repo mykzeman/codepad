@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
 """
 Rasterizes build/icons/stable/codium_cnl.svg into resources/win32/code.ico
-inside the vendored VSCodium checkout.
+inside the vendored VSCodium checkout's src/stable/ overlay.
+
+It must be the overlay, not vscode/ itself: prepare_vscode.sh starts with
+`cp -rp src/stable/* vscode/`, so anything written straight into vscode/
+beforehand is overwritten with VSCodium's stock icons.
 
 This SVG's paths are all simple axis-aligned rectangles (`M x y h w v h -w Z`,
 one optional per-path scale() transform, plus an optional wrapping <g>
@@ -128,7 +132,8 @@ def main():
 
     vscodium_dir = Path(sys.argv[1])
     svg_path = Path(__file__).parent / "icons" / "stable" / "codium_cnl.svg"
-    win32_dir = vscodium_dir / "vscode" / "resources" / "win32"
+    overlay_dir = vscodium_dir / "src" / "stable"
+    win32_dir = overlay_dir / "resources" / "win32"
 
     if not svg_path.exists():
         print(f"No {svg_path} - nothing to generate, leaving stock icon in place.")
@@ -149,7 +154,7 @@ def main():
 
     # Empty-editor-area "letterpress" watermark, one per theme. Colors/base
     # opacities match VSCodium's own stock files exactly.
-    letterpress_dir = vscodium_dir / "vscode" / "src" / "vs" / "workbench" / "browser" / "parts" / "editor" / "media"
+    letterpress_dir = overlay_dir / "src" / "vs" / "workbench" / "browser" / "parts" / "editor" / "media"
     letterpress_variants = {
         "letterpress-light.svg": ("#B2B2B2", 0.1),
         "letterpress-dark.svg": ("#B2B2B2", 0.3),

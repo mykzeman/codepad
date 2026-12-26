@@ -27,7 +27,10 @@ expects you to run yourself before building.
 Since `codium_cnl.svg`'s paths are all simple axis-aligned rectangles (no
 curves — see `build/generate-icons.py`'s docstring), `build-codepad.sh`
 instead rasterizes it directly with Pillow and writes into the vendored
-checkout before `build.sh` runs:
+checkout's `src/stable/` overlay before `build.sh` runs. (Not into `vscode/`
+directly: `prepare_vscode.sh` begins with `cp -rp src/stable/* vscode/`, which
+would overwrite our files with VSCodium's stock icons.) The paths below are
+relative to that overlay:
 
 - `resources/win32/code.ico` (16/24/32/48/256px) — the `.exe`'s own icon,
   picked up by `build.sh`'s packaging step (which calls `rcedit` against

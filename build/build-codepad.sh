@@ -141,8 +141,10 @@ fi
 # build/icons/stable/codium_cnl.svg, so build.sh's own packaging step (which
 # calls rcedit against resources/win32/code.ico) embeds Codepad's icon
 # instead of VSCodium's stock one, and the watermark shows the keyboard mark
-# instead of the stock logo. Must run after vscode/ exists (both branches
-# above ensure that) and before build.sh. Requires Pillow
+# instead of the stock logo. Written into the src/stable/ overlay, which
+# prepare_vscode.sh (called from build.sh) copies over vscode/ - writing
+# into vscode/ directly gets overwritten by that copy with the stock icons.
+# Must run before build.sh. Requires Pillow
 # (`python3 -m pip install --user Pillow`); skips quietly if python3 or
 # Pillow aren't available, leaving all of these as VSCodium's stock assets.
 if command -v python3 &> /dev/null && python3 -c "import PIL" &> /dev/null; then
@@ -155,9 +157,9 @@ fi
 # native window icon - untouched by the .ico work above) is just a plain
 # SVG file, no rasterization needed. VSCodium's own icons/build_icons.sh
 # would populate this from codium_clt.svg too if we ran it; since we don't,
-# copy it directly.
+# copy it directly - into the overlay, for the same reason as above.
 if [[ -f "${SCRIPT_DIR}/icons/stable/codium_clt.svg" ]]; then
-  cp "${SCRIPT_DIR}/icons/stable/codium_clt.svg" "vscode/src/vs/workbench/browser/media/code-icon.svg"
+  cp "${SCRIPT_DIR}/icons/stable/codium_clt.svg" "src/stable/src/vs/workbench/browser/media/code-icon.svg"
 fi
 
 . build.sh
