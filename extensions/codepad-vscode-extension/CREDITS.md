@@ -12,6 +12,11 @@ you to everyone who has worked on them.
 Codepad is its own project. Neither VSCodium nor Microsoft makes, supports or
 endorses it.
 
+Most of the icons are [Material Symbols](https://fonts.google.com/icons) by
+Google, used under the Apache License 2.0. The licence is in
+[`icons/LICENSE.txt`](icons/LICENSE.txt). Google doesn't endorse Codepad
+either.
+
 ## Licence for VSCodium and Visual Studio Code
 
 ```text

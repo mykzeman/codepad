@@ -1,0 +1,289 @@
+{
+  "fonts": [
+    {
+      "id": "material-symbols",
+      "src": [
+        {
+          "path": "./material-symbols.woff2",
+          "format": "woff2"
+        }
+      ],
+      "weight": "normal",
+      "style": "normal",
+      "size": "125%"
+    }
+  ],
+  "iconDefinitions": {
+    "description": {
+      "fontCharacter": "\\e873",
+      "fontId": "material-symbols"
+    },
+    "folder": {
+      "fontCharacter": "\\e2c7",
+      "fontId": "material-symbols"
+    },
+    "folder_open": {
+      "fontCharacter": "\\e2c8",
+      "fontId": "material-symbols"
+    },
+    "code": {
+      "fontCharacter": "\\e86f",
+      "fontId": "material-symbols"
+    },
+    "html": {
+      "fontCharacter": "\\eb7e",
+      "fontId": "material-symbols"
+    },
+    "css": {
+      "fontCharacter": "\\eb93",
+      "fontId": "material-symbols"
+    },
+    "data_object": {
+      "fontCharacter": "\\ead3",
+      "fontId": "material-symbols"
+    },
+    "article": {
+      "fontCharacter": "\\ef42",
+      "fontId": "material-symbols"
+    },
+    "settings": {
+      "fontCharacter": "\\e8b8",
+      "fontId": "material-symbols"
+    },
+    "terminal": {
+      "fontCharacter": "\\eb8e",
+      "fontId": "material-symbols"
+    },
+    "image": {
+      "fontCharacter": "\\e251",
+      "fontId": "material-symbols"
+    },
+    "music_note": {
+      "fontCharacter": "\\e3a1",
+      "fontId": "material-symbols"
+    },
+    "movie": {
+      "fontCharacter": "\\e02c",
+      "fontId": "material-symbols"
+    },
+    "folder_zip": {
+      "fontCharacter": "\\eb2c",
+      "fontId": "material-symbols"
+    },
+    "picture_as_pdf": {
+      "fontCharacter": "\\e415",
+      "fontId": "material-symbols"
+    },
+    "table": {
+      "fontCharacter": "\\f191",
+      "fontId": "material-symbols"
+    },
+    "deployed_code": {
+      "fontCharacter": "\\f720",
+      "fontId": "material-symbols"
+    },
+    "font_download": {
+      "fontCharacter": "\\e167",
+      "fontId": "material-symbols"
+    },
+    "key": {
+      "fontCharacter": "\\e73c",
+      "fontId": "material-symbols"
+    },
+    "balance": {
+      "fontCharacter": "\\eaf6",
+      "fontId": "material-symbols"
+    }
+  },
+  "file": "description",
+  "folder": "folder",
+  "folderExpanded": "folder_open",
+  "rootFolder": "folder",
+  "rootFolderExpanded": "folder_open",
+  "fileExtensions": {
+    "c": "code",
+    "cc": "code",
+    "cpp": "code",
+    "cs": "code",
+    "cxx": "code",
+    "dart": "code",
+    "fs": "code",
+    "gd": "code",
+    "go": "code",
+    "groovy": "code",
+    "h": "code",
+    "hh": "code",
+    "hpp": "code",
+    "hxx": "code",
+    "java": "code",
+    "js": "code",
+    "jsx": "code",
+    "kt": "code",
+    "kts": "code",
+    "lua": "code",
+    "luau": "code",
+    "m": "code",
+    "mjs": "code",
+    "cjs": "code",
+    "php": "code",
+    "pl": "code",
+    "py": "code",
+    "r": "code",
+    "rb": "code",
+    "rs": "code",
+    "scala": "code",
+    "sql": "code",
+    "swift": "code",
+    "ts": "code",
+    "tsx": "code",
+    "vb": "code",
+    "vue": "code",
+    "zig": "code",
+    "htm": "html",
+    "html": "html",
+    "xhtml": "html",
+    "xml": "html",
+    "xaml": "html",
+    "svg": "html",
+    "css": "css",
+    "less": "css",
+    "sass": "css",
+    "scss": "css",
+    "json": "data_object",
+    "jsonc": "data_object",
+    "uproject": "data_object",
+    "uplugin": "data_object",
+    "webmanifest": "data_object",
+    "adoc": "article",
+    "doc": "article",
+    "docx": "article",
+    "md": "article",
+    "mdx": "article",
+    "rst": "article",
+    "rtf": "article",
+    "txt": "article",
+    "cfg": "settings",
+    "conf": "settings",
+    "config": "settings",
+    "csproj": "settings",
+    "editorconfig": "settings",
+    "gradle": "settings",
+    "godot": "settings",
+    "ini": "settings",
+    "lock": "settings",
+    "properties": "settings",
+    "props": "settings",
+    "sln": "settings",
+    "slnx": "settings",
+    "targets": "settings",
+    "toml": "settings",
+    "tscn": "settings",
+    "tres": "settings",
+    "vcxproj": "settings",
+    "yaml": "settings",
+    "yml": "settings",
+    "bash": "terminal",
+    "bat": "terminal",
+    "cmd": "terminal",
+    "fish": "terminal",
+    "ps1": "terminal",
+    "sh": "terminal",
+    "zsh": "terminal",
+    "bmp": "image",
+    "gif": "image",
+    "ico": "image",
+    "jpeg": "image",
+    "jpg": "image",
+    "png": "image",
+    "psd": "image",
+    "tga": "image",
+    "tiff": "image",
+    "webp": "image",
+    "flac": "music_note",
+    "mp3": "music_note",
+    "ogg": "music_note",
+    "wav": "music_note",
+    "avi": "movie",
+    "mkv": "movie",
+    "mov": "movie",
+    "mp4": "movie",
+    "webm": "movie",
+    "7z": "folder_zip",
+    "gz": "folder_zip",
+    "jar": "folder_zip",
+    "rar": "folder_zip",
+    "tar": "folder_zip",
+    "tgz": "folder_zip",
+    "zip": "folder_zip",
+    "pdf": "picture_as_pdf",
+    "csv": "table",
+    "tsv": "table",
+    "xls": "table",
+    "xlsx": "table",
+    "blend": "deployed_code",
+    "fbx": "deployed_code",
+    "glb": "deployed_code",
+    "gltf": "deployed_code",
+    "obj": "deployed_code",
+    "stl": "deployed_code",
+    "umap": "deployed_code",
+    "uasset": "deployed_code",
+    "otf": "font_download",
+    "ttf": "font_download",
+    "woff": "font_download",
+    "woff2": "font_download",
+    "env": "key",
+    "pem": "key",
+    "key": "key"
+  },
+  "fileNames": {
+    "makefile": "settings",
+    "cmakelists.txt": "settings",
+    "dockerfile": "settings",
+    ".gitignore": "settings",
+    ".gitattributes": "settings",
+    ".editorconfig": "settings",
+    ".npmrc": "settings",
+    ".env": "key",
+    "license": "balance",
+    "license.md": "balance",
+    "license.txt": "balance"
+  },
+  "languageIds": {
+    "c": "code",
+    "cpp": "code",
+    "csharp": "code",
+    "gdscript": "code",
+    "go": "code",
+    "java": "code",
+    "javascript": "code",
+    "javascriptreact": "code",
+    "kotlin": "code",
+    "lua": "code",
+    "php": "code",
+    "python": "code",
+    "ruby": "code",
+    "rust": "code",
+    "swift": "code",
+    "typescript": "code",
+    "typescriptreact": "code",
+    "html": "html",
+    "xml": "html",
+    "css": "css",
+    "less": "css",
+    "scss": "css",
+    "json": "data_object",
+    "jsonc": "data_object",
+    "markdown": "article",
+    "plaintext": "article",
+    "dockerfile": "settings",
+    "ini": "settings",
+    "makefile": "settings",
+    "properties": "settings",
+    "toml": "settings",
+    "yaml": "settings",
+    "bat": "terminal",
+    "powershell": "terminal",
+    "shellscript": "terminal"
+  }
+}

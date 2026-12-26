@@ -1,6 +1,5 @@
 import * as vscode from "vscode";
-import { ruleSetForLanguage } from "./ruleSets";
-import { UNREAL_STARTER } from "./unrealStarter";
+import { languagePacks, ruleSetForLanguage } from "./ruleSets";
 
 export interface StarterFile {
   readonly fileName: string;
@@ -14,7 +13,7 @@ export interface Starter extends StarterFile {
   readonly label?: string;
 }
 
-/** In the order the wizard lists them, by language or, for engines sharing one, by engine. */
+/** By language, in the order the wizard lists them. An engine's own starter, from its pack, comes after its language's. */
 const STARTERS: Record<string, Starter> = {
   c: {
     fileName: "main.c",
@@ -24,7 +23,6 @@ const STARTERS: Record<string, Starter> = {
     fileName: "main.cpp",
     content: '#include <iostream>\n\nint main() {\n    std::cout << "Hello, Codepad!\\n";\n    return 0;\n}\n',
   },
-  unreal: UNREAL_STARTER,
   csharp: {
     fileName: "Program.cs",
     content:
@@ -105,7 +103,12 @@ async function writeIfMissing(uri: vscode.Uri, content: string): Promise<void> {
  */
 async function runNewWorkspaceWizard(options: { initGit: boolean }): Promise<void> {
   const languagePick = await vscode.window.showQuickPick(
-    Object.entries(STARTERS).map(([id, starter]) => ({ label: starter.label ?? ruleSetForLanguage(id)?.displayName ?? id, starter })),
+    Object.entries(STARTERS).flatMap(([id, starter]) => [
+      { label: ruleSetForLanguage(id)?.displayName ?? id, starter },
+      ...languagePacks().flatMap((pack) =>
+        pack.languageId === id && pack.starter ? [{ label: pack.starter.label ?? pack.displayName, starter: pack.starter }] : [],
+      ),
+    ]),
     { placeHolder: "Language for the new workspace" },
   );
   if (!languagePick) {

@@ -6,3 +6,4 @@ export * from "./suggestions";
 export * from "./layouts/qwerty";
 export * from "./layouts/mathLogic";
 export * from "./layouts/misc";
+export * from "./layouts/references";

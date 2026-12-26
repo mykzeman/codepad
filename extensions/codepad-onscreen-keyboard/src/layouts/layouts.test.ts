@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { QWERTY_ROWS, QWERTY_NAV_ROWS, QWERTY_ARROW_ROWS } from "./qwerty";
 import { OPERATOR_ROWS } from "./mathLogic";
 import { MISC_ROWS } from "./misc";
+import { REFERENCE_ROWS } from "./references";
 import type { KeyDefinition } from "../keyDefinition";
 
 function flatten(rows: readonly (readonly KeyDefinition[])[]): KeyDefinition[] {
@@ -46,13 +47,15 @@ test("OPERATOR_ROWS are all literal keys with unique ids", () => {
   }
 });
 
-test("MISC_ROWS are all command keys with unique ids and non-empty commandIds", () => {
-  const keys = flatten(MISC_ROWS);
-  assertUniqueIds(keys, "MISC_ROWS");
-  for (const key of keys) {
-    assert.equal(key.kind, "command");
-    if (key.kind === "command") {
-      assert.ok(key.commandId.length > 0, `expected "${key.id}" to have a non-empty commandId`);
+for (const [name, rows] of Object.entries({ MISC_ROWS, REFERENCE_ROWS })) {
+  test(`${name} are all command keys with unique ids and non-empty commandIds`, () => {
+    const keys = flatten(rows);
+    assertUniqueIds(keys, name);
+    for (const key of keys) {
+      assert.equal(key.kind, "command");
+      if (key.kind === "command") {
+        assert.ok(key.commandId.length > 0, `expected "${key.id}" to have a non-empty commandId`);
+      }
     }
-  }
-});
+  });
+}

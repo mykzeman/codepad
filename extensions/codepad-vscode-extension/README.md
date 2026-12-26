@@ -12,9 +12,10 @@ here.
   place; registers the commands below.
 - **`keyboardPanel.ts`** — `codepad.openKeyboard` shows the Keyboard tab of the
   bottom panel, next to the terminal: a webview view with
-  QWERTY/Blocks/Math/Misc from `@codepad/onscreen-keyboard`, with Blocks
+  QWERTY/Blocks/Math/Misc/References from `@codepad/onscreen-keyboard`, with Blocks
   built from the active file's `codepad-rules` language, following it from
-  file to file. Shift/Caps state
+  file to file. Each language pack for that language gets a tab of its own,
+  such as Unreal for C++. Shift/Caps state
   lives in the webview's own JS; clicks resolve to a normalized message
   (`insertText` / `insertSnippet` / `runCommand`) the extension host applies
   against the last-focused text editor (tracked separately, since focusing
@@ -59,18 +60,21 @@ here.
   has no built-in Kotlin support, so without that no `kotlin.json` rule set
   would ever match an open file.
 - **`themes/`** and **`CREDITS.md`** — Codepad Dark and Codepad Light, the
-  app's default themes, and the page that Help > Credits opens.
+  app's default themes, and the page that Help > Credits opens. The themes are
+  black, white and grey like the logo; only errors, warnings and the like have
+  colour, and code is told apart by brightness, bold and italics.
+- **`icons/`** — the app's and the Explorer's icons, from Google's Material
+  Symbols. [`build/generate-ui-icons.py`](../../build/generate-ui-icons.py)
+  makes everything in it except the licence.
 - **`syntaxes/kotlin.tmLanguage.json`** — Kotlin syntax highlighting, as a
   TextMate grammar so it works with every theme and before the language
   server has started. Tested in `test/` with the engine VS Code uses.
 - **`syntaxes/gdscript.tmLanguage.json`** — the same for Godot's GDScript,
   which VSCodium doesn't know either. C, C++, C#, Java and Lua are built in;
-  the manifest only adds Roblox's `.luau` files to Lua, and Unreal's
-  `.uproject` and `.uplugin` files to JSON.
-- **`unrealStarter.ts`** — the wizard's Unreal Engine project. It has no
-  engine version, so Unreal asks for one: right-click `MyGame.uproject` and
-  choose "Switch Unreal Engine version". It needs Unreal 5.1 or later and a
-  C++ compiler, and writes "Hello, Codepad!" on screen when played.
+  the manifest only adds Roblox's `.luau` files to Lua.
+- **`languagePacks.ts`** — adds what other extensions contribute for an
+  engine or library, such as [`codepad-unreal`](../codepad-unreal), to a
+  language's rule set. That extension's README explains how to make one.
 - **`ruleSets.ts`** — bundles the `codepad-rules` language files directly
   into the compiled extension via esbuild's JSON loader, so there's no
   runtime file path to resolve.
@@ -95,6 +99,8 @@ next to the editor's own built-in extensions. `build-codepad.sh` runs it at
 the end of every build. That makes it part of the app, so it's there for
 every user of the computer, in any installer or archive made from the app,
 and it can't be uninstalled by accident.
+
+The script does the same for [`codepad-unreal`](../codepad-unreal).
 
 It isn't built as part of the VSCodium source tree because that tree is
 reset on every build, and its gulp tasks need bundling settings for each

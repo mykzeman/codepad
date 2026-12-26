@@ -37,10 +37,6 @@
       {
         "id": "lua",
         "extensions": [".luau"]
-      },
-      {
-        "id": "json",
-        "extensions": [".uproject", ".uplugin"]
       }
     ],
     "themes": [
@@ -55,6 +51,20 @@
         "label": "Codepad Light",
         "uiTheme": "vs",
         "path": "./themes/codepad-light.json"
+      }
+    ],
+    "productIconThemes": [
+      {
+        "id": "codepad-icons",
+        "label": "Codepad (Google Material Symbols)",
+        "path": "./icons/product-icons.json"
+      }
+    ],
+    "iconThemes": [
+      {
+        "id": "codepad-files",
+        "label": "Codepad (Google Material Symbols)",
+        "path": "./icons/file-icons.json"
       }
     ],
     "grammars": [
@@ -165,7 +175,7 @@
   },
   "scripts": {
     "build": "tsc --noEmit -p tsconfig.json && node esbuild.mjs",
-    "test": "node --test test/kotlinGrammar.test.mjs test/gdscriptGrammar.test.mjs",
+    "test": "node --test test/kotlinGrammar.test.mjs test/gdscriptGrammar.test.mjs test/languagePacks.test.mjs",
     "package": "npm run build && vsce package --no-dependencies -o codepad.vsix"
   },
   "dependencies": {

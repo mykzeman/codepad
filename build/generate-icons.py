@@ -23,7 +23,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 ICO_SIZES = (16, 24, 32, 48, 256)
-INSTALLER_BACKGROUND = "#F6F0E4"
+INSTALLER_BACKGROUND = "#F0F0F0"
 
 
 def parse_transform(transform_str):

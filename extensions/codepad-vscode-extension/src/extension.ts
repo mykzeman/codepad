@@ -6,10 +6,12 @@ import { collectFileSymbolsCommand } from "./collectSymbolsCommand";
 import { insertSymbolReferenceCommand } from "./symbolReferenceCommand";
 import { startKotlinLanguageClient, stopKotlinLanguageClient } from "./kotlinLanguageClient";
 import { insertModuleImportCommand } from "./moduleReferenceCommand";
+import { watchLanguagePacks } from "./ruleSets";
 import { newWorkspaceWithGitAndWizardCommand, newWorkspaceWizardCommand } from "./newWorkspaceWizardCommand";
 
 export function activate(context: vscode.ExtensionContext): void {
   loadSymbolRegistry(context);
+  watchLanguagePacks(context);
   registerKeyboardPanel(context);
   registerSymbolMakerPanel(context);
   startKotlinLanguageClient(context);

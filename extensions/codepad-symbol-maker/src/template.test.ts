@@ -97,7 +97,7 @@ test("throws if a template references a placeholder no group/type/name covers", 
 });
 
 test("every symbol kind in every rule set renders with its first choices", () => {
-  for (const fileName of fs.readdirSync(rulesDir).filter((f) => f.endsWith(".json"))) {
+  for (const fileName of [...fs.readdirSync(rulesDir).filter((f) => f.endsWith(".json")), "../codepad-unreal/unreal.json"]) {
     const { symbolKinds } = JSON.parse(fs.readFileSync(path.join(rulesDir, fileName), "utf8")) as { symbolKinds: RuleSetSymbolKind[] };
     for (const kind of symbolKinds) {
       const modifiers = Object.fromEntries((kind.modifiers ?? []).map((group) => [group.id, [group.options[0].id]]));
@@ -132,15 +132,15 @@ test("renders a Unity field, a C# read-only property and a Godot export", () => 
 
 test("renders an Unreal actor, property and function", () => {
   assert.equal(
-    renderDeclaration(loadSymbolKind("cpp.json", "unreal-class"), { modifiers: { specifiers: ["none"] }, type: "AActor", name: "ADoor" }),
+    renderDeclaration(loadSymbolKind("../codepad-unreal/unreal.json", "unreal-class"), { modifiers: { specifiers: ["none"] }, type: "AActor", name: "ADoor" }),
     "UCLASS()\nclass ADoor : public AActor {\n    GENERATED_BODY()\n\npublic:\n    $0\n};",
   );
   assert.equal(
-    renderDeclaration(loadSymbolKind("cpp.json", "unreal-property"), { modifiers: { access: ["edit"] }, type: "float", name: "Health" }),
+    renderDeclaration(loadSymbolKind("../codepad-unreal/unreal.json", "unreal-property"), { modifiers: { access: ["edit"] }, type: "float", name: "Health" }),
     "UPROPERTY(EditAnywhere, BlueprintReadWrite)\nfloat Health = {};",
   );
   assert.equal(
-    renderDeclaration(loadSymbolKind("cpp.json", "unreal-function"), { modifiers: { access: ["callable"] }, type: "void", name: "Open" }),
+    renderDeclaration(loadSymbolKind("../codepad-unreal/unreal.json", "unreal-function"), { modifiers: { access: ["callable"] }, type: "void", name: "Open" }),
     "UFUNCTION(BlueprintCallable)\nvoid Open() {\n    $0\n}",
   );
 });

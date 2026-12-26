@@ -100,7 +100,9 @@ test("importInsertLine() keeps what must come first above a file's first import"
 });
 
 test("Unreal's headers are included with quotes, and other C++ headers without", () => {
-  const rules = loadImports("cpp.json");
+  const cpp = loadImports("cpp.json");
+  const unreal = JSON.parse(fs.readFileSync(path.join(rulesDir, "..", "codepad-unreal", "unreal.json"), "utf8")).imports;
+  const rules = { ...cpp, stdlib: [...cpp.stdlib, ...unreal] };
   assert.equal(buildImportStatement(rules, "GameFramework/Actor.h"), '#include "GameFramework/Actor.h"');
   assert.equal(buildImportStatement(rules, "vector"), "#include <vector>");
   assert.deepEqual(planImportInsertion(rules, ['#include "Engine/World.h"'], "Engine/World.h"), { alreadyPresent: true });

@@ -187,9 +187,12 @@ copy.
   update.
 - `patches/user/05-codepad-identity.patch` sets the default themes and
   layout, the credits, and the names in the installer and issue reporter.
-- The themes and the credits page are in
+- The themes, the icons and the credits page are in
   [`codepad-vscode-extension`](../extensions/codepad-vscode-extension). The
-  licence text in `CREDITS.md` has to stay: VSCodium and VS Code require it.
+  licence texts in `CREDITS.md` and `icons/LICENSE.txt` have to stay:
+  VSCodium, VS Code and Google's icons require them.
+- `generate-ui-icons.py` makes the icons inside the app from Google's Material
+  Symbols. Run it after changing which icon stands for what.
 
 ## Icons
 

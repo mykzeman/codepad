@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Puts Codepad's extension inside a packaged app, next to the editor's own
+# Puts Codepad's extensions inside a packaged app, next to the editor's own
 # built-in extensions, so that everyone who gets the app gets Codepad's
 # features. (`codepad --install-extension` would put it in the current
 # user's profile instead, which neither a copy of the app nor an installer
@@ -13,7 +13,6 @@ set -e
 
 APP_DIR="${1:?Usage: bundle-extension.sh <packaged app folder>}"
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-EXTENSION_DIR="${REPO_DIR}/extensions/codepad-vscode-extension"
 
 # Some Windows builds keep resources/ in a folder named after the version.
 BUILTIN_DIR=""
@@ -31,20 +30,27 @@ fi
 # All of the workspace, since the extension bundles the other packages.
 ( cd "${REPO_DIR}" && npm run build )
 
-# The same files that a .vsix would have, going by .vscodeignore.
-FILES="$(cd "${EXTENSION_DIR}" && npx vsce ls --no-dependencies | tr -d '\r')"
-for required in package.json dist/extension.js dist/kotlinServer.js; do
-  if ! grep -qxF "${required}" <<< "${FILES}"; then
-    echo "Error: ${required} is missing from the extension's files."
-    exit 1
-  fi
-done
+# Usage: bundle <folder in extensions/> <folder in the app> <file it can't do without>...
+bundle() {
+  local source_dir="${REPO_DIR}/extensions/$1" target_dir="${BUILTIN_DIR}/$2" files file
+  shift 2
 
-TARGET_DIR="${BUILTIN_DIR}/codepad"
-rm -rf "${TARGET_DIR}"
-while IFS= read -r file; do
-  mkdir -p "${TARGET_DIR}/$(dirname "${file}")"
-  cp "${EXTENSION_DIR}/${file}" "${TARGET_DIR}/${file}"
-done <<< "${FILES}"
+  # The same files that a .vsix would have, going by .vscodeignore.
+  files="$(cd "${source_dir}" && npx vsce ls --no-dependencies | tr -d '\r')"
+  for file in "$@"; do
+    if ! grep -qxF "${file}" <<< "${files}"; then
+      echo "Error: ${file} is missing from the files of ${source_dir}."
+      exit 1
+    fi
+  done
 
-echo "Codepad's extension is in ${TARGET_DIR}"
+  rm -rf "${target_dir}"
+  while IFS= read -r file; do
+    mkdir -p "${target_dir}/$(dirname "${file}")"
+    cp "${source_dir}/${file}" "${target_dir}/${file}"
+  done <<< "${files}"
+  echo "Added ${target_dir}"
+}
+
+bundle codepad-vscode-extension codepad package.json dist/extension.js dist/kotlinServer.js icons/material-symbols.woff2
+bundle codepad-unreal codepad-unreal package.json unreal.json

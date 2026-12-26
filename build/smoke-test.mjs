@@ -16,6 +16,7 @@ const project = join(home, "project");
 mkdirSync(project);
 const file = join(project, "Main.kt");
 writeFileSync(file, 'fun main() {\n    println("hi")\n}\n');
+writeFileSync(join(project, "Hero.cpp"), "\n");
 
 const env = { ...process.env };
 delete env.NODE_OPTIONS;
@@ -66,7 +67,14 @@ try {
   await window.locator(".monaco-editor .view-line", { hasText: /^\s*val$/ }).first().waitFor();
   // Only the Kotlin language server knows what can follow.
   await keyboard.locator("button.suggestion").first().waitFor();
-  console.log("Codepad started, and the on-screen keyboard and Kotlin support work.");
+
+  // The Unreal blocks come from an extension of their own.
+  assert.equal(await keyboard.getByText("Unreal", { exact: true }).count(), 0);
+  await window.locator(".explorer-folders-view .monaco-list-row", { hasText: "Hero.cpp" }).click();
+  await keyboard.getByText("Unreal", { exact: true }).click();
+  await keyboard.getByRole("button", { name: "Log", exact: true }).click();
+  await window.locator(".monaco-editor .view-line", { hasText: "UE_LOG" }).first().waitFor();
+  console.log("Codepad started, and the on-screen keyboard, Kotlin support and Unreal blocks work.");
 } finally {
   await window.screenshot({ path: join(screenshotDir, "codepad.png") });
   await app.close();

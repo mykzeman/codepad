@@ -8,11 +8,19 @@ import {
 } from "@codepad/onscreen-keyboard";
 import { OPERATOR_ROWS } from "@codepad/onscreen-keyboard";
 import { MISC_ROWS } from "@codepad/onscreen-keyboard";
+import { REFERENCE_ROWS } from "@codepad/onscreen-keyboard";
 import { KeyboardProblems } from "./keyboardProblems";
 import { KeyboardSuggestions } from "./keyboardSuggestions";
-import { ruleSetForLanguage } from "./ruleSets";
+import { languagePacks, ruleSetForLanguage } from "./ruleSets";
 
 type PanelRows = readonly (readonly KeyDefinition[])[];
+
+/** A language pack's blocks, which get a tab of their own. */
+interface PackTab {
+  readonly id: string;
+  readonly label: string;
+  readonly rows: PanelRows;
+}
 
 interface KeyboardMessage {
   readonly type: "ready" | "insertText" | "insertSnippet" | "runCommand" | "acceptSuggestion" | "applyFix" | "nextProblem";
@@ -73,11 +81,14 @@ function postBlocks(): void {
   void currentView?.webview.postMessage({ type: "blocks", ...blocksForTarget() });
 }
 
-function blocksForTarget(): { blocks: PanelRows; languageLabel: string } {
+function blocksForTarget(): { blocks: PanelRows; packs: readonly PackTab[]; languageLabel: string } {
   const languageId = targetEditor?.document.languageId;
   const ruleSet = languageId ? ruleSetForLanguage(languageId) : undefined;
   return {
     blocks: ruleSet ? [blocksFromRuleSet(ruleSet)] : [],
+    packs: languagePacks()
+      .filter((pack) => pack.languageId === languageId)
+      .map((pack) => ({ id: `pack-${pack.id}`, label: pack.displayName, rows: [blocksFromRuleSet(pack)] })),
     languageLabel: ruleSet?.displayName ?? languageId ?? "(no active file)",
   };
 }
@@ -119,6 +130,7 @@ function setUpKeyboardView(view: vscode.WebviewView): void {
     qwertyArrows: QWERTY_ARROW_ROWS,
     math: OPERATOR_ROWS,
     misc: MISC_ROWS,
+    references: REFERENCE_ROWS,
     ...blocksForTarget(),
   });
 }
@@ -192,6 +204,8 @@ function getKeyboardHtml(
     blocks: PanelRows;
     math: PanelRows;
     misc: PanelRows;
+    references: PanelRows;
+    packs: readonly PackTab[];
     languageLabel: string;
   },
 ): string {
@@ -265,12 +279,21 @@ function getKeyboardHtml(
     const data = ${dataJson};
     document.getElementById('langLabel').textContent = data.languageLabel;
 
-    const sectionOrder = [
+    const fixedSections = [
       ['qwerty', 'QWERTY'],
       ['blocks', 'Blocks'],
       ['math', 'Math / Logic'],
       ['misc', 'Misc'],
+      ['references', 'References'],
     ];
+
+    // Last, so that the other tabs stay in place when they come and go.
+    function sections() {
+      return [
+        ...fixedSections.map(([id, label]) => ({ id, label, rows: data[id] })),
+        ...data.packs,
+      ];
+    }
 
     let shiftActive = false;
     let capsActive = false;
@@ -352,7 +375,7 @@ function getKeyboardHtml(
       tabsEl.innerHTML = '';
       sectionsEl.innerHTML = '';
 
-      for (const [id, label] of sectionOrder) {
+      for (const { id, label, rows } of sections()) {
         const tab = document.createElement('div');
         tab.className = 'tab' + (id === activeSection ? ' active' : '');
         tab.textContent = label;
@@ -362,7 +385,7 @@ function getKeyboardHtml(
         if (id === activeSection) {
           const section = document.createElement('div');
           section.className = 'section active ' + id;
-          section.appendChild(renderRows(data[id]));
+          section.appendChild(renderRows(rows));
           if (id === 'qwerty') {
             const navWrap = document.createElement('div');
             navWrap.className = 'nav';
@@ -430,9 +453,15 @@ function getKeyboardHtml(
       } else if (message.type === 'problems') {
         renderProblems(message);
       } else if (message.type === 'blocks') {
+        // Typing sends no new blocks, so only a change of file can move the user off a tab.
+        const packsChanged = JSON.stringify(data.packs) !== JSON.stringify(message.packs);
         data.blocks = message.blocks;
+        data.packs = message.packs;
+        if (!sections().some(({ id }) => id === activeSection)) {
+          activeSection = 'blocks';
+        }
         document.getElementById('langLabel').textContent = message.languageLabel;
-        if (activeSection === 'blocks') {
+        if (packsChanged || activeSection === 'blocks') {
           render();
         }
       }

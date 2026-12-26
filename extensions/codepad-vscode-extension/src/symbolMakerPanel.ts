@@ -238,7 +238,16 @@ function getSymbolMakerHtml(webview: vscode.Webview, data: LanguageData): string
         const opt = document.createElement('option');
         opt.value = kind.id;
         opt.textContent = kind.label;
-        kindSelect.appendChild(opt);
+        let parent = kindSelect;
+        if (kind.group) {
+          parent = kindSelect.lastElementChild;
+          if (parent?.label !== kind.group || parent.tagName !== 'OPTGROUP') {
+            parent = document.createElement('optgroup');
+            parent.label = kind.group;
+            kindSelect.appendChild(parent);
+          }
+        }
+        parent.appendChild(opt);
       }
       renderFields();
     }
