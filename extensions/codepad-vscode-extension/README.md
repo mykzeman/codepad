@@ -18,12 +18,14 @@ here.
   against the last-focused text editor (tracked separately, since focusing
   the webview clears `vscode.window.activeTextEditor`). Commands go to
   whatever has focus, so `runCommand` focuses that editor first.
+- **`keyboardProblems.ts`** — what's wrong on the line with the cursor, for
+  that panel, with buttons for the quick fixes and for going to the next
+  problem. Works for any language that reports problems.
 - **`keyboardSuggestions.ts`** — autocomplete for that panel. VS Code opens
   its suggestion popup only for real keystrokes, not for text an extension
   inserts, so the panel asks for the same completions
   (`vscode.executeCompletionItemProvider`) and shows the best six as
-  buttons. Works for any language; until the Kotlin server offers
-  completions, Kotlin gets words already in the file. Edits a server only
+  buttons. Works for any language. Edits a server only
   supplies when an item is resolved (some auto-imports) aren't applied.
 - **`symbolMakerPanel.ts`** — `codepad.newSymbol` opens a webview form built
   from the active language's `symbolKinds`: kind, modifiers and type are

@@ -7,6 +7,7 @@ export * from "./project";
 export * from "./fileModel";
 export * from "./navigation";
 export * from "./hover";
+export * from "./problems";
 export * from "./types";
 export type { ServerOptions } from "./server";
 export * from "./declarations";

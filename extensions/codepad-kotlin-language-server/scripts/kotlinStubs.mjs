@@ -1,5 +1,6 @@
 // Writes stdlib/kotlin.*.kt: the public declarations of Kotlin's standard
-// library, without their code.
+// library, without their code. Names of what's left out go in
+// stdlib/kotlin.names.txt, so that using them isn't called a mistake.
 //
 //   node scripts/kotlinStubs.mjs <folder with the unpacked kotlin-stdlib sources jar>
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -19,6 +20,8 @@ const SKIPPED_PACKAGES = /\.(internal|js|native|wasm|intrinsics|functions|builde
 /** Each has the same extensions as Array, which would triple the size. */
 const SKIPPED_RECEIVERS = /^(U?(Byte|Short|Int|Long)|Char|Float|Double|Boolean)Array\b/;
 const SKIPPED_MODIFIERS = new Set(["public", "actual", "expect", "inline", "external", "tailrec", "noinline", "crossinline", "final", "override"]);
+
+const omitted = new Set();
 
 /** Package name to the declarations in it: a key for each, to spot repeats, and its text. */
 const packages = new Map();
@@ -57,6 +60,9 @@ function signatureKey(source, node) {
 function declaration(source, node, indent) {
   const { modifiers = [], annotations = [] } = node;
   const isHidden = annotations.some((a) => /^(Deprecated|SinceKotlin\("99)/.test(a.path.at(-1)?.text));
+  if (isHidden && (node.name ?? node.variable?.name)) {
+    omitted.add((node.name ?? node.variable.name).text);
+  }
   if (isHidden || modifiers.includes("private") || modifiers.includes("internal")) {
     return undefined;
   }
@@ -142,3 +148,4 @@ for (const [name, declarations] of packages) {
   const text = [...declarations.values()].map((d) => d.text).sort().join("\n");
   writeFileSync(path.join(output, `${name}.kt`), `${HEADER}package ${name}\n${importsFor(text)}\n${text}\n`);
 }
+writeFileSync(path.join(output, "kotlin.names.txt"), `${[...omitted].sort().join("\n")}\n`);

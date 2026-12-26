@@ -27,11 +27,13 @@ const OPERATOR_FUNCTIONS: Readonly<Record<string, string>> = {
 const BOOLEAN_OPERATORS = new Set(["==", "!=", "===", "!==", "<", ">", "<=", ">=", "&&", "||", "in", "!in"]);
 
 /** A function as one call uses it. */
-interface Call {
+export interface Call {
   readonly symbol: KotlinSymbol;
   readonly receiver?: Type;
   readonly arguments: readonly ast.Argument[];
   readonly typeArguments: readonly (Type | undefined)[];
+  /** Whether it's skipped if the receiver is null. */
+  readonly isSafe?: boolean;
   /** Where the arguments' parameter can't be told from their order. */
   readonly trailing?: ast.Argument;
 }
@@ -49,6 +51,7 @@ let depth = 0;
 /** One file's names, and what each means given the rest of the project. */
 export class FileModel {
   readonly tree: ast.KotlinFile;
+  readonly hasSyntaxErrors: boolean;
   readonly file: SourceFile;
   readonly types: Types;
   private readonly binder: Binder;
@@ -64,7 +67,9 @@ export class FileModel {
     readonly source: string,
     options: FileOptions = {},
   ) {
-    this.tree = parseKotlin(source, options).file;
+    const { file, errors } = parseKotlin(source, options);
+    this.tree = file;
+    this.hasSyntaxErrors = errors.length > 0;
     this.file = readSourceFile(uri, source, this.tree, options);
     this.types = new Types(project);
     this.binder = new Binder(this.tree, this.file, source);
@@ -174,7 +179,8 @@ export class FileModel {
     const ranks = new Map<string, number>([["Any", 1000]]);
     [...this.types.hierarchy(type).map((t) => t.symbol.name), ...(type.kind === "function" ? ["Function"] : [])].forEach((n, i) => ranks.set(n, ranks.get(n) ?? i));
     return (s) => {
-      const rank = s.receiver === undefined ? undefined : ranks.get(s.receiver);
+      const alias = s.receiver !== undefined && this.project.isAlias(s.receiver) ? this.types.classOf(this.types.declared(s.receiverType, s))?.name : undefined;
+      const rank = s.receiver === undefined ? undefined : ranks.get(alias ?? s.receiver);
       return rank !== undefined && this.types.accepts(withNull(this.types.declared(s.receiverType, s), true), type) ? rank : undefined;
     };
   }
@@ -268,6 +274,10 @@ export class FileModel {
         const visible = named(locals.filter((l) => l.visibleFrom <= offset).map((l) => l.symbol).reverse());
         yield visible.filter((s) => !isImplicit(s) || this.lambdaTakesOne(scope!));
       }
+      for (const cast of this.thisCastsIn(scope, offset)) {
+        const symbol = this.types.classOf(cast);
+        yield symbol ? named(this.project.instanceMembers(symbol)) : [];
+      }
       const extended = this.types.classOf(this.receiverOf(scope, offset));
       if (extended) {
         yield named(this.project.instanceMembers(extended));
@@ -282,6 +292,61 @@ export class FileModel {
       }
     }
     yield* this.project.visibleFrom(this.file, name);
+  }
+
+  /** Whether a name used here could come from something this knows nothing about, such as a library's class. */
+  isOpenEnded(scope: Scope | undefined, offset: number): boolean {
+    for (; scope; scope = scope.parent) {
+      const { lambda, receiver, container } = scope;
+      const type = lambda ? this.lambdaType(lambda) : undefined;
+      const extended = receiver ? this.receiverOf(scope, offset) : type?.receiver;
+      const use = lambda && this.binder.lambdaUses.get(lambda);
+      const hasUnknownThis = (lambda && (!type || (!type.receiver && this.hasThis(lambda)))) || (receiver && !extended) || (use && "call" in use && !this.isSettled(use.call));
+      const casts = this.thisCastsIn(scope, offset);
+      if (hasUnknownThis || casts.some((t) => !t || !this.isFullyKnown(t)) || (extended && !this.isFullyKnown(extended)) || (container && ![container, ...this.companionsOf(container)].every((s) => this.project.isFullyKnown(s)))) {
+        return true;
+      }
+    }
+    return this.file.imports.some((i) => i.isWildcard && !this.project.hasPackage(i.path.join(".")) && !this.project.find(i.path, this.file).some((s) => this.project.isFullyKnown(s)));
+  }
+
+  private companionsOf(container: KotlinSymbol): KotlinSymbol[] {
+    return this.project.hierarchy(container).types.flatMap((t) => t.members.filter((m) => m.modifiers.includes("companion")));
+  }
+
+  /** Whether a check says that `node` is of some class that isn't known. */
+  hasUnknownCast(node: ast.Expression, use: Use): boolean {
+    const name = dottedName(node);
+    for (let scope: Scope | undefined = use.scope; name && scope; scope = scope.parent) {
+      const { parent } = scope;
+      if (scope.casts?.some((c) => c.name === name && c.type && !this.typeAt(c.type, parent, c.offset))) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /** Whether everything that a type inherits from is known. */
+  isFullyKnown(type: Type): boolean {
+    const symbol = this.types.classOf(type);
+    return symbol !== undefined && type.kind !== "function" && this.project.isFullyKnown(symbol);
+  }
+
+  /** Whether a lambda is one that gets a "this", known or not. */
+  private hasThis(lambda: ast.LambdaExpression): boolean {
+    const use = this.binder.lambdaUses.get(lambda);
+    if (!use || !("call" in use)) {
+      return use?.type?.function?.receiver !== undefined;
+    }
+    const call = this.callOf(use.call, false);
+    return call !== undefined && this.parameterOf(use.argument, call)?.type?.function?.receiver !== undefined;
+  }
+
+  /** Whether all the functions a call could mean give their lambdas the same "this". */
+  private isSettled(call: ast.CallExpression): boolean {
+    const hasReceiver = (s: KotlinSymbol) => s.parameters?.[s.parameters.length - 1]?.type?.function?.receiver !== undefined;
+    const all = this.called(calledName(call.callee)?.start ?? -1);
+    return all.length > 0 && all.every((s) => hasReceiver(s) === hasReceiver(all[0]));
   }
 
   /** Whether a lambda has an `it`. */
@@ -299,12 +364,30 @@ export class FileModel {
   thisTypes(scope: Scope | undefined, offset: number): Type[] {
     const found: Type[] = [];
     for (; scope; scope = scope.parent) {
+      found.push(...this.thisCastsIn(scope, offset).flatMap((t) => t ?? []));
       const type = scope.container ? this.instanceOf(scope.container) : this.receiverOf(scope, offset);
       if (type) {
         found.push(type);
       }
     }
     return found;
+  }
+
+  /** Where the type of something in this file comes from, if it isn't written down. */
+  originOf(symbol: KotlinSymbol): Origin | undefined {
+    return this.binder.origins.get(symbol.nameStart);
+  }
+
+  /** The call that a lambda is passed to. */
+  callAround(lambda: ast.LambdaExpression): ast.CallExpression | undefined {
+    const use = this.binder.lambdaUses.get(lambda);
+    return use && "call" in use ? use.call : undefined;
+  }
+
+  /** What a check such as `if (this is Circle)` says about `this`. Undefined for a class that isn't known. */
+  private thisCastsIn(scope: Scope, offset: number): (Type | undefined)[] {
+    const casts = scope.casts?.filter((c) => c.name === "this" && c.type && c.visibleFrom <= offset) ?? [];
+    return casts.map((c) => this.typeAt(c.type, scope.parent, c.offset));
   }
 
   /** Members that can follow a dot, other than extensions. */
@@ -456,7 +539,8 @@ export class FileModel {
   }
 
   private joinAll(found: readonly (Type | undefined)[]): Type | undefined {
-    return found.reduce((a, b) => this.types.join(a, b));
+    // There's nothing to join in a "when" that has only been started.
+    return found.length > 0 ? found.reduce((a, b) => this.types.join(a, b)) : undefined;
   }
 
   private lastValue(statements: readonly ast.Statement[]): Type | undefined {
@@ -537,6 +621,7 @@ export class FileModel {
     return isSafe ? withNull(found, true) : found;
   }
 
+  /** Whether there's no `?.` before the name. */
   private isPlainDot({ start }: Use): boolean {
     return !this.source.slice(0, start).trimEnd().endsWith("?.");
   }
@@ -565,7 +650,7 @@ export class FileModel {
       return undefined;
     }
     const wanted = symbol.receiverType && withNull(this.types.declared(symbol.receiverType, symbol), true);
-    return this.thisTypes(scope, start).find((t) => (wanted ? this.types.accepts(wanted, t) : this.types.asSuper(t, symbol.parent!) !== undefined));
+    return this.thisTypes(scope, start).find((t) => (wanted ? this.types.accepts(wanted, t) : symbol.parent && this.types.asSuper(t, symbol.parent) !== undefined));
   }
 
   /** `type`, or something more specific if a check around the name says so. */
@@ -714,7 +799,7 @@ export class FileModel {
   }
 
   /** A type as written at some place in this file. */
-  private typeAt(ref: TypeRef | undefined, scope: Scope | undefined, offset: number, level = 0): Type | undefined {
+  typeAt(ref: TypeRef | undefined, scope: Scope | undefined, offset: number, level = 0): Type | undefined {
     return this.types.read(ref, (path) => {
       const symbol = this.typeInScope(path, scope, offset);
       if (symbol?.kind !== "typeParameter") {
@@ -730,9 +815,8 @@ export class FileModel {
   private callType(node: ast.CallExpression): Type | undefined {
     const call = this.callOf(node, true);
     if (call) {
-      const isSafe = call.receiver?.isNullable && node.callee.kind === "member" && node.callee.isSafe;
       const result = this.resultOf(call);
-      return isSafe ? withNull(result, true) : result;
+      return call.isSafe ? withNull(result, true) : result;
     }
     // Perhaps a value that holds a function.
     const callee = this.valueType(node.callee);
@@ -753,12 +837,15 @@ export class FileModel {
 
   private callsTo(symbols: readonly KotlinSymbol[], node: ast.CallExpression, use: Use): Call[] {
     const target = use.receiver && this.typeOf(use.receiver);
+    const isSafe = target?.kind === "instance" && target.type.isNullable && !this.isPlainDot(use);
+    const receiver = target?.kind === "instance" ? (isSafe ? withNull(target.type, false) : target.type) : undefined;
     return symbols
       .map((s) => (s.kind === "typealias" ? (this.types.classOf(this.types.declared(s.supertypes[0], s)) ?? s) : s))
       .filter((s) => s.kind === "function" || s.kind === "class" || s.kind === "enum" || s.kind === "interface")
       .map((symbol): Call => ({
         symbol,
-        receiver: target?.kind === "instance" ? target.type : symbol.kind === "function" ? this.implicitReceiver(symbol, use) : undefined,
+        isSafe,
+        receiver: receiver ?? (symbol.kind === "function" ? this.implicitReceiver(symbol, use) : undefined),
         arguments: node.arguments,
         typeArguments: node.typeArguments.map((a) => a.type && this.typeAt(readType(a.type), use.scope, a.start)),
         trailing: this.trailingOf(use.start),
@@ -779,6 +866,31 @@ export class FileModel {
     });
   }
 
+  /** What a call calls, if there's nothing else of that name that it could be calling instead. */
+  onlyCallable(node: ast.CallExpression): Call | undefined {
+    const name = calledName(node.callee);
+    const use = name && this.useStartingAt(name.start);
+    if (!use || this.isOpenEnded(use.scope, use.start)) {
+      return undefined;
+    }
+    const target = use.receiver && this.typeOf(use.receiver);
+    const found: KotlinSymbol[] = [];
+    if (!use.receiver) {
+      for (const level of this.levels(use.scope, use.start, use.name)) {
+        if (!level) {
+          return undefined;
+        }
+        found.push(...level);
+      }
+    } else if (target?.kind === "static") {
+      found.push(...this.membersOf(target).filter((s) => s.name === use.name));
+    } else if (target?.kind === "instance" && this.isFullyKnown(target.type)) {
+      found.push(...this.membersOf(target).filter((s) => s.name === use.name), ...this.extensionsOf(target.type, use.name, use));
+    }
+    const symbols = distinct(found);
+    return symbols.length === 1 ? this.callsTo(symbols, node, use)[0] : undefined;
+  }
+
   /** The type of what a name refers to, as used there. */
   typeAtUse(use: Use): Type | undefined {
     const node = use.receiver ? this.binder.membersByName.get(use.start) : ({ kind: "name", text: use.name, start: use.start, end: use.end } as ast.Expression);
@@ -796,7 +908,7 @@ export class FileModel {
     return /[(,]\s*$/.test(this.source.slice(previous, last.start)) ? undefined : last;
   }
 
-  private parameterOf(argument: ast.Argument, { symbol, arguments: args, trailing }: Call): ParameterInfo | undefined {
+  parameterOf(argument: ast.Argument, { symbol, arguments: args, trailing }: Call): ParameterInfo | undefined {
     const parameters = symbol.parameters ?? [];
     if (argument.name) {
       return parameters.find((p) => p.name === plainName(argument.name!));
@@ -805,11 +917,11 @@ export class FileModel {
       return parameters[parameters.length - 1];
     }
     const index = args.indexOf(argument);
-    const vararg = parameters.findIndex((p) => p.isVararg);
+    const vararg = parameters.findIndex((p) => p.isVararg && !args.some((a) => a.name && plainName(a.name) === p.name));
     return vararg !== -1 && index >= vararg ? parameters[vararg] : parameters[index];
   }
 
-  private parameterType(argument: ast.Argument, call: Call): Type | undefined {
+  parameterType(argument: ast.Argument, call: Call): Type | undefined {
     const parameter = this.parameterOf(argument, call);
     const owner = call.symbol.kind === "function" ? call.symbol : inside(call.symbol);
     return parameter && this.types.substitute(this.types.declared(parameter.type, owner), this.classBindings(call.symbol, call.receiver));

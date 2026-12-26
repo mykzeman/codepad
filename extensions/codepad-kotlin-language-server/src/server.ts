@@ -2,6 +2,7 @@ import {
   CodeActionKind,
   CompletionItemKind,
   DiagnosticSeverity,
+  DiagnosticTag,
   InsertTextFormat,
   MarkupKind,
   SymbolKind,
@@ -28,6 +29,7 @@ import type { TextInsertion } from "./imports";
 import { localsInScope } from "./locals";
 import { definitionsAt, findSymbols, missingImportsAt, referencesAt, type Location as FoundLocation } from "./navigation";
 import { parseKotlin } from "./parser";
+import { problemsIn, type Fix, type Problem } from "./problems";
 import type { KotlinSymbol } from "./symbols";
 import { Workspace, isInProject, isScript } from "./workspace";
 import { parseDeclarations, type Declaration, type DeclarationKind } from "./declarations";
@@ -92,6 +94,8 @@ export const LOCALS_REQUEST = "codepad/localsInScope";
 
 /** Long enough that errors don't flicker between the keystrokes of a word. */
 const DIAGNOSTICS_DELAY_MS = 300;
+/** For files other than the one being typed in, which it may have broken or fixed. */
+const OTHER_DIAGNOSTICS_DELAY_MS = 1000;
 
 /** Registers the language server's handlers and starts listening. */
 export function startServer(connection: Connection): void {
@@ -131,11 +135,15 @@ export function startServer(connection: Connection): void {
       connection.workspace.onDidChangeWorkspaceFolders(({ added, removed }) => {
         workspace.removeFolders(removed.map((f) => f.uri));
         workspace.addFolders(added.map((f) => f.uri));
+        checkOthers();
       });
     }
   });
 
-  connection.onDidChangeWatchedFiles(({ changes }) => changes.forEach(({ uri }) => workspace.fileChanged(uri)));
+  connection.onDidChangeWatchedFiles(({ changes }) => {
+    changes.forEach(({ uri }) => workspace.fileChanged(uri));
+    checkOthers();
+  });
 
   /** Everything known about an open document, with the rest of the project read and up to date. */
   const modelOf = async (uri: string): Promise<{ model: FileModel; document: TextDocument } | undefined> => {
@@ -265,10 +273,20 @@ export function startServer(connection: Connection): void {
       return [];
     }
     const { model, document } = found;
-    return missingImportsAt(model, document.offsetAt(range.start)).map(({ path, edit }) => ({
-      title: `Import ${path}`,
+    const [start, end] = [document.offsetAt(range.start), document.offsetAt(range.end)];
+    const isCurrent = checked.get(document.uri)?.version === document.version;
+    const problems = isCurrent ? checked.get(document.uri)!.problems : findProblems(model, workspace);
+    const fixes = problems.filter((p) => p.start <= end && p.end >= start).flatMap((p) => p.fixes.map((fix) => ({ fix, problem: p })));
+    const imports = missingImportsAt(model, start).map(({ path, edit }) => ({
+      fix: { title: `Import ${path}`, edits: [{ start: edit.offset, end: edit.offset, text: edit.text }] },
+      problem: undefined,
+    }));
+    const others = imports.filter((i) => !fixes.some((f) => f.fix.title === i.fix.title));
+    return [...fixes, ...others].map(({ fix, problem }) => ({
+      title: fix.title,
       kind: CodeActionKind.QuickFix,
-      edit: { changes: { [document.uri]: [toTextEdit(document, edit)] } },
+      diagnostics: problem && [toDiagnostic(document, problem)],
+      edit: { changes: { [document.uri]: toTextEdits(document, fix) } },
     }));
   });
 
@@ -282,27 +300,57 @@ export function startServer(connection: Connection): void {
     return document ? localsInScope(document.getText(), document.offsetAt(position)) : [];
   });
 
-  const pending = new Map<string, NodeJS.Timeout>();
-  documents.onDidChangeContent(({ document: { uri } }) => {
-    if (!isInProject(uri)) {
+  /** What was last reported for each open document. */
+  const checked = new Map<string, { readonly version: number; readonly problems: readonly Problem[] }>();
+
+  /** Reports syntax errors, or if there are none, whatever else is wrong. */
+  const check = async (uri: string) => {
+    const document = documents.get(uri);
+    if (!document) {
       return;
     }
-    workspace.documentChanged(uri);
+    const { version } = document;
+    let diagnostics = syntaxErrors(document);
+    if (diagnostics.length === 0) {
+      const found = await modelOf(uri);
+      if (found?.document.version !== version) {
+        return; // It has been edited since, so this is about to be done again.
+      }
+      const problems = findProblems(found.model, workspace);
+      checked.set(uri, { version, problems });
+      diagnostics = problems.map((p) => toDiagnostic(document, p));
+    }
+    void connection.sendDiagnostics({ uri, version, diagnostics });
+  };
+
+  const pending = new Map<string, NodeJS.Timeout>();
+  const checkSoon = (uri: string, delay: number) => {
     clearTimeout(pending.get(uri));
     pending.set(
       uri,
       setTimeout(() => {
         pending.delete(uri);
-        const document = documents.get(uri);
-        if (document) {
-          void connection.sendDiagnostics({ uri, version: document.version, diagnostics: syntaxErrors(document) });
-        }
-      }, DIAGNOSTICS_DELAY_MS),
+        check(uri).catch((error: unknown) => console.error("Codepad: looking for problems failed", error));
+      }, delay),
     );
+  };
+  /** Also starts over for those already waiting, other than `except`, so that typing isn't held up. */
+  const checkOthers = (except?: string) => {
+    documents.keys().filter((uri) => uri !== except && isInProject(uri)).forEach((uri) => checkSoon(uri, OTHER_DIAGNOSTICS_DELAY_MS));
+  };
+
+  documents.onDidChangeContent(({ document: { uri } }) => {
+    if (!isInProject(uri)) {
+      return;
+    }
+    workspace.documentChanged(uri);
+    checkSoon(uri, DIAGNOSTICS_DELAY_MS);
+    checkOthers(uri);
   });
   documents.onDidClose(({ document: { uri } }) => {
     clearTimeout(pending.get(uri));
     pending.delete(uri);
+    checked.delete(uri);
     // By the next tick it's no longer among the open documents.
     setImmediate(() => workspace.documentClosed(uri));
     void connection.sendDiagnostics({ uri, diagnostics: [] });
@@ -331,6 +379,26 @@ function toCompletionItem(document: TextDocument, completion: Completion, index:
     // Editors sort by name unless told otherwise.
     sortText: String(index).padStart(5, "0"),
   };
+}
+
+function findProblems(model: FileModel, workspace: Workspace): Problem[] {
+  const { uri } = model.file;
+  return model.file.isLibrary ? [] : problemsIn(model, { isWholeProject: workspace.hasAllAround(uri) });
+}
+
+function toDiagnostic(document: TextDocument, { message, start, end, severity }: Problem): Diagnostic {
+  const isUnused = severity === "unused";
+  return {
+    message,
+    range: { start: document.positionAt(start), end: document.positionAt(end) },
+    severity: isUnused ? DiagnosticSeverity.Hint : DiagnosticSeverity.Error,
+    tags: isUnused ? [DiagnosticTag.Unnecessary] : undefined,
+    source: "Kotlin",
+  };
+}
+
+function toTextEdits(document: TextDocument, { edits }: Fix): TextEdit[] {
+  return edits.map(({ start, end, text }) => TextEdit.replace({ start: document.positionAt(start), end: document.positionAt(end) }, text));
 }
 
 function syntaxErrors(document: TextDocument): Diagnostic[] {

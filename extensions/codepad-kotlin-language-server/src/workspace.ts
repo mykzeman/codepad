@@ -28,6 +28,7 @@ export class Workspace {
   readonly project = new Project((project, uri) => this.load(project, uri));
   private readonly changed = new Set<string>();
   private readonly folders = new Set<string>();
+  private isTooBig = false;
   private readonly queued = new Set<string>();
   private work: Promise<void> = Promise.resolve();
 
@@ -49,7 +50,13 @@ export class Workspace {
 
   /** Reads a folder of files that only have signatures in them. */
   addLibrary(folder: string): void {
-    this.enqueue(() => this.readAll([folder], { isLibrary: true }));
+    this.enqueue(async () => {
+      await this.readAll([folder], { isLibrary: true });
+      for (const file of (await readdir(folder).catch(() => [])).filter((name) => name.endsWith(".names.txt"))) {
+        const names = await readFile(path.join(folder, file), "utf8");
+        names.split(/\s+/).filter(Boolean).forEach((name) => this.project.foreignNames.add(name));
+      }
+    });
   }
 
   addFolders(uris: readonly string[]): void {
@@ -84,6 +91,10 @@ export class Workspace {
 
   /** A file or folder was created, changed or deleted on disk. */
   fileChanged(uri: string): void {
+    if (uri.endsWith(".java")) {
+      this.project.foreignNames.add(path.basename(URI.parse(uri).fsPath, ".java"));
+      return;
+    }
     // Whatever happens to it before its turn comes is seen then.
     if (uri.startsWith("file:") && !this.queued.has(uri)) {
       this.queued.add(uri);
@@ -157,6 +168,11 @@ export class Workspace {
     this.work = this.work.then(task).catch((error: unknown) => console.error("Codepad: reading Kotlin files failed", error));
   }
 
+  /** Whether everything that a file can use without importing it has been read. */
+  hasAllAround(uri: string): boolean {
+    return !this.isTooBig && uri.startsWith("file:") && this.isInFolders(uri);
+  }
+
   /** Whether a file or folder is one that addFolders() would have read. */
   private isInFolders(uri: string): boolean {
     const { fsPath } = URI.parse(uri);
@@ -185,8 +201,9 @@ export class Workspace {
   private async readAll(folders: readonly string[], options?: FileOptions): Promise<void> {
     const uris: string[] = [];
     for (const folder of folders) {
-      await findKotlinFiles(folder, folder.split(path.sep).includes("src"), uris);
+      await findKotlinFiles(folder, folder.split(path.sep).includes("src"), uris, this.project.foreignNames);
     }
+    this.isTooBig ||= uris.length >= MAX_FILES;
     for (let i = 0; i < uris.length; i += FILES_AT_ONCE) {
       const batch = uris.slice(i, i + FILES_AT_ONCE);
       const sources = await Promise.all(batch.map((uri) => this.readSource(uri)));
@@ -201,8 +218,14 @@ export class Workspace {
   }
 }
 
-/** Doesn't follow links, which could go round in circles. */
-async function findKotlinFiles(folder: string, isInSource: boolean, uris: string[]): Promise<void> {
+/** Classes that a build has written, going by the names of their files. */
+async function addGeneratedNames(folder: string, names: Set<string>): Promise<void> {
+  const files = await readdir(folder, { recursive: true }).catch(() => []);
+  files.filter((f) => /\.(kt|java)$/.test(f)).forEach((f) => names.add(path.basename(f).replace(/\.\w+$/, "")));
+}
+
+/** Also lists the classes in Java files. Doesn't follow links, which could go round in circles. */
+async function findKotlinFiles(folder: string, isInSource: boolean, uris: string[], javaNames: Set<string>): Promise<void> {
   const entries = await readdir(folder, { withFileTypes: true }).catch(() => []);
   for (const entry of entries) {
     if (uris.length >= MAX_FILES) {
@@ -212,8 +235,12 @@ async function findKotlinFiles(folder: string, isInSource: boolean, uris: string
     const file = path.join(folder, name);
     if (entry.isFile() && KOTLIN_FILE.test(name)) {
       uris.push(URI.file(file).toString());
+    } else if (entry.isFile() && name.endsWith(".java")) {
+      javaNames.add(path.basename(name, ".java"));
+    } else if (entry.isDirectory() && name === "build" && !isInSource) {
+      await addGeneratedNames(path.join(file, "generated"), javaNames);
     } else if (entry.isDirectory() && !isSkipped(name, isInSource)) {
-      await findKotlinFiles(file, isInSource || name === "src", uris);
+      await findKotlinFiles(file, isInSource || name === "src", uris, javaNames);
     }
   }
 }

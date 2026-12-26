@@ -7,7 +7,7 @@
   "types": "dist/index.d.ts",
   "scripts": {
     "build": "tsc -b",
-    "test": "npm run build && node --test dist/lexer.test.js dist/parser.test.js dist/declarations.test.js dist/locals.test.js dist/completion.test.js dist/navigation.test.js dist/types.test.js dist/server.test.js"
+    "test": "npm run build && node --test dist/lexer.test.js dist/parser.test.js dist/declarations.test.js dist/locals.test.js dist/completion.test.js dist/navigation.test.js dist/types.test.js dist/problems.test.js dist/server.test.js"
   },
   "dependencies": {
     "vscode-languageserver": "^11.0.2",
