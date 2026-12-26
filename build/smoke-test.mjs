@@ -41,7 +41,12 @@ window.setDefaultTimeout(60_000);
 const popup = window.locator(".context-view", { has: window.locator(".product-name") });
 await window.addLocatorHandler(popup, async () => {
   console.log(`Closing a popup: ${(await popup.innerText()).replace(/\s+/g, " ")}`);
-  await window.locator(".monaco-editor .view-line").last().click();
+  const covered = await popup.boundingBox();
+  const editor = await window.locator(".monaco-editor .view-lines").first().boundingBox();
+  if (covered && editor) {
+    // Under the text, which puts the cursor at its end.
+    await window.mouse.click(editor.x + 40, Math.max(covered.y + covered.height, editor.y + 120) + 20);
+  }
 });
 try {
   await window.locator(".monaco-editor .view-line").first().waitFor();
