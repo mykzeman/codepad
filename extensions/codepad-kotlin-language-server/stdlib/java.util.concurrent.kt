@@ -243,11 +243,6 @@ interface CompletionStage {
     fun applyToEitherAsync(p0: CompletionStage, p1: Function): CompletionStage
     fun applyToEitherAsync(p0: CompletionStage, p1: Function, p2: Executor): CompletionStage
     fun exceptionally(p0: Function): CompletionStage
-    fun exceptionallyAsync(p0: Function): CompletionStage
-    fun exceptionallyAsync(p0: Function, p1: Executor): CompletionStage
-    fun exceptionallyCompose(p0: Function): CompletionStage
-    fun exceptionallyComposeAsync(p0: Function): CompletionStage
-    fun exceptionallyComposeAsync(p0: Function, p1: Executor): CompletionStage
     fun handle(p0: BiFunction): CompletionStage
     fun handleAsync(p0: BiFunction): CompletionStage
     fun handleAsync(p0: BiFunction, p1: Executor): CompletionStage
@@ -279,6 +274,11 @@ interface CompletionStage {
     fun whenComplete(p0: BiConsumer): CompletionStage
     fun whenCompleteAsync(p0: BiConsumer): CompletionStage
     fun whenCompleteAsync(p0: BiConsumer, p1: Executor): CompletionStage
+    open fun exceptionallyAsync(p0: Function): CompletionStage
+    open fun exceptionallyAsync(p0: Function, p1: Executor): CompletionStage
+    open fun exceptionallyCompose(p0: Function): CompletionStage
+    open fun exceptionallyComposeAsync(p0: Function): CompletionStage
+    open fun exceptionallyComposeAsync(p0: Function, p1: Executor): CompletionStage
 }
 class ConcurrentHashMap : AbstractMap, ConcurrentMap, Serializable {
     constructor()
@@ -431,17 +431,17 @@ class ConcurrentLinkedQueue : AbstractQueue, Queue, Serializable {
     fun toString(): String
 }
 interface ConcurrentMap : MutableMap {
-    fun compute(p0: Any, p1: BiFunction): Any
-    fun computeIfAbsent(p0: Any, p1: Function): Any
-    fun computeIfPresent(p0: Any, p1: BiFunction): Any
-    fun forEach(p0: BiConsumer)
-    fun getOrDefault(p0: Any, p1: Any): Any
-    fun merge(p0: Any, p1: Any, p2: BiFunction): Any
     fun putIfAbsent(p0: Any, p1: Any): Any
     fun remove(p0: Any, p1: Any): Boolean
     fun replace(p0: Any, p1: Any): Any
     fun replace(p0: Any, p1: Any, p2: Any): Boolean
-    fun replaceAll(p0: BiFunction)
+    open fun compute(p0: Any, p1: BiFunction): Any
+    open fun computeIfAbsent(p0: Any, p1: Function): Any
+    open fun computeIfPresent(p0: Any, p1: BiFunction): Any
+    open fun forEach(p0: BiConsumer)
+    open fun getOrDefault(p0: Any, p1: Any): Any
+    open fun merge(p0: Any, p1: Any, p2: BiFunction): Any
+    open fun replaceAll(p0: BiFunction)
 }
 interface ConcurrentNavigableMap : ConcurrentMap, NavigableMap {
     fun descendingKeySet(): NavigableSet
@@ -625,10 +625,10 @@ class CountDownLatch {
     val count: Long
 }
 abstract class CountedCompleter : ForkJoinTask {
+    abstract fun compute()
     fun addToPendingCount(p0: Int)
     fun compareAndSetPendingCount(p0: Int, p1: Int): Boolean
     fun complete(p0: Any)
-    fun compute()
     fun decrementPendingCountUnlessZero(): Int
     fun firstComplete(): CountedCompleter
     fun helpComplete(p0: Int)
@@ -702,7 +702,6 @@ class ExecutorCompletionService : CompletionService {
 }
 interface ExecutorService : Executor, AutoCloseable {
     fun awaitTermination(p0: Long, p1: TimeUnit): Boolean
-    fun close()
     fun invokeAll(p0: MutableCollection): MutableList
     fun invokeAll(p0: MutableCollection, p1: Long, p2: TimeUnit): MutableList
     fun invokeAny(p0: MutableCollection): Any
@@ -714,6 +713,7 @@ interface ExecutorService : Executor, AutoCloseable {
     fun submit(p0: Callable): Future
     fun submit(p0: Runnable): Future
     fun submit(p0: Runnable, p1: Any): Future
+    open fun close()
 }
 class Executors {
     companion object {
@@ -815,6 +815,7 @@ class ForkJoinPool : AbstractExecutorService {
     }
 }
 abstract class ForkJoinTask : Future, Serializable {
+    abstract val rawResult: Any
     constructor()
     fun cancel(p0: Boolean): Boolean
     fun compareAndSetForkJoinTaskTag(p0: Short, p1: Short): Boolean
@@ -842,7 +843,6 @@ abstract class ForkJoinTask : Future, Serializable {
     fun tryUnfork(): Boolean
     val exception: Throwable
     val forkJoinTaskTag: Short
-    val rawResult: Any
     companion object {
         fun adapt(p0: Callable): ForkJoinTask
         fun adapt(p0: Runnable): ForkJoinTask
@@ -866,13 +866,13 @@ class ForkJoinWorkerThread : Thread {
 }
 interface Future {
     fun cancel(p0: Boolean): Boolean
-    fun exceptionNow(): Throwable
     fun get(): Any
     fun get(p0: Long, p1: TimeUnit): Any
     fun isCancelled(): Boolean
     fun isDone(): Boolean
-    fun resultNow(): Any
-    fun state(): Future.State
+    open fun exceptionNow(): Throwable
+    open fun resultNow(): Any
+    open fun state(): Future.State
     enum class State {
         RUNNING, SUCCESS, FAILED, CANCELLED;
     }

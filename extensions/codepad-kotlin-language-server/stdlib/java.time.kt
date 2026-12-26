@@ -6,12 +6,12 @@ import java.util.Locale
 import java.util.stream.Stream
 
 abstract class Clock : InstantSource {
+    abstract fun instant(): Instant
+    abstract fun withZone(p0: ZoneId): Clock
+    abstract val zone: ZoneId
     fun equals(p0: Any): Boolean
     fun hashCode(): Int
-    fun instant(): Instant
     fun millis(): Long
-    fun withZone(p0: ZoneId): Clock
-    val zone: ZoneId
     companion object {
         fun fixed(p0: Instant, p1: ZoneId): Clock
         fun offset(p0: Clock, p1: Duration): Clock
@@ -158,8 +158,8 @@ class Instant : Temporal, TemporalAdjuster, Comparable, Serializable {
 }
 interface InstantSource {
     fun instant(): Instant
-    fun millis(): Long
-    fun withZone(p0: ZoneId): Clock
+    open fun millis(): Long
+    open fun withZone(p0: ZoneId): Clock
     companion object {
         fun fixed(p0: Instant): InstantSource
         fun offset(p0: InstantSource, p1: Duration): InstantSource
@@ -723,13 +723,13 @@ class YearMonth : Temporal, TemporalAdjuster, Comparable, Serializable {
     }
 }
 abstract class ZoneId : Serializable {
+    abstract val id: String
+    abstract val rules: ZoneRules
     fun equals(p0: Any): Boolean
     fun getDisplayName(p0: TextStyle, p1: Locale): String
     fun hashCode(): Int
     fun normalized(): ZoneId
     fun toString(): String
-    val id: String
-    val rules: ZoneRules
     companion object {
         fun from(p0: TemporalAccessor): ZoneId
         fun getAvailableZoneIds(): MutableSet

@@ -22,7 +22,7 @@ interface MutableMap<K, V> : Map<K, V> {
     /** Removes the specified key and its corresponding value from this map. */
     fun remove(key: K): V?
     /** Removes the entry for the specified key only if it is mapped to the specified value. */
-    fun remove(key: K, value: V): Boolean
+    open fun remove(key: K, value: V): Boolean
     /** Updates this map with key/value pairs from the specified map [from]. */
     fun putAll(from: Map<out K, V>): Unit
     /** Removes all elements from this map. */
@@ -52,7 +52,7 @@ interface Map<K, V> {
     /** Returns the value corresponding to the given [key], or `null` if such a key is not present in the map. */
     operator fun get(key: K): V?
     /** Returns the value corresponding to the given [key], or [defaultValue] if such a key is not present in the map. */
-    fun getOrDefault(key: K, defaultValue: V): V
+    open fun getOrDefault(key: K, defaultValue: V): V
     /** Returns a read-only [Set] of all keys in this map. */
     val keys: Set<K>
     /** Returns a read-only [Collection] of all values in this map. */

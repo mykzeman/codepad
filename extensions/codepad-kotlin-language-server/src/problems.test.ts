@@ -29,7 +29,12 @@ fun discount(price: Double, percent: Int = 10): Double = price * percent / 100
 fun overloaded(a: Int) = a
 fun overloaded(a: String) = a
 fun <T> T?.orOops(): String = "oops"
-inline fun <T> T.setUp(block: T.() -> Unit): T { block(); return this }`,
+inline fun <T> T.setUp(block: T.() -> Unit): T { block(); return this }
+enum class Size { SMALL, LARGE }
+sealed interface Payment { data class Card(val number: String) : Payment; object Cash : Payment; sealed interface Online : Payment }
+class Transfer(val iban: String) : Payment.Online
+interface Named { val title: String; fun describe(times: Int): String; fun shout() = title.uppercase() }
+abstract class Store<T> { abstract fun save(item: T); open fun clear() {} }`,
   "Tools.kt": "package tools\nclass Hammer\nfun hit(times: Int) {}\nfun Hammer.swing() {}",
 };
 
@@ -190,8 +195,77 @@ test("misspelled imports", () => {
   assert.equal(problems(source)[0].message, "tools has nothing called 'Hamer'. Did you mean 'Hammer'?");
 });
 
+const inTest = (code: string) => `package shop\nfun test(size: Size, pay: Payment, flag: Boolean, maybe: Size?, n: Int) {\n${code}\n}`;
+/** The message for some code, and what the first fix makes of it. */
+function only(source: string): [string, string | undefined] {
+  const found = problems(source).filter((p) => p.severity === "error");
+  assert.equal(found.length, 1, `${source}\n${found.map((p) => p.message).join("\n")}`);
+  return [found[0].message, found[0].fixes.length > 0 ? applied(source, found[0]) : undefined];
+}
+const none = (source: string) => assert.deepEqual(problems(source).filter((p) => p.severity === "error").map((p) => p.message), [], source);
+
+test("a when that leaves cases out", () => {
+  assert.deepEqual(only(inTest("when (size) {\n    Size.SMALL -> {}\n}")), [
+    "This 'when' doesn't say what to do for LARGE.",
+    inTest("when (size) {\n    Size.SMALL -> {}\n    Size.LARGE -> TODO()\n}"),
+  ]);
+  assert.deepEqual(only(inTest("when (pay) {\n    is Payment.Card -> {}\n}")), [
+    "This 'when' doesn't say what to do for Cash and Online.",
+    inTest("when (pay) {\n    is Payment.Card -> {}\n    Payment.Cash -> TODO()\n    is Payment.Online -> TODO()\n}"),
+  ]);
+  assert.equal(only(inTest("val x = when (flag) { true -> 1 }\nprintln(x)"))[0], "This 'when' doesn't say what to do for false.");
+  assert.equal(only(inTest("when (maybe) { Size.SMALL -> {}\n Size.LARGE -> {} }"))[0], "This 'when' doesn't say what to do for null.");
+  assert.equal(only(inTest("when (size) { Size.SMALL if flag -> {}\n Size.LARGE -> {} }"))[0], "This 'when' doesn't say what to do for SMALL.");
+  none(inTest("when (size) { Size.SMALL, Size.LARGE -> {} }"));
+  none(inTest("when (size) { Size.SMALL -> {}\n else -> {} }"));
+  none(inTest("when (pay) { is Payment.Card -> {}\n Payment.Cash -> {}\n is Transfer -> {} }"));
+  none(inTest("when (pay) { is Payment.Card -> {}\n is Payment.Cash -> {}\n is Payment.Online -> {} }"));
+  none(inTest("if (size == Size.SMALL) return\nwhen (size) { Size.LARGE -> {} }"));
+  none(inTest("if (maybe == null) return\nwhen (maybe) { Size.SMALL -> {}\n Size.LARGE -> {} }"));
+  none(inTest("when (n) { 1 -> {} }"));
+});
+
+test("an if or when whose value is used", () => {
+  assert.deepEqual(only(inTest("val x = if (flag) 1\nprintln(x)")), ["This 'if' needs an 'else', as its value is used.", inTest("val x = if (flag) 1 else TODO()\nprintln(x)")]);
+  assert.equal(only(inTest("val x = when (n) { 1 -> 2 }\nprintln(x)"))[0], "This 'when' needs an 'else', as its value is used.");
+  assert.equal(only(inTest("val x = when { n > 1 -> 2 }\nprintln(x)"))[0], "This 'when' needs an 'else', as its value is used.");
+  none(inTest("if (flag) println(1)\nwhen { flag -> println(2) }"));
+});
+
+test("members that have to be overridden", () => {
+  assert.deepEqual(only("package shop\nclass Dog2 : Named {\n    override val title = \"dog\"\n}"), [
+    "Dog2 has to say what describe() does, as Named doesn't.",
+    "package shop\nclass Dog2 : Named {\n    override val title = \"dog\"\n    override fun describe(times: Int): String = TODO()\n}",
+  ]);
+  assert.deepEqual(only("package shop\nclass Files : Store<Customer>()"), [
+    "Files has to say what save() does, as Store doesn't.",
+    "package shop\nclass Files : Store<Customer>() {\n    override fun save(item: Customer) = TODO()\n}",
+  ]);
+  assert.equal(only("package shop\nval n = object : Named { override fun describe(times: Int) = \"\" }")[0], "This object has to say what title is, as Named doesn't.");
+  assert.deepEqual(only("class Task : Runnable")[1], "class Task : Runnable {\n    override fun run() = TODO()\n}");
+  assert.deepEqual(only("class Money(val cents: Int) : Comparable<Money>")[1], "class Money(val cents: Int) : Comparable<Money> {\n    override fun compareTo(other: Money): Int = TODO()\n}");
+  none("package shop\nabstract class Half : Named\nclass Whole(override val title: String) : Half() { override fun describe(times: Int) = title }");
+  none("package shop\nclass Wrapper(val inner: Named) : Named by inner\nclass Outer(inner: Named) : Named by inner { override val title = \"x\" }");
+  none("import lib.Base\nclass Mine : Base(), Runnable");
+  none("class Count : Iterator<Int> { override fun next() = 1\n override fun hasNext() = true }");
+  none("class Oops(message: String) : Exception(message)");
+  none("package shop\nenum class Kind : Named { A { override val title = \"a\"\n override fun describe(times: Int) = \"\" } }");
+});
+
+test("wrong arguments for functions with several versions, and for the library's", () => {
+  check({
+    "overloaded(1.5)": ["This is a Double, but overloaded takes an Int or a String here.", "overloaded(1.5.toInt())"],
+    "overloaded(1, 2)": ["overloaded can't be called with these. There's overloaded(a: Int), overloaded(a: String)."],
+    "c.name.take(\"3\")": ["This is a String, but 'n' is an Int.", "c.name.take(\"3\".toInt())"],
+    "c.name.take()": ["take also needs n: Int.", "c.name.take(n = TODO())"],
+  });
+  assert.deepEqual(only("import kotlin.math.sqrt\nval r = sqrt(4)"), ["This is an Int, but sqrt takes a Double or a Float here.", "import kotlin.math.sqrt\nval r = sqrt(4.0)"]);
+  none("import kotlin.math.max\nval r = max(1, 2) + max(1.0, 2.0)");
+  checkFine("println(); println(1); print('a')", "names.joinToString { it }", "maxOf(1, 2, 3); listOf<Int>(); listOf(1, 2)", "c.name.substring(1); c.name.substring(1, 2); c.name.split(\",\", \";\")", "overloaded(a = 1)");
+});
+
 test("copes with a when that has only been started", () => {
-  assert.deepEqual(errors("val x = when (c) { }\nprintln(x)"), []);
+  assert.deepEqual(errors("val x = when (c) { }\nprintln(x)").map((p) => p.message), ["This 'when' needs an 'else', as its value is used."]);
 });
 
 test("finds the closest names", () => {

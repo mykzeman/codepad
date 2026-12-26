@@ -75,19 +75,19 @@ class Bidi {
     }
 }
 abstract class BreakIterator : Cloneable {
+    abstract fun current(): Int
+    abstract fun first(): Int
+    abstract fun following(p0: Int): Int
+    abstract fun last(): Int
+    abstract fun next(): Int
+    abstract fun next(p0: Int): Int
+    abstract fun previous(): Int
+    abstract fun setText(p0: CharacterIterator)
+    abstract val text: CharacterIterator
     fun clone(): Any
-    fun current(): Int
-    fun first(): Int
-    fun following(p0: Int): Int
     fun isBoundary(p0: Int): Boolean
-    fun last(): Int
-    fun next(): Int
-    fun next(p0: Int): Int
     fun preceding(p0: Int): Int
-    fun previous(): Int
-    fun setText(p0: CharacterIterator)
     fun setText(p0: String)
-    val text: CharacterIterator
     companion object {
         fun getAvailableLocales(): Array<Locale>
         fun getCharacterInstance(): BreakIterator
@@ -153,18 +153,18 @@ class CollationElementIterator {
     }
 }
 abstract class CollationKey : Comparable {
-    fun compareTo(p0: CollationKey): Int
-    fun toByteArray(): ByteArray
+    abstract fun compareTo(p0: CollationKey): Int
+    abstract fun toByteArray(): ByteArray
     val sourceString: String
 }
 abstract class Collator : Comparator, Cloneable {
+    abstract fun compare(p0: String, p1: String): Int
+    abstract fun getCollationKey(p0: String): CollationKey
+    abstract fun hashCode(): Int
     fun clone(): Any
     fun compare(p0: Any, p1: Any): Int
-    fun compare(p0: String, p1: String): Int
     fun equals(p0: Any): Boolean
     fun equals(p0: String, p1: String): Boolean
-    fun getCollationKey(p0: String): CollationKey
-    fun hashCode(): Int
     fun setDecomposition(p0: Int)
     fun setStrength(p0: Int)
     val decomposition: Int
@@ -209,15 +209,15 @@ class CompactNumberFormat : NumberFormat {
     val roundingMode: RoundingMode
 }
 abstract class DateFormat : Format {
+    abstract fun format(p0: Date, p1: StringBuffer, p2: FieldPosition): StringBuffer
+    abstract fun parse(p0: String, p1: ParsePosition): Date
     fun clone(): Any
     fun equals(p0: Any): Boolean
     fun format(p0: Any, p1: StringBuffer, p2: FieldPosition): StringBuffer
     fun format(p0: Date): String
-    fun format(p0: Date, p1: StringBuffer, p2: FieldPosition): StringBuffer
     fun hashCode(): Int
     fun isLenient(): Boolean
     fun parse(p0: String): Date
-    fun parse(p0: String, p1: ParsePosition): Date
     fun parseObject(p0: String, p1: ParsePosition): Any
     fun setCalendar(p0: Calendar)
     fun setLenient(p0: Boolean)
@@ -423,12 +423,12 @@ class FieldPosition {
     val fieldAttribute: Format.Field
 }
 abstract class Format : Serializable, Cloneable {
+    abstract fun format(p0: Any, p1: StringBuffer, p2: FieldPosition): StringBuffer
+    abstract fun parseObject(p0: String, p1: ParsePosition): Any
     fun clone(): Any
     fun format(p0: Any): String
-    fun format(p0: Any, p1: StringBuffer, p2: FieldPosition): StringBuffer
     fun formatToCharacterIterator(p0: Any): AttributedCharacterIterator
     fun parseObject(p0: String): Any
-    fun parseObject(p0: String, p1: ParsePosition): Any
     class Field : AttributedCharacterIterator.Attribute {
     }
 }
@@ -473,18 +473,18 @@ class Normalizer {
     }
 }
 abstract class NumberFormat : Format {
+    abstract fun format(p0: Double, p1: StringBuffer, p2: FieldPosition): StringBuffer
+    abstract fun format(p0: Long, p1: StringBuffer, p2: FieldPosition): StringBuffer
+    abstract fun parse(p0: String, p1: ParsePosition): Number
     fun clone(): Any
     fun equals(p0: Any): Boolean
     fun format(p0: Any, p1: StringBuffer, p2: FieldPosition): StringBuffer
     fun format(p0: Double): String
-    fun format(p0: Double, p1: StringBuffer, p2: FieldPosition): StringBuffer
     fun format(p0: Long): String
-    fun format(p0: Long, p1: StringBuffer, p2: FieldPosition): StringBuffer
     fun hashCode(): Int
     fun isGroupingUsed(): Boolean
     fun isParseIntegerOnly(): Boolean
     fun parse(p0: String): Number
-    fun parse(p0: String, p1: ParsePosition): Number
     fun parseObject(p0: String, p1: ParsePosition): Any
     fun setCurrency(p0: Currency)
     fun setGroupingUsed(p0: Boolean)

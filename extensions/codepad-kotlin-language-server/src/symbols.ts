@@ -32,6 +32,10 @@ export interface KotlinSymbol {
   readonly isMutable?: boolean;
   /** For a class that can be made in more ways than `parameters` says. */
   readonly hasOtherConstructors?: boolean;
+  /** For a member that a class has to override, as there's no code for it here. */
+  readonly isAbstract?: boolean;
+  /** For a class that leaves some of its members to another object, with `by`. */
+  readonly delegates?: boolean;
   /** The class or object this is declared in. */
   readonly parent?: KotlinSymbol;
   /** Including properties declared in the constructor, and enum entries. */
@@ -171,6 +175,7 @@ export class SymbolReader {
           parent,
           detail,
           parameters: this.parameters(node.parameters),
+          isAbstract: isAbstract(node, parent, node.body !== undefined),
           ...receiverOf(node),
           type: node.returnType || !node.body || node.body.kind === "block" ? (readType(node.returnType) ?? UNIT) : undefined,
         });
@@ -182,6 +187,7 @@ export class SymbolReader {
           start: node.start,
           modifiers: node.modifiers,
           isMutable: node.isMutable,
+          isAbstract: isAbstract(node, parent, node.delegate !== undefined || node.accessors.some((a) => a.body)),
           typeParameters: node.typeParameters.map(typeParameterInfo),
           ...receiverOf(node),
         });
@@ -225,7 +231,7 @@ export class SymbolReader {
   objectSymbol(node: ast.ObjectDeclaration, parent?: KotlinSymbol): KotlinSymbol {
     const unnamed = { text: node.modifiers.includes("companion") ? "Companion" : "", start: node.start, end: node.start };
     const members: KotlinSymbol[] = [];
-    const symbol = this.symbol(node.name ?? unnamed, "object", node, { parent, members, supertypes: supertypeRefs(node.supertypes) });
+    const symbol = this.symbol(node.name ?? unnamed, "object", node, { parent, members, delegates: node.supertypes.some((s) => s.delegate), supertypes: supertypeRefs(node.supertypes) });
     members.push(...node.members.flatMap((m) => this.read(m, symbol)));
     return symbol;
   }
@@ -240,6 +246,7 @@ export class SymbolReader {
       members,
       detail: kind === "class" ? this.parameterList(node.parameters ?? []) : undefined,
       parameters: this.parameters(node.parameters ?? []),
+      delegates: node.supertypes.some((s) => s.delegate),
       hasOtherConstructors: node.members.some((m) => m.kind === "constructor"),
       supertypes: [...supertypeRefs(node.supertypes), ...(isEnum ? [{ ...NOT_NULL, path: ["kotlin", "Enum"], arguments: [self] }] : [])],
     });
@@ -316,6 +323,11 @@ export class SymbolReader {
   private text({ start, end }: ast.Node): string {
     return this.source.slice(start, end).replace(/\s+/g, " ");
   }
+}
+
+/** A library's interfaces have no code at all, so there, `open` says that a member needn't be overridden. */
+function isAbstract({ modifiers }: { readonly modifiers: readonly string[] }, parent: KotlinSymbol | undefined, hasCode: boolean): boolean {
+  return modifiers.includes("abstract") || (parent?.kind === "interface" && !hasCode && !(parent.file.isLibrary && modifiers.includes("open")));
 }
 
 function supertypeRefs(supertypes: readonly ast.Supertype[]): TypeRef[] {

@@ -28,28 +28,28 @@ import java.time.ZoneId
 import java.time.ZonedDateTime
 
 abstract class AbstractCollection : MutableCollection {
+    abstract fun iterator(): Iterator
+    abstract fun size(): Int
     fun add(p0: Any): Boolean
     fun addAll(p0: MutableCollection): Boolean
     fun clear()
     fun contains(p0: Any): Boolean
     fun containsAll(p0: MutableCollection): Boolean
     fun isEmpty(): Boolean
-    fun iterator(): Iterator
     fun remove(p0: Any): Boolean
     fun removeAll(p0: MutableCollection): Boolean
     fun retainAll(p0: MutableCollection): Boolean
-    fun size(): Int
     fun toArray(): Array<Any>
     fun toArray(p0: Array<Any>): Array<Any>
     fun toString(): String
 }
 abstract class AbstractList : AbstractCollection, MutableList {
+    abstract fun get(p0: Int): Any
     fun add(p0: Any): Boolean
     fun add(p0: Int, p1: Any)
     fun addAll(p0: Int, p1: MutableCollection): Boolean
     fun clear()
     fun equals(p0: Any): Boolean
-    fun get(p0: Int): Any
     fun hashCode(): Int
     fun indexOf(p0: Any): Int
     fun iterator(): Iterator
@@ -61,10 +61,10 @@ abstract class AbstractList : AbstractCollection, MutableList {
     fun subList(p0: Int, p1: Int): MutableList
 }
 abstract class AbstractMap : MutableMap {
+    abstract fun entrySet(): MutableSet
     fun clear()
     fun containsKey(p0: Any): Boolean
     fun containsValue(p0: Any): Boolean
-    fun entrySet(): MutableSet
     fun equals(p0: Any): Boolean
     fun get(p0: Any): Any
     fun hashCode(): Int
@@ -105,11 +105,11 @@ abstract class AbstractQueue : AbstractCollection, Queue {
     fun remove(): Any
 }
 abstract class AbstractSequentialList : AbstractList {
+    abstract fun listIterator(p0: Int): ListIterator
     fun add(p0: Int, p1: Any)
     fun addAll(p0: Int, p1: MutableCollection): Boolean
     fun get(p0: Int): Any
     fun iterator(): Iterator
-    fun listIterator(p0: Int): ListIterator
     fun remove(p0: Int): Any
     fun set(p0: Int, p1: Any): Any
 }
@@ -490,7 +490,12 @@ class BitSet : Cloneable, Serializable {
     }
 }
 abstract class Calendar : Serializable, Cloneable, Comparable {
-    fun add(p0: Int, p1: Int)
+    abstract fun add(p0: Int, p1: Int)
+    abstract fun getGreatestMinimum(p0: Int): Int
+    abstract fun getLeastMaximum(p0: Int): Int
+    abstract fun getMaximum(p0: Int): Int
+    abstract fun getMinimum(p0: Int): Int
+    abstract fun roll(p0: Int, p1: Boolean)
     fun after(p0: Any): Boolean
     fun before(p0: Any): Boolean
     fun clear()
@@ -503,15 +508,10 @@ abstract class Calendar : Serializable, Cloneable, Comparable {
     fun getActualMinimum(p0: Int): Int
     fun getDisplayName(p0: Int, p1: Int, p2: Locale): String
     fun getDisplayNames(p0: Int, p1: Int, p2: Locale): MutableMap
-    fun getGreatestMinimum(p0: Int): Int
-    fun getLeastMaximum(p0: Int): Int
-    fun getMaximum(p0: Int): Int
-    fun getMinimum(p0: Int): Int
     fun hashCode(): Int
     fun isLenient(): Boolean
     fun isSet(p0: Int): Boolean
     fun isWeekDateSupported(): Boolean
-    fun roll(p0: Int, p1: Boolean)
     fun roll(p0: Int, p1: Int)
     fun set(p0: Int, p1: Int)
     fun set(p0: Int, p1: Int, p2: Int)
@@ -691,13 +691,13 @@ class Collections {
 interface Comparator {
     fun compare(p0: Any, p1: Any): Int
     fun equals(p0: Any): Boolean
-    fun reversed(): Comparator
-    fun thenComparing(p0: Comparator): Comparator
-    fun thenComparing(p0: Function): Comparator
-    fun thenComparing(p0: Function, p1: Comparator): Comparator
-    fun thenComparingDouble(p0: ToDoubleFunction): Comparator
-    fun thenComparingInt(p0: ToIntFunction): Comparator
-    fun thenComparingLong(p0: ToLongFunction): Comparator
+    open fun reversed(): Comparator
+    open fun thenComparing(p0: Comparator): Comparator
+    open fun thenComparing(p0: Function): Comparator
+    open fun thenComparing(p0: Function, p1: Comparator): Comparator
+    open fun thenComparingDouble(p0: ToDoubleFunction): Comparator
+    open fun thenComparingInt(p0: ToIntFunction): Comparator
+    open fun thenComparingLong(p0: ToLongFunction): Comparator
     companion object {
         fun comparing(p0: Function): Comparator
         fun comparing(p0: Function, p1: Comparator): Comparator
@@ -775,20 +775,20 @@ interface Deque : Queue, SequencedCollection {
     fun removeFirstOccurrence(p0: Any): Boolean
     fun removeLast(): Any
     fun removeLastOccurrence(p0: Any): Boolean
-    fun reversed(): Deque
     fun size(): Int
+    open fun reversed(): Deque
     val first: Any
     val last: Any
 }
 abstract class Dictionary {
+    abstract fun elements(): Enumeration
+    abstract fun get(p0: Any): Any
+    abstract fun isEmpty(): Boolean
+    abstract fun keys(): Enumeration
+    abstract fun put(p0: Any, p1: Any): Any
+    abstract fun remove(p0: Any): Any
+    abstract fun size(): Int
     constructor()
-    fun elements(): Enumeration
-    fun get(p0: Any): Any
-    fun isEmpty(): Boolean
-    fun keys(): Enumeration
-    fun put(p0: Any, p1: Any): Any
-    fun remove(p0: Any): Any
-    fun size(): Int
 }
 class DoubleSummaryStatistics : DoubleConsumer {
     constructor()
@@ -847,9 +847,9 @@ abstract class EnumSet : AbstractSet, Cloneable, Serializable {
     }
 }
 interface Enumeration {
-    fun asIterator(): Iterator
     fun hasMoreElements(): Boolean
     fun nextElement(): Any
+    open fun asIterator(): Iterator
 }
 interface EventListener {
 }
@@ -1418,11 +1418,11 @@ interface NavigableMap : SortedMap {
     fun navigableKeySet(): NavigableSet
     fun pollFirstEntry(): Map.Entry
     fun pollLastEntry(): Map.Entry
-    fun reversed(): NavigableMap
     fun subMap(p0: Any, p1: Any): SortedMap
     fun subMap(p0: Any, p1: Boolean, p2: Any, p3: Boolean): NavigableMap
     fun tailMap(p0: Any): SortedMap
     fun tailMap(p0: Any, p1: Boolean): NavigableMap
+    open fun reversed(): NavigableMap
 }
 interface NavigableSet : SortedSet {
     fun ceiling(p0: Any): Any
@@ -1436,13 +1436,13 @@ interface NavigableSet : SortedSet {
     fun lower(p0: Any): Any
     fun pollFirst(): Any
     fun pollLast(): Any
-    fun removeFirst(): Any
-    fun removeLast(): Any
-    fun reversed(): NavigableSet
     fun subSet(p0: Any, p1: Any): SortedSet
     fun subSet(p0: Any, p1: Boolean, p2: Any, p3: Boolean): NavigableSet
     fun tailSet(p0: Any): SortedSet
     fun tailSet(p0: Any, p1: Boolean): NavigableSet
+    open fun removeFirst(): Any
+    open fun removeLast(): Any
+    open fun reversed(): NavigableSet
 }
 class NoSuchElementException : RuntimeException {
     constructor()
@@ -1559,22 +1559,22 @@ class OptionalLong {
 interface PrimitiveIterator : Iterator {
     fun forEachRemaining(p0: Any)
     interface OfDouble : PrimitiveIterator {
-        fun forEachRemaining(p0: Consumer)
-        fun forEachRemaining(p0: DoubleConsumer)
-        fun next(): Double
         fun nextDouble(): Double
+        open fun forEachRemaining(p0: Consumer)
+        open fun forEachRemaining(p0: DoubleConsumer)
+        open fun next(): Double
     }
     interface OfInt : PrimitiveIterator {
-        fun forEachRemaining(p0: Consumer)
-        fun forEachRemaining(p0: IntConsumer)
-        fun next(): Int
         fun nextInt(): Int
+        open fun forEachRemaining(p0: Consumer)
+        open fun forEachRemaining(p0: IntConsumer)
+        open fun next(): Int
     }
     interface OfLong : PrimitiveIterator {
-        fun forEachRemaining(p0: Consumer)
-        fun forEachRemaining(p0: LongConsumer)
-        fun next(): Long
         fun nextLong(): Long
+        open fun forEachRemaining(p0: Consumer)
+        open fun forEachRemaining(p0: LongConsumer)
+        open fun next(): Long
     }
 }
 class PriorityQueue : AbstractQueue, Serializable {
@@ -1706,6 +1706,7 @@ class Random : RandomGenerator, Serializable {
 interface RandomAccess {
 }
 abstract class ResourceBundle {
+    abstract val keys: Enumeration
     constructor()
     fun containsKey(p0: String): Boolean
     fun getObject(p0: String): Any
@@ -1713,7 +1714,6 @@ abstract class ResourceBundle {
     fun getStringArray(p0: String): Array<String>
     fun keySet(): MutableSet
     val baseBundleName: String
-    val keys: Enumeration
     val locale: Locale
     class Control {
         fun getCandidateLocales(p0: String, p1: Locale): MutableList
@@ -1822,25 +1822,25 @@ class Scanner : Iterator, Closeable {
     fun useRadix(p0: Int): Scanner
 }
 interface SequencedCollection : MutableCollection {
-    fun addFirst(p0: Any)
-    fun addLast(p0: Any)
-    fun removeFirst(): Any
-    fun removeLast(): Any
     fun reversed(): SequencedCollection
-    val first: Any
-    val last: Any
+    open fun addFirst(p0: Any)
+    open fun addLast(p0: Any)
+    open fun removeFirst(): Any
+    open fun removeLast(): Any
+    open val first: Any
+    open val last: Any
 }
 interface SequencedMap : MutableMap {
-    fun firstEntry(): Map.Entry
-    fun lastEntry(): Map.Entry
-    fun pollFirstEntry(): Map.Entry
-    fun pollLastEntry(): Map.Entry
-    fun putFirst(p0: Any, p1: Any): Any
-    fun putLast(p0: Any, p1: Any): Any
     fun reversed(): SequencedMap
-    fun sequencedEntrySet(): SequencedSet
-    fun sequencedKeySet(): SequencedSet
-    fun sequencedValues(): SequencedCollection
+    open fun firstEntry(): Map.Entry
+    open fun lastEntry(): Map.Entry
+    open fun pollFirstEntry(): Map.Entry
+    open fun pollLastEntry(): Map.Entry
+    open fun putFirst(p0: Any, p1: Any): Any
+    open fun putLast(p0: Any, p1: Any): Any
+    open fun sequencedEntrySet(): SequencedSet
+    open fun sequencedKeySet(): SequencedSet
+    open fun sequencedValues(): SequencedCollection
 }
 interface SequencedSet : SequencedCollection, MutableSet {
     fun reversed(): SequencedSet
@@ -1905,63 +1905,63 @@ interface SortedMap : SequencedMap {
     fun headMap(p0: Any): SortedMap
     fun keySet(): MutableSet
     fun lastKey(): Any
-    fun putFirst(p0: Any, p1: Any): Any
-    fun putLast(p0: Any, p1: Any): Any
-    fun reversed(): SortedMap
     fun subMap(p0: Any, p1: Any): SortedMap
     fun tailMap(p0: Any): SortedMap
     fun values(): MutableCollection
+    open fun putFirst(p0: Any, p1: Any): Any
+    open fun putLast(p0: Any, p1: Any): Any
+    open fun reversed(): SortedMap
 }
 interface SortedSet : MutableSet, SequencedSet {
-    fun addFirst(p0: Any)
-    fun addLast(p0: Any)
     fun comparator(): Comparator
     fun first(): Any
     fun headSet(p0: Any): SortedSet
     fun last(): Any
-    fun removeFirst(): Any
-    fun removeLast(): Any
-    fun reversed(): SortedSet
-    fun spliterator(): Spliterator
     fun subSet(p0: Any, p1: Any): SortedSet
     fun tailSet(p0: Any): SortedSet
-    val first: Any
-    val last: Any
+    open fun addFirst(p0: Any)
+    open fun addLast(p0: Any)
+    open fun removeFirst(): Any
+    open fun removeLast(): Any
+    open fun reversed(): SortedSet
+    open fun spliterator(): Spliterator
+    open val first: Any
+    open val last: Any
 }
 interface Spliterator {
     fun characteristics(): Int
     fun estimateSize(): Long
-    fun forEachRemaining(p0: Consumer)
-    fun hasCharacteristics(p0: Int): Boolean
     fun tryAdvance(p0: Consumer): Boolean
     fun trySplit(): Spliterator
-    val comparator: Comparator
-    val exactSizeIfKnown: Long
+    open fun forEachRemaining(p0: Consumer)
+    open fun hasCharacteristics(p0: Int): Boolean
+    open val comparator: Comparator
+    open val exactSizeIfKnown: Long
     interface OfDouble : Spliterator.OfPrimitive {
-        fun forEachRemaining(p0: Consumer)
-        fun forEachRemaining(p0: DoubleConsumer)
-        fun tryAdvance(p0: Consumer): Boolean
         fun tryAdvance(p0: DoubleConsumer): Boolean
         fun trySplit(): Spliterator.OfDouble
+        open fun forEachRemaining(p0: Consumer)
+        open fun forEachRemaining(p0: DoubleConsumer)
+        open fun tryAdvance(p0: Consumer): Boolean
     }
     interface OfInt : Spliterator.OfPrimitive {
-        fun forEachRemaining(p0: Consumer)
-        fun forEachRemaining(p0: IntConsumer)
-        fun tryAdvance(p0: Consumer): Boolean
         fun tryAdvance(p0: IntConsumer): Boolean
         fun trySplit(): Spliterator.OfInt
+        open fun forEachRemaining(p0: Consumer)
+        open fun forEachRemaining(p0: IntConsumer)
+        open fun tryAdvance(p0: Consumer): Boolean
     }
     interface OfLong : Spliterator.OfPrimitive {
-        fun forEachRemaining(p0: Consumer)
-        fun forEachRemaining(p0: LongConsumer)
-        fun tryAdvance(p0: Consumer): Boolean
         fun tryAdvance(p0: LongConsumer): Boolean
         fun trySplit(): Spliterator.OfLong
+        open fun forEachRemaining(p0: Consumer)
+        open fun forEachRemaining(p0: LongConsumer)
+        open fun tryAdvance(p0: Consumer): Boolean
     }
     interface OfPrimitive : Spliterator {
-        fun forEachRemaining(p0: Any)
         fun tryAdvance(p0: Any): Boolean
         fun trySplit(): Spliterator.OfPrimitive
+        open fun forEachRemaining(p0: Any)
     }
     companion object {
         val CONCURRENT: Int
@@ -2077,24 +2077,24 @@ class StringTokenizer : Enumeration {
     fun nextToken(p0: String): String
 }
 abstract class TimeZone : Serializable, Cloneable {
+    abstract fun getOffset(p0: Int, p1: Int, p2: Int, p3: Int, p4: Int, p5: Int): Int
+    abstract fun inDaylightTime(p0: Date): Boolean
+    abstract fun setRawOffset(p0: Int)
+    abstract fun useDaylightTime(): Boolean
+    abstract val rawOffset: Int
     constructor()
     fun clone(): Any
     fun getDisplayName(p0: Boolean, p1: Int): String
     fun getDisplayName(p0: Boolean, p1: Int, p2: Locale): String
     fun getDisplayName(p0: Locale): String
-    fun getOffset(p0: Int, p1: Int, p2: Int, p3: Int, p4: Int, p5: Int): Int
     fun getOffset(p0: Long): Int
     fun hasSameRules(p0: TimeZone): Boolean
-    fun inDaylightTime(p0: Date): Boolean
     fun observesDaylightTime(): Boolean
     fun setID(p0: String)
-    fun setRawOffset(p0: Int)
     fun toZoneId(): ZoneId
-    fun useDaylightTime(): Boolean
     val displayName: String
     val dstSavings: Int
     val id: String
-    val rawOffset: Int
     companion object {
         fun getAvailableIDs(): Array<String>
         fun getAvailableIDs(p0: Int): Array<String>
@@ -2121,8 +2121,8 @@ class Timer {
     fun scheduleAtFixedRate(p0: TimerTask, p1: Long, p2: Long)
 }
 abstract class TimerTask : Runnable {
+    abstract fun run()
     fun cancel(): Boolean
-    fun run()
     fun scheduledExecutionTime(): Long
 }
 class TooManyListenersException : Exception {

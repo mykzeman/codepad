@@ -51,7 +51,9 @@ Other mistakes, once the syntax is right, most with a quick fix:
 - names that don't exist, with the closest one that does, or that need an import
 - `.` on something that may be null
 - changing a `val` or a parameter
-- missing, extra or misnamed arguments of the project's own functions
+- missing, extra or misnamed arguments, except of Java's methods
+- a `when` that leaves cases out, or an `if` without the `else` its value needs
+- members that a class has to override
 - a simple type such as `String` or `Int` where another goes
 - imports and local variables that are never used, which are only faded
 
@@ -86,8 +88,7 @@ Codepad's own "Insert Symbol Reference" picker uses both.
   `val x: List<Int> = emptyList()`, and builders that infer them from their
   body, such as `buildList { add(1) }`.
 - Rename. References that are only a guess make it unsafe for now.
-- Errors for a `when` that leaves cases out, members that a class has to
-  override, and overloaded or library functions called with the wrong things.
+- Wrong arguments to Java's methods, and classes with several constructors.
 - Errors other than syntax errors in `.kts` scripts.
 - Libraries other than the standard one, and Java source files.
 - Semantic highlighting. Colours come from a TextMate grammar in
@@ -110,6 +111,9 @@ java scripts/JavaStubs.java stdlib
 Both also list the names they leave out, such as deprecated functions, in
 `stdlib/*.names.txt`, so that using one isn't reported as a mistake.
 
+In an interface, `open` marks the members that have code of their own, and so
+don't have to be overridden. In Kotlin proper that would be redundant.
+
 Extensions of arrays such as `IntArray` are left out, as they repeat those of
 `Array` several times over. Parameters of Java methods have no real names.
 
@@ -119,7 +123,8 @@ Extensions of arrays such as `IntArray` are left out, as they repeat those of
 such as a library's class, isn't reported. The way to check a change is to run
 it on every file of a few published `-sources.jar`s. All of that compiles, so
 anything reported other than unused names is a bug. Then misspell names in the
-same files at random, to see how many are still caught.
+same files at random, or cut out branches, overrides and arguments, to see how
+many are still caught.
 
 ## Checking the parser
 

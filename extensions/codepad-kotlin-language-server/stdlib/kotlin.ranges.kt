@@ -343,8 +343,8 @@ fun ULong.coerceIn(minimumValue: ULong, maximumValue: ULong): ULong
 fun UShort.coerceIn(minimumValue: UShort, maximumValue: UShort): UShort
 /** Represents a range of floating point numbers. */
 interface ClosedFloatingPointRange<T : Comparable<T>> : ClosedRange<T> {
-    fun contains(value: T): Boolean
-    fun isEmpty(): Boolean
+    open fun contains(value: T): Boolean
+    open fun isEmpty(): Boolean
     /** Compares two values of range domain type and returns true if first is less than or equal to second. */
     fun lessThanOrEquals(a: T, b: T): Boolean
 }
@@ -355,9 +355,9 @@ interface ClosedRange<T : Comparable<T>> {
     /** The maximum value in the range (inclusive). */
     val endInclusive: T
     /** Checks whether the specified [value] belongs to the range. */
-    operator fun contains(value: T): Boolean
+    operator open fun contains(value: T): Boolean
     /** Checks whether the range is empty. */
-    fun isEmpty(): Boolean
+    open fun isEmpty(): Boolean
 }
 /** Represents a range of values (for example, numbers or characters) where the upper bound is not included in the range. */
 interface OpenEndRange<T : Comparable<T>> {
@@ -366,9 +366,9 @@ interface OpenEndRange<T : Comparable<T>> {
     /** The maximum value in the range (exclusive). */
     val endExclusive: T
     /** Checks whether the specified [value] belongs to the range. */
-    operator fun contains(value: T): Boolean
+    operator open fun contains(value: T): Boolean
     /** Checks whether the range is empty. */
-    fun isEmpty(): Boolean
+    open fun isEmpty(): Boolean
 }
 /** Returns `true` if this iterable range contains the specified [element]. */
 operator fun <T : Any, R : OpenEndRange<T>> R.contains(element: T?): Boolean

@@ -37,9 +37,9 @@ interface ContinuationInterceptor : CoroutineContext.Element {
     /** Returns continuation that wraps the original [continuation], thus intercepting all resumptions. */
     fun <T> interceptContinuation(continuation: Continuation<T>): Continuation<T>
     /** Invoked for the continuation instance returned by [interceptContinuation] when the original continuation completes and will not be used anymore. */
-    fun releaseInterceptedContinuation(continuation: Continuation<*>)
-    operator fun <E : CoroutineContext.Element> get(key: CoroutineContext.Key<E>): E?
-    fun minusKey(key: CoroutineContext.Key<*>): CoroutineContext
+    open fun releaseInterceptedContinuation(continuation: Continuation<*>)
+    operator open fun <E : CoroutineContext.Element> get(key: CoroutineContext.Key<E>): E?
+    open fun minusKey(key: CoroutineContext.Key<*>): CoroutineContext
 }
 /** Obtains the current continuation instance inside suspend functions and suspends the currently running coroutine. */
 suspend fun <T> suspendCoroutine(block: (Continuation<T>) -> Unit): T
@@ -50,7 +50,7 @@ interface CoroutineContext {
     /** Accumulates entries of this context starting with [initial] value and applying [operation] from left to right to current accumulator value and each element of this context. */
     fun <R> fold(initial: R, operation: (R, Element) -> R): R
     /** Returns a context containing elements from this context and elements from other [context]. */
-    operator fun plus(context: CoroutineContext): CoroutineContext
+    operator open fun plus(context: CoroutineContext): CoroutineContext
     /** Returns a context containing elements from this context, but without an element with the specified [key]. */
     fun minusKey(key: Key<*>): CoroutineContext
     /** Key for the elements of [CoroutineContext]. [E] is a type of element with this key. */
@@ -59,9 +59,9 @@ interface CoroutineContext {
     interface Element : CoroutineContext {
         /** A key of this coroutine context element. */
         val key: Key<*>
-        operator fun <E : Element> get(key: Key<E>): E?
-        fun <R> fold(initial: R, operation: (R, Element) -> R): R
-        fun minusKey(key: Key<*>): CoroutineContext
+        operator open fun <E : Element> get(key: Key<E>): E?
+        open fun <R> fold(initial: R, operation: (R, Element) -> R): R
+        open fun minusKey(key: Key<*>): CoroutineContext
     }
 }
 /** Resumes the execution of the corresponding coroutine passing [value] as the return value of the last suspension point. */

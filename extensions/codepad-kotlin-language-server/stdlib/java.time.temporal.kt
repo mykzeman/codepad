@@ -54,20 +54,20 @@ class JulianFields {
 }
 interface Temporal : TemporalAccessor {
     fun isSupported(p0: TemporalUnit): Boolean
-    fun minus(p0: Long, p1: TemporalUnit): Temporal
-    fun minus(p0: TemporalAmount): Temporal
     fun plus(p0: Long, p1: TemporalUnit): Temporal
-    fun plus(p0: TemporalAmount): Temporal
     fun until(p0: Temporal, p1: TemporalUnit): Long
-    fun with(p0: TemporalAdjuster): Temporal
     fun with(p0: TemporalField, p1: Long): Temporal
+    open fun minus(p0: Long, p1: TemporalUnit): Temporal
+    open fun minus(p0: TemporalAmount): Temporal
+    open fun plus(p0: TemporalAmount): Temporal
+    open fun with(p0: TemporalAdjuster): Temporal
 }
 interface TemporalAccessor {
-    fun get(p0: TemporalField): Int
     fun getLong(p0: TemporalField): Long
     fun isSupported(p0: TemporalField): Boolean
-    fun query(p0: TemporalQuery): Any
-    fun range(p0: TemporalField): ValueRange
+    open fun get(p0: TemporalField): Int
+    open fun query(p0: TemporalQuery): Any
+    open fun range(p0: TemporalField): ValueRange
 }
 interface TemporalAdjuster {
     fun adjustInto(p0: Temporal): Temporal
@@ -98,15 +98,15 @@ interface TemporalAmount {
 }
 interface TemporalField {
     fun adjustInto(p0: Temporal, p1: Long): Temporal
-    fun getDisplayName(p0: Locale): String
     fun getFrom(p0: TemporalAccessor): Long
     fun isDateBased(): Boolean
     fun isSupportedBy(p0: TemporalAccessor): Boolean
     fun isTimeBased(): Boolean
     fun range(): ValueRange
     fun rangeRefinedBy(p0: TemporalAccessor): ValueRange
-    fun resolve(p0: MutableMap, p1: TemporalAccessor, p2: ResolverStyle): TemporalAccessor
     fun toString(): String
+    open fun getDisplayName(p0: Locale): String
+    open fun resolve(p0: MutableMap, p1: TemporalAccessor, p2: ResolverStyle): TemporalAccessor
     val baseUnit: TemporalUnit
     val rangeUnit: TemporalUnit
 }
@@ -129,9 +129,9 @@ interface TemporalUnit {
     fun between(p0: Temporal, p1: Temporal): Long
     fun isDateBased(): Boolean
     fun isDurationEstimated(): Boolean
-    fun isSupportedBy(p0: Temporal): Boolean
     fun isTimeBased(): Boolean
     fun toString(): String
+    open fun isSupportedBy(p0: Temporal): Boolean
     val duration: Duration
 }
 class UnsupportedTemporalTypeException : DateTimeException {

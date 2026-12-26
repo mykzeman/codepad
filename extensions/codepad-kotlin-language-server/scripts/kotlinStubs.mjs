@@ -57,7 +57,7 @@ function signatureKey(source, node) {
 }
 
 /** Undefined for what isn't part of the public API. */
-function declaration(source, node, indent) {
+function declaration(source, node, indent, parent) {
   const { modifiers = [], annotations = [] } = node;
   const isHidden = annotations.some((a) => /^(Deprecated|SinceKotlin\("99)/.test(a.path.at(-1)?.text));
   if (isHidden && (node.name ?? node.variable?.name)) {
@@ -71,7 +71,9 @@ function declaration(source, node, indent) {
   if (SKIPPED_RECEIVERS.test(receiver)) {
     return undefined;
   }
-  const start = documentation(source, node, indent) + indent + modifiers.filter((m) => !SKIPPED_MODIFIERS.has(m)).map((m) => `${m} `).join("");
+  // In an interface, this is what tells apart the members that needn't be overridden.
+  const isOpen = parent?.isInterface && (node.body || node.accessors?.some((a) => a.body)) && !modifiers.includes("open");
+  const start = documentation(source, node, indent) + indent + modifiers.filter((m) => !SKIPPED_MODIFIERS.has(m)).map((m) => `${m} `).join("") + (isOpen ? "open " : "");
   switch (node.kind) {
     case "class": {
       const keyword = node.isInterface ? "interface" : "class";
@@ -95,7 +97,7 @@ function declaration(source, node, indent) {
 }
 
 function body(source, node, indent, first = "") {
-  const members = node.members.map((m) => declaration(source, m, `${indent}    `)).filter((m) => m !== undefined);
+  const members = node.members.map((m) => declaration(source, m, `${indent}    `, node)).filter((m) => m !== undefined);
   const lines = [...(first ? [first] : []), ...members];
   return lines.length > 0 ? ` {\n${lines.join("\n")}\n${indent}}` : "";
 }

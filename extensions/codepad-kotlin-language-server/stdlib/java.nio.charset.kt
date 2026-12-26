@@ -10,10 +10,12 @@ class CharacterCodingException : IOException {
     constructor()
 }
 abstract class Charset : Comparable {
+    abstract fun contains(p0: Charset): Boolean
+    abstract fun newDecoder(): CharsetDecoder
+    abstract fun newEncoder(): CharsetEncoder
     fun aliases(): MutableSet
     fun canEncode(): Boolean
     fun compareTo(p0: Charset): Int
-    fun contains(p0: Charset): Boolean
     fun decode(p0: ByteBuffer): CharBuffer
     fun displayName(): String
     fun displayName(p0: Locale): String
@@ -23,8 +25,6 @@ abstract class Charset : Comparable {
     fun hashCode(): Int
     fun isRegistered(): Boolean
     fun name(): String
-    fun newDecoder(): CharsetDecoder
-    fun newEncoder(): CharsetEncoder
     fun toString(): String
     companion object {
         fun availableCharsets(): SortedMap

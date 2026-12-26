@@ -55,31 +55,31 @@ class FileAlreadyExistsException : FileSystemException {
     constructor(p0: String, p1: String, p2: String)
 }
 abstract class FileStore {
-    fun getAttribute(p0: String): Any
-    fun getFileStoreAttributeView(p0: Class): FileStoreAttributeView
-    fun isReadOnly(): Boolean
-    fun name(): String
-    fun supportsFileAttributeView(p0: Class): Boolean
-    fun supportsFileAttributeView(p0: String): Boolean
-    fun type(): String
+    abstract fun getAttribute(p0: String): Any
+    abstract fun getFileStoreAttributeView(p0: Class): FileStoreAttributeView
+    abstract fun isReadOnly(): Boolean
+    abstract fun name(): String
+    abstract fun supportsFileAttributeView(p0: Class): Boolean
+    abstract fun supportsFileAttributeView(p0: String): Boolean
+    abstract fun type(): String
+    abstract val totalSpace: Long
+    abstract val unallocatedSpace: Long
+    abstract val usableSpace: Long
     val blockSize: Long
-    val totalSpace: Long
-    val unallocatedSpace: Long
-    val usableSpace: Long
 }
 abstract class FileSystem : Closeable {
-    fun close()
-    fun getPath(p0: String, vararg p1: String): Path
-    fun getPathMatcher(p0: String): PathMatcher
-    fun isOpen(): Boolean
-    fun isReadOnly(): Boolean
-    fun newWatchService(): WatchService
-    fun provider(): FileSystemProvider
-    fun supportedFileAttributeViews(): MutableSet
-    val fileStores: Iterable
-    val rootDirectories: Iterable
-    val separator: String
-    val userPrincipalLookupService: UserPrincipalLookupService
+    abstract fun close()
+    abstract fun getPath(p0: String, vararg p1: String): Path
+    abstract fun getPathMatcher(p0: String): PathMatcher
+    abstract fun isOpen(): Boolean
+    abstract fun isReadOnly(): Boolean
+    abstract fun newWatchService(): WatchService
+    abstract fun provider(): FileSystemProvider
+    abstract fun supportedFileAttributeViews(): MutableSet
+    abstract val fileStores: Iterable
+    abstract val rootDirectories: Iterable
+    abstract val separator: String
+    abstract val userPrincipalLookupService: UserPrincipalLookupService
 }
 class FileSystemAlreadyExistsException : RuntimeException {
     constructor()
@@ -229,28 +229,28 @@ interface OpenOption {
 interface Path : Comparable, Iterable, Watchable {
     fun compareTo(p0: Path): Int
     fun endsWith(p0: Path): Boolean
-    fun endsWith(p0: String): Boolean
     fun equals(p0: Any): Boolean
     fun getName(p0: Int): Path
     fun hashCode(): Int
     fun isAbsolute(): Boolean
-    fun iterator(): Iterator
     fun normalize(): Path
     fun register(p0: WatchService, p1: Array<WatchEvent.Kind>, vararg p2: WatchEvent.Modifier): WatchKey
-    fun register(p0: WatchService, vararg p1: WatchEvent.Kind): WatchKey
     fun relativize(p0: Path): Path
     fun resolve(p0: Path): Path
-    fun resolve(p0: String): Path
-    fun resolveSibling(p0: Path): Path
-    fun resolveSibling(p0: String): Path
     fun startsWith(p0: Path): Boolean
-    fun startsWith(p0: String): Boolean
     fun subpath(p0: Int, p1: Int): Path
     fun toAbsolutePath(): Path
-    fun toFile(): File
     fun toRealPath(vararg p0: LinkOption): Path
     fun toString(): String
     fun toUri(): URI
+    open fun endsWith(p0: String): Boolean
+    open fun iterator(): Iterator
+    open fun register(p0: WatchService, vararg p1: WatchEvent.Kind): WatchKey
+    open fun resolve(p0: String): Path
+    open fun resolveSibling(p0: Path): Path
+    open fun resolveSibling(p0: String): Path
+    open fun startsWith(p0: String): Boolean
+    open fun toFile(): File
     val fileName: Path
     val fileSystem: FileSystem
     val nameCount: Int
