@@ -108,6 +108,9 @@
     ],
     "configurationDefaults": {
       "security.workspace.trust.enabled": false,
+      "files.readonlyInclude": {
+        "**/dist/kotlin-stdlib/*.kt": true
+      },
       "[gdscript]": {
         "editor.insertSpaces": false,
         "editor.tabSize": 4

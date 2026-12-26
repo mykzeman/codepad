@@ -89,9 +89,9 @@ class A(val own: Int) { class Nested; companion object { fun make() = A(1) } fun
   assertOffers(source("this.|"), ["own", "g"], ["make", "Nested"]);
   assertOffers(source("Color::|"), ["RED", "class"]);
   assertOffers(source("::|"), ["own", "g", "A"], ["if"]);
-  // The types of these aren't known yet.
+  assertOffers(source("Color2.|"), ["mix"], ["RED"]);
+  // Its type isn't in this file.
   assert.deepEqual(labels(source("own.|")), []);
-  assert.deepEqual(labels(source("Color2.|")), []);
 });
 
 test("a nested class can't use its outer instance", () => {
@@ -154,6 +154,11 @@ test("blocks replace the keywords they start with", () => {
   assertOffers("fun f() { val a = | }", ["if / else", "when"], ["for", "fun"], { blocks: BLOCKS });
   assertOffers("|", ["fun", "class", "val"], ["for", "if"], { blocks: BLOCKS });
   assertOffers("class A {\n  |\n}", ["fun", "val"], ["for"], { blocks: BLOCKS });
+});
+
+test("offers \"it\" in a lambda that doesn't name its parameter", () => {
+  assertOffers("fun f() { xs.map { | } }", ["it"]);
+  assertOffers("fun f() { xs.map { x -> | } }", ["x"], ["it"]);
 });
 
 test("words from elsewhere come last and once", () => {

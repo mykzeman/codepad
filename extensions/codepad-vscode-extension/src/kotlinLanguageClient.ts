@@ -6,12 +6,23 @@ import { ruleSetForLanguage } from "./ruleSets";
 let client: LanguageClient | undefined;
 
 export function startKotlinLanguageClient(context: vscode.ExtensionContext): void {
-  const initializationOptions: ServerOptions = { blocks: ruleSetForLanguage("kotlin")?.blocks };
+  const initializationOptions: ServerOptions = {
+    blocks: ruleSetForLanguage("kotlin")?.blocks,
+    library: context.asAbsolutePath("dist/kotlin-stdlib"),
+  };
+  const files = vscode.workspace.createFileSystemWatcher("**/*.{kt,kts}");
+  // A folder that's added or removed whole may be the only thing reported.
+  const folders = vscode.workspace.createFileSystemWatcher("**/*", false, true);
+  context.subscriptions.push(files, folders);
   client = new LanguageClient(
     "codepad.kotlin",
     "Codepad Kotlin",
     { module: context.asAbsolutePath("dist/kotlinServer.js"), transport: TransportKind.ipc },
-    { documentSelector: [{ language: "kotlin" }], initializationOptions },
+    {
+      documentSelector: [{ language: "kotlin" }],
+      initializationOptions,
+      synchronize: { fileEvents: [files, folders] },
+    },
   );
   client.start().catch((error: unknown) => {
     // The rest of Codepad works without it, so don't fail activation.

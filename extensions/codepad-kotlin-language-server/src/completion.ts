@@ -1,9 +1,12 @@
 import type * as ast from "./ast";
 import { readString, tokenize, type Token } from "./lexer";
-import { localsInScope, type Local, type LocalKind } from "./locals";
-import { parseKotlin, type ParseOptions } from "./parser";
+import { FileModel, typeNames, type Use } from "./fileModel";
+import { importEdit, type TextInsertion } from "./imports";
+import type { ParseOptions } from "./parser";
+import { Project, isType } from "./project";
+import type { KotlinSymbol, SymbolKind } from "./symbols";
 
-export type CompletionKind = LocalKind | "interface" | "object" | "enum" | "enumEntry" | "typealias" | "typeParameter" | "keyword" | "block" | "word";
+export type CompletionKind = SymbolKind | "package" | "keyword" | "block" | "word";
 
 export interface Completion {
   readonly label: string;
@@ -14,6 +17,10 @@ export interface Completion {
   readonly insertText?: string;
   /** `insertText` is in snippet syntax, with $1 where the cursor goes. */
   readonly isSnippet?: boolean;
+  /** Where it's from, if it has to be imported. */
+  readonly importedFrom?: string;
+  /** The import that goes with it. */
+  readonly importEdit?: TextInsertion;
 }
 
 /** A code template from Codepad's language rules, in snippet syntax. */
@@ -24,6 +31,10 @@ export interface CodeBlock {
 }
 
 export interface CompletionOptions extends ParseOptions {
+  /** The rest of the project and its libraries. */
+  readonly project?: Project;
+  /** Which of the project's files this is. */
+  readonly uri?: string;
   readonly blocks?: readonly CodeBlock[];
   /** Names to offer after everything else, such as those in other open files. */
   readonly words?: Iterable<string>;
@@ -54,7 +65,7 @@ export function completionsAt(source: string, offset: number, options: Completio
     return [];
   }
   const words = new Set([...namesIn(marked), ...(options.words ?? [])]);
-  const found = new Completer(marked, start, tokens, { ...options, words }).run();
+  const found = new Completer(marked, start, source.slice(start, offset), tokens, { ...options, words }).run();
   const labels = new Set<string>([MARKER]);
   return found.filter(({ label }) => !labels.has(label) && labels.add(label));
 }
@@ -103,7 +114,7 @@ const INFIX_KEYWORDS = spaced("in", "is", "as", "to", "until", "downTo", "step")
 const VALUE_BLOCKS = new Set(["if-else", "when", "try-catch"]);
 const DECLARATION_BLOCKS = new Set(["fun", "class"]);
 
-/** The names a Kotlin file uses most without importing. The full standard library is yet to come. */
+/** The names a Kotlin file uses most without importing, which go before the rest of the standard library. */
 const COMMON_TYPES = [
   "String", "Int", "Boolean", "Double", "Long", "Float", "Char", "Byte", "Short", "Any", "Unit", "Nothing", "List",
   "MutableList", "Map", "MutableMap", "Set", "MutableSet", "Array", "Pair",
@@ -124,21 +135,27 @@ type Container = ast.ClassDeclaration | ast.ObjectDeclaration;
 type Path = readonly { readonly node: TreeObject; readonly key: string }[];
 
 class Completer {
+  private readonly project: Project;
+  private readonly model: FileModel;
   private readonly file: ast.KotlinFile;
   private readonly path: Path;
-  private foundReceiverTypes: Set<string | undefined> | undefined;
-  private foundLocals: Local[] | undefined;
+  /** The marker as a name that's being used. Undefined where it's something else. */
+  private readonly use: Use | undefined;
   /** Index of the marker in `tokens`. */
   private readonly index: number;
 
   constructor(
     private readonly source: string,
     private readonly start: number,
+    private readonly typed: string,
     /** Of the code the marker is directly in: the file, or one string template. */
     private readonly tokens: readonly Token[],
     private readonly options: CompletionOptions,
   ) {
-    this.file = parseKotlin(source, options).file;
+    this.project = options.project ?? new Project();
+    this.model = new FileModel(this.project, options.uri ?? "", source, options);
+    this.file = this.model.tree;
+    this.use = this.model.uses.find((u) => u.start === start);
     this.path = findMarker(this.file as unknown as TreeObject, start) ?? [];
     this.index = tokens.findIndex((t) => t.start === start);
   }
@@ -163,17 +180,14 @@ class Completer {
     }
     if (parent.node.kind === "reference") {
       const receiver = parent.node.receiver as ast.Expression | undefined;
-      const names = receiver ? this.members(receiver) : this.visible().filter((c) => c.kind === "function" || c.kind === "property" || c.kind === "class");
+      const names = receiver ? this.members(receiver) : this.visible().map(describe).filter((c) => c.kind === "function" || c.kind === "property" || c.kind === "class");
       return [...names, ...(receiver ? [keyword("class")] : [])].map(withoutCall);
     }
-    // One part of a dotted type: `String`, or `Entry` in `Map.Entry`.
-    const type = this.path[this.path.length - 3]?.node;
-    if (key === "name" && type?.kind === "userType") {
-      const [first] = (type as unknown as ast.UserType).parts;
-      return first.name.start === this.start ? this.types() : this.nestedTypes(first.name.text);
+    if (this.use?.role === "type") {
+      return this.use.prefix!.length === 0 ? this.types() : this.nestedTypes(this.use.prefix!);
     }
-    if (parent.node.path !== undefined && parent.node.target === undefined && !("isWildcard" in parent.node)) {
-      return parent.node.arguments ? this.types() : [];
+    if (this.use?.role === "import") {
+      return this.importPath(this.use.prefix!);
     }
     if (key === "name" && parent.key === "parameters" && this.path[this.path.length - 3].node.kind === "class") {
       return this.constructorKeywords();
@@ -267,7 +281,7 @@ class Completer {
 
   private value(): Completion[] {
     const words = [...(this.options.words ?? [])].map((label): Completion => ({ label, kind: "word" }));
-    const names = [...this.visible(), ...COMMON_FUNCTIONS, ...COMMON_TYPES];
+    const names = this.names(() => true, [...COMMON_FUNCTIONS, ...COMMON_TYPES]);
     if (this.isShortTemplate()) {
       // `$name` takes nothing but a name.
       return names.filter((c) => c.kind === "variable" || c.kind === "parameter" || c.kind === "property");
@@ -280,6 +294,10 @@ class Completer {
     const keywords = [...VALUE_KEYWORDS];
     if (this.enclosing((n) => n.kind === "class" || n.kind === "object" || n.receiver !== undefined && (n.kind === "function" || n.kind === "property"))) {
       keywords.unshift(keyword("this"));
+    }
+    const lambda = this.enclosing((n) => n.kind === "lambda");
+    if (lambda && lambda.parameters === undefined) {
+      keywords.unshift({ label: "it", kind: "parameter" });
     }
     if (this.isWhenCondition()) {
       keywords.unshift(keyword("else", "else -> "), ...spaced("is", "in"));
@@ -314,201 +332,114 @@ class Completer {
       .map(({ label, template }) => ({ label, kind: "block", insertText: template, isSnippet: true }));
   }
 
-  /** `name = ` for each parameter of a function or class in this file, inside a call to it. */
+  /** `name = ` for each parameter of a function or class, inside a call to it. */
   private argumentNames(): Completion[] {
     const at = this.path.findLastIndex(({ node }) => node.kind === "call");
     // The call, then one of its arguments, then the marker as that argument's whole value.
     const isDirect = this.path.length === at + 3 && this.path[at + 1].node.name === undefined;
     const call = this.path[at]?.node as unknown as ast.CallExpression | undefined;
-    if (!call || !isDirect || call.callee.kind !== "name" || this.path[at + 1].key !== "arguments") {
+    if (!call || !isDirect || this.path[at + 1].key !== "arguments") {
       return [];
     }
-    const { text } = call.callee;
     const used = new Set(call.arguments.map((a) => a.name?.text));
-    const parameters = this.declarationsInScope().flatMap((d) =>
-      (d.kind === "function" || d.kind === "class") && d.name?.text === text ? (d.parameters ?? []) : [],
-    );
-    return parameters
-      .filter((p) => p.name && !used.has(p.name.text))
-      .map((p) => ({ label: `${p.name!.text} =`, kind: "parameter", insertText: `${p.name!.text} = ` }));
+    return this.model
+      .called(call.callee)
+      .flatMap(({ file, parameters = [] }) => (file.isLibrary ? parameters.filter((p) => p.isOptional) : parameters))
+      .filter((p) => !used.has(p.name))
+      .map((p) => ({ label: `${p.name} =`, kind: "parameter", insertText: `${p.name} = ` }));
   }
 
-  private locals(): Local[] {
-    return (this.foundLocals ??= localsInScope(this.source, this.start));
-  }
-
-  /** Names of this file usable here on their own, nearest first. */
-  private visible(): Completion[] {
-    const locals = this.locals().map(({ name, kind, detail }) =>
-      kind === "function" ? functionCompletion(name, detail) : { label: name, kind, detail },
-    );
-    return [...locals, ...this.declarationsInScope().flatMap((d) => this.describe(d))];
-  }
-
-  /** Members of the classes around the marker, innermost first, then the file's own declarations. */
-  private declarationsInScope(): ast.Statement[] {
-    const found: ast.Statement[] = [];
-    let hasInstance = true;
-    for (const container of this.path.length > 0 ? this.containersAround() : []) {
-      const members = this.membersOf(container);
-      found.push(...(hasInstance ? members : members.filter(isStatic)), ...companionMembers(container));
-      // A nested class has no outer instance to take members from.
-      const isNested = container.kind === "class" ? !container.modifiers.includes("inner") : container.name !== undefined;
-      hasInstance &&= !isNested;
+  /** Symbols usable here on their own, nearest first. */
+  private visible(): KotlinSymbol[] {
+    if (!this.use) {
+      return [];
     }
-    for (const { node } of this.path) {
-      found.push(...this.receiverMembers(node));
-    }
-    return [...found, ...this.file.statements];
+    const { scope } = this.use;
+    const receiverTypes = this.model.receiverTypes(scope, this.start);
+    return [...this.model.levels(scope, this.start)]
+      .flatMap((level) => withoutOverloads(level ?? []))
+      .filter((s) => s.receiver === undefined || receiverTypes.has(s.receiver));
   }
 
-  /** What an extension of one of this file's own classes can use on its own. */
-  private receiverMembers({ kind, receiver }: TreeObject): ast.Statement[] {
-    const name = kind === "function" || kind === "property" ? typeName(receiver as ast.TypeNode | undefined) : undefined;
-    const target = name && this.file.statements.find((s) => nameOf(s) === name);
-    return target ? this.membersOf(target as Container).filter((m) => !isStatic(m)) : [];
-  }
-
-  private containersAround(): Container[] {
-    return this.path
-      .map(({ node }) => node)
-      .filter((n) => (n.kind === "class" || n.kind === "object") && this.isInBody(n))
-      .reverse() as unknown as Container[];
-  }
-
-  /** A class's members, with the constructor's properties and enum entries as if declared in the body. */
-  private membersOf(container: Container): ast.Statement[] {
-    const properties = container.kind === "class" ? (container.parameters ?? []).filter((p) => p.isProperty) : [];
+  /** What can be used here: the project's own names, `common` ones, the rest of the library, then those needing an import. */
+  private names(accept: (symbol: KotlinSymbol) => boolean, common: readonly Completion[]): Completion[] {
+    const visible = this.visible().filter(accept);
+    const isLibrary = (s: KotlinSymbol) => s.file.isLibrary;
     return [
-      ...properties.map(
-        (p): ast.PropertyDeclaration => ({
-          ...p,
-          kind: "property",
-          isMutable: false,
-          typeParameters: [],
-          variable: { name: p.name, type: p.type, start: p.start, end: p.end },
-          accessors: [],
-        }),
-      ),
-      ...container.members,
+      ...visible.filter((s) => !isLibrary(s)).map(describe),
+      ...common,
+      ...visible.filter(isLibrary).map(describe),
+      ...this.needingImport(this.project.importable(this.model.file).filter((s) => s.receiver === undefined && accept(s))),
     ];
+  }
+
+  /** There are thousands, so only those that start like what's been typed. */
+  private needingImport(symbols: readonly KotlinSymbol[]): Completion[] {
+    const initial = this.typed.charAt(0).toLowerCase();
+    return withoutOverloads(symbols)
+      .filter((s) => initial !== "" && s.name.charAt(0).toLowerCase() === initial)
+      .map((s) => ({
+        ...describe(s),
+        importedFrom: s.file.packageName,
+        importEdit: importEdit(this.file, this.source, `${s.file.packageName}.${quoted(s.name)}`),
+      }));
   }
 
   // --- After a dot ---
 
   private members(receiver: ast.Expression): Completion[] {
-    if (receiver.kind === "this" && !receiver.label) {
-      const extension = this.enclosing((n) => n.receiver !== undefined && (n.kind === "function" || n.kind === "property"));
-      const [container] = this.containersAround();
-      const isInExtension = extension && !(container && contains(extension, container.start));
-      const members = isInExtension ? this.receiverMembers(extension) : container ? this.membersOf(container).filter((m) => !isStatic(m)) : [];
-      return members.flatMap((m) => this.describe(m));
-    }
-    const name = receiver.kind === "name" ? receiver.text : undefined;
-    if (name === undefined || this.locals().some((l) => l.name === name)) {
+    const target = this.model.typeOf(receiver);
+    if (!target) {
       return []; // Needs its type.
     }
-    const target = this.container(name);
-    if (!target) {
-      return [];
+    if (target.kind === "package") {
+      return this.packageContents(target.name).filter((c) => c.kind !== "package" || !c.label.includes("."));
     }
-    if (target.kind === "object") {
-      return target.members.flatMap((m) => this.describe(m));
+    const { file } = this.model;
+    const { type } = target;
+    const own = this.model.membersOf(target).filter((m) => m.file.uri === file.uri || !/\b(private|protected)\b/.test(m.modifiers.join(" ")));
+    if (target.kind === "static") {
+      const forEnums: Completion[] =
+        type.kind === "enum" ? [{ label: "entries", kind: "property" }, functionCompletion("valueOf", "(value: String)")] : [];
+      return [...withoutOverloads(own).map(describe), ...forEnums];
     }
-    const entries = target.entries.map((e): Completion => ({ label: e.name.text, kind: "enumEntry" }));
-    const forEnums: Completion[] = target.modifiers.includes("enum")
-      ? [{ label: "entries", kind: "property" }, functionCompletion("valueOf", "(value: String)")]
-      : [];
-    return [...entries, ...companionMembers(target).flatMap((m) => this.describe(m)), ...target.members.filter(isStatic).flatMap((m) => this.describe(m)), ...forEnums];
+    const extensions = this.project.extensionsOf(typeNames(this.project.hierarchy(type).types), file);
+    const anys = this.project.find(["kotlin", "Any"], file).flatMap((s) => s.members);
+    const members = withoutOverloads([...own, ...extensions.filter((s) => this.project.isVisible(s, file))]);
+    // Operators are mostly written as symbols.
+    const isOperator = (s: KotlinSymbol) => s.modifiers.includes("operator");
+    return [
+      ...members.filter((s) => !isOperator(s)).map(describe),
+      ...[...anys, ...members.filter(isOperator)].map(describe),
+      ...this.needingImport(extensions.filter((s) => !this.project.isVisible(s, file))),
+    ];
   }
 
-  private container(name: string): Container | undefined {
-    const declaration = this.declarationsInScope().find((d) => nameOf(d) === name);
-    return declaration?.kind === "class" || declaration?.kind === "object" ? declaration : undefined;
-  }
-
-  // --- Types ---
+  // --- Types and packages ---
 
   private types(): Completion[] {
-    const parameters = this.path.flatMap(({ node }) => (node.typeParameters as readonly ast.TypeParameter[] | undefined) ?? []);
-    const localTypes = this.locals().filter((l) => l.kind === "class");
-    const isType = (c: Completion) => c.kind !== "function" && c.kind !== "property";
     return [
-      ...parameters.map((p): Completion => ({ label: p.name.text, kind: "typeParameter" })),
-      ...localTypes.map((l): Completion => ({ label: l.name, kind: "class" })),
-      ...this.declarationsInScope().flatMap((d) => this.describe(d)).filter(isType).map(withoutCall),
-      ...COMMON_TYPES,
+      ...this.names(isType, COMMON_TYPES).map(withoutCall),
       ...spaced("suspend"),
       // By convention, types are what's capitalised.
       ...[...(this.options.words ?? [])].filter((w) => /^\p{Lu}/u.test(w)).map((label): Completion => ({ label, kind: "word" })),
     ];
   }
 
-  private nestedTypes(name: string): Completion[] {
-    const members = this.container(name)?.members ?? [];
-    return members.filter(isStatic).flatMap((m) => this.describe(m)).map(withoutCall);
+  private nestedTypes(prefix: readonly string[]): Completion[] {
+    const outer = this.model.typeInScope(prefix, this.use?.scope, this.start);
+    const found = outer ? this.project.statics(outer).filter(isType).map(describe) : this.packageContents(prefix.join("."));
+    return found.filter((c) => c.kind !== "function" && c.kind !== "property").map(withoutCall);
   }
 
-  // --- Describing declarations ---
-
-  /** Types that `this` is known to have here, by name. */
-  private receiverTypes(): Set<string | undefined> {
-    return (this.foundReceiverTypes ??= new Set(
-      this.path.map(({ node }) =>
-        node.kind === "function" || node.kind === "property"
-          ? typeName((node as unknown as ast.FunctionDeclaration).receiver)
-          : node.kind === "class" || node.kind === "object"
-            ? nameOf(node as unknown as Container)
-            : undefined,
-      ),
-    ));
+  private importPath(prefix: readonly string[]): Completion[] {
+    const inClass = prefix.length > 0 ? this.project.find(prefix, this.model.file).flatMap((s) => this.project.statics(s)) : [];
+    return [...this.packageContents(prefix.join(".")), ...inClass.map(describe)].map(withoutCall);
   }
 
-  /** An extension can't be used on its own unless `this` is something it extends. */
-  private isUsable(receiver: ast.TypeNode | undefined): boolean {
-    const name = typeName(receiver);
-    return !receiver || (name !== undefined && this.receiverTypes().has(name));
-  }
-
-  private describe(declaration: ast.Statement): Completion[] {
-    switch (declaration.kind) {
-      case "class": {
-        const { name, parameters, modifiers, isInterface } = declaration;
-        if (!name) {
-          return [];
-        }
-        const kind = isInterface ? "interface" : modifiers.includes("enum") ? "enum" : "class";
-        const isCallable = kind === "class" && !modifiers.includes("abstract") && !modifiers.includes("sealed");
-        const signature = isCallable ? this.parametersDetail(parameters ?? []) : undefined;
-        return [signature === undefined ? { label: name.text, kind } : { ...functionCompletion(name.text, signature), kind }];
-      }
-      case "object":
-        return declaration.name ? [{ label: declaration.name.text, kind: "object" }] : [];
-      case "typeAlias":
-        return declaration.name ? [{ label: declaration.name.text, kind: "typealias", detail: this.typeDetail(declaration.type) }] : [];
-      case "function":
-        return declaration.name && this.isUsable(declaration.receiver)
-          ? [functionCompletion(declaration.name.text, this.parametersDetail(declaration.parameters) + (this.typeDetail(declaration.returnType) ?? ""), takesOnlyLambda(declaration.parameters))]
-          : [];
-      case "property": {
-        const { variable, receiver } = declaration;
-        return !this.isUsable(receiver)
-          ? []
-          : [variable, ...(variable.components ?? [])]
-              .filter((v) => v.name)
-              .map((v) => ({ label: v.name!.text, kind: "property", detail: this.typeDetail(v.type) }));
-      }
-      default:
-        return [];
-    }
-  }
-
-  private parametersDetail(parameters: readonly ast.Parameter[]): string {
-    return `(${parameters.map((p) => (p.name?.text ?? "_") + (this.typeDetail(p.type) ?? "")).join(", ")})`;
-  }
-
-  private typeDetail(type: ast.TypeNode | undefined): string | undefined {
-    return type && type.kind !== "error" ? `: ${this.source.slice(type.start, type.end).replace(/\s+/g, " ")}` : undefined;
+  private packageContents(name: string): Completion[] {
+    const symbols = name === "" ? [] : this.project.inPackage(name, this.model.file);
+    return [...this.project.subpackages(name).map((label): Completion => ({ label, kind: "package" })), ...withoutOverloads(symbols).map(describe)];
   }
 
   // --- Where the marker is ---
@@ -622,26 +553,25 @@ function findMarker(node: TreeObject, start: number, key = ""): Path | undefined
   return undefined;
 }
 
-/** Usable through the class's name, without an instance. */
-function isStatic(member: ast.Statement): boolean {
-  return (member.kind === "class" && !member.modifiers.includes("inner")) || member.kind === "object" || member.kind === "typeAlias";
+/** Of functions with the same name, keeps the first that takes something. */
+function withoutOverloads(symbols: readonly KotlinSymbol[]): KotlinSymbol[] {
+  const chosen = new Map<string, KotlinSymbol>();
+  for (const symbol of symbols) {
+    const other = chosen.get(symbol.name);
+    if (!other || (other.kind === "function" && other.parameters?.length === 0 && symbol.kind === "function")) {
+      chosen.set(symbol.name, symbol);
+    }
+  }
+  return [...chosen.values()];
 }
 
-function companionMembers(container: Container): ast.Statement[] {
-  return container.members.flatMap((m) => (m.kind === "object" && m.modifiers.includes("companion") ? m.members : []));
-}
-
-function nameOf(declaration: ast.Statement): string | undefined {
-  return declaration.kind === "class" || declaration.kind === "object" ? declaration.name?.text : undefined;
-}
-
-/** `Map` for the type `Map<K, V>?`. */
-function typeName(type: ast.TypeNode | undefined): string | undefined {
-  return type?.kind === "nullableType" ? typeName(type.type) : type?.kind === "userType" ? type.parts[type.parts.length - 1].name.text : undefined;
-}
-
-function takesOnlyLambda(parameters: readonly ast.Parameter[]): boolean {
-  return parameters.length === 1 && parameters[0].type?.kind === "functionType";
+function describe({ name, kind, modifiers, detail, parameters = [] }: KotlinSymbol): Completion {
+  const label = quoted(name);
+  if (kind === "function") {
+    return functionCompletion(label, detail, parameters.length === 1 && parameters[0].takesFunction);
+  }
+  const isCallable = kind === "class" && !modifiers.includes("abstract") && !modifiers.includes("sealed") && !modifiers.includes("annotation");
+  return isCallable ? { ...functionCompletion(label, detail), kind } : { label, kind, detail: kind === "class" ? undefined : detail };
 }
 
 /** Inserts the parentheses too, with the cursor between them if there's anything to pass. */
@@ -652,6 +582,12 @@ function functionCompletion(name: string, detail = "()", takesLambda = false): C
 
 /** Just the name, where it isn't being called or already has its parentheses. */
 function withoutCall(completion: Completion): Completion {
-  const { label, kind, detail } = completion;
-  return kind === "keyword" || kind === "block" ? completion : { label, kind, detail };
+  const { kind } = completion;
+  return kind === "keyword" || kind === "block" ? completion : { ...completion, insertText: undefined, isSnippet: undefined };
+}
+
+/** In backticks, if it wouldn't be a name without them. */
+function quoted(name: string): string {
+  const [token, ...others] = tokenize(name);
+  return token?.kind === "identifier" && others.length === 0 ? name : `\`${name}\``;
 }

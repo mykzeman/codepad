@@ -1,20 +1,30 @@
 import {
+  CodeActionKind,
   CompletionItemKind,
   DiagnosticSeverity,
   InsertTextFormat,
   SymbolKind,
   TextDocumentSyncKind,
   TextDocuments,
+  TextEdit,
+  type CodeAction,
   type CompletionItem,
+  type CompletionList,
   type Connection,
   type Diagnostic,
   type DocumentSymbol,
+  type Location,
   type TextDocumentPositionParams,
 } from "vscode-languageserver/node";
 import { TextDocument } from "vscode-languageserver-textdocument";
 import { completionsAt, namesIn, type CodeBlock, type Completion, type CompletionKind } from "./completion";
+import { FileModel } from "./fileModel";
+import type { TextInsertion } from "./imports";
 import { localsInScope } from "./locals";
+import { definitionsAt, findSymbols, missingImportsAt, referencesAt, type Location as FoundLocation } from "./navigation";
 import { parseKotlin } from "./parser";
+import type { KotlinSymbol } from "./symbols";
+import { Workspace, isInProject, isScript } from "./workspace";
 import { parseDeclarations, type Declaration, type DeclarationKind } from "./declarations";
 
 const SYMBOL_KINDS: Record<DeclarationKind, SymbolKind> = {
@@ -42,15 +52,30 @@ const COMPLETION_KINDS: Record<CompletionKind, CompletionItemKind> = {
   enumEntry: CompletionItemKind.EnumMember,
   typealias: CompletionItemKind.Class,
   typeParameter: CompletionItemKind.TypeParameter,
+  package: CompletionItemKind.Module,
   keyword: CompletionItemKind.Keyword,
   block: CompletionItemKind.Snippet,
   word: CompletionItemKind.Text,
 };
 
+const WORKSPACE_SYMBOL_KINDS: Partial<Record<KotlinSymbol["kind"], SymbolKind>> = {
+  class: SymbolKind.Class,
+  interface: SymbolKind.Interface,
+  object: SymbolKind.Object,
+  enum: SymbolKind.Enum,
+  enumEntry: SymbolKind.EnumMember,
+  function: SymbolKind.Function,
+  property: SymbolKind.Property,
+  typealias: SymbolKind.Class,
+};
+const MAX_WORKSPACE_SYMBOLS = 300;
+
 /** What a client may send as `initializationOptions`. */
 export interface ServerOptions {
   /** Offered by completion alongside keywords. */
   readonly blocks?: readonly CodeBlock[];
+  /** Folder of the standard library's signatures, which come with this package in `stdlib`. */
+  readonly library?: string;
 }
 
 /**
@@ -67,29 +92,135 @@ const DIAGNOSTICS_DELAY_MS = 300;
 export function startServer(connection: Connection): void {
   const documents = new TextDocuments(TextDocument);
 
+  const workspace = new Workspace(documents);
   let blocks: readonly CodeBlock[] = [];
+  let watchesFolders = false;
 
-  connection.onInitialize(({ initializationOptions }) => {
-    blocks = (initializationOptions as ServerOptions | undefined)?.blocks ?? [];
+  connection.onInitialize(({ initializationOptions, workspaceFolders, capabilities }) => {
+    const options = (initializationOptions as ServerOptions | undefined) ?? {};
+    blocks = options.blocks ?? [];
+    watchesFolders = capabilities.workspace?.workspaceFolders ?? false;
+    if (options.library) {
+      workspace.addLibrary(options.library);
+    }
+    workspace.addFolders((workspaceFolders ?? []).map((f) => f.uri));
     return {
       capabilities: {
         completionProvider: { triggerCharacters: ["."] },
         textDocumentSync: TextDocumentSyncKind.Incremental,
         documentSymbolProvider: true,
+        definitionProvider: true,
+        referencesProvider: true,
+        workspaceSymbolProvider: true,
+        codeActionProvider: { codeActionKinds: [CodeActionKind.QuickFix] },
+        workspace: { workspaceFolders: { supported: true, changeNotifications: true } },
       },
       serverInfo: { name: "codepad-kotlin-language-server" },
     };
   });
 
-  connection.onCompletion(({ textDocument, position }) => {
-    const document = documents.get(textDocument.uri);
+  connection.onInitialized(() => {
+    if (watchesFolders) {
+      connection.workspace.onDidChangeWorkspaceFolders(({ added, removed }) => {
+        workspace.removeFolders(removed.map((f) => f.uri));
+        workspace.addFolders(added.map((f) => f.uri));
+      });
+    }
+  });
+
+  connection.onDidChangeWatchedFiles(({ changes }) => changes.forEach(({ uri }) => workspace.fileChanged(uri)));
+
+  /** Everything known about an open document, with the rest of the project read and up to date. */
+  const modelOf = async (uri: string): Promise<{ model: FileModel; document: TextDocument } | undefined> => {
+    await workspace.ready;
+    const document = documents.get(uri);
     if (!document) {
+      return undefined;
+    }
+    workspace.update();
+    return { document, model: new FileModel(workspace.project, uri, document.getText(), { isScript: isScript(uri) }) };
+  };
+
+  const toLocations = async (found: readonly FoundLocation[]): Promise<Location[]> => {
+    const files = new Map<string, TextDocument | undefined>();
+    for (const uri of new Set(found.map((f) => f.uri))) {
+      files.set(uri, await workspace.open(uri));
+    }
+    return found.flatMap(({ uri, start, end }) => {
+      const file = files.get(uri);
+      return file ? [{ uri, range: { start: file.positionAt(start), end: file.positionAt(end) } }] : [];
+    });
+  };
+
+  connection.onCompletion(({ textDocument: { uri }, position }): CompletionList => {
+    const document = documents.get(uri);
+    if (!document) {
+      return { isIncomplete: false, items: [] };
+    }
+    // Doesn't wait for a big project to be read: some suggestions now beat all of them later.
+    workspace.update(uri);
+    const source = document.getText();
+    const offset = document.offsetAt(position);
+    const completions = completionsAt(source, offset, {
+      isScript: isScript(uri),
+      blocks,
+      words: documents.all().flatMap((other) => (other === document ? [] : [...namesIn(other.getText())])),
+      project: workspace.project,
+      uri,
+    });
+    return {
+      // Names to import are only offered once their first letter is known.
+      isIncomplete: !/[\p{L}\p{Nd}_]/u.test(source.charAt(offset - 1)),
+      items: completions.map((c, i) => toCompletionItem(document, c, i)),
+    };
+  });
+
+  connection.onDefinition(async ({ textDocument, position }) => {
+    const found = await modelOf(textDocument.uri);
+    return found ? toLocations(definitionsAt(found.model, found.document.offsetAt(position))) : [];
+  });
+
+  connection.onReferences(async ({ textDocument, position, context }) => {
+    const found = await modelOf(textDocument.uri);
+    if (!found) {
       return [];
     }
-    const words = documents.all().flatMap((other) => (other === document ? [] : [...namesIn(other.getText())]));
-    return completionsAt(document.getText(), document.offsetAt(position), { isScript: isScript(document), blocks, words }).map(
-      toCompletionItem,
+    const sources: [string, string][] = [];
+    for (const { uri, isLibrary } of [...workspace.project.all]) {
+      const file = isLibrary ? undefined : await workspace.open(uri);
+      if (file) {
+        sources.push([uri, file.getText()]);
+      }
+    }
+    return toLocations(referencesAt(found.model, found.document.offsetAt(position), context.includeDeclaration, sources));
+  });
+
+  connection.onWorkspaceSymbol(async ({ query }) => {
+    await workspace.ready;
+    workspace.update();
+    const found = findSymbols(workspace.project, query, MAX_WORKSPACE_SYMBOLS);
+    const locations = await Promise.all(found.map((s) => toLocations([{ uri: s.file.uri, start: s.nameStart, end: s.nameEnd }])));
+    return found.flatMap((symbol, i) =>
+      locations[i].map((location) => ({
+        name: symbol.name,
+        kind: WORKSPACE_SYMBOL_KINDS[symbol.kind] ?? SymbolKind.Variable,
+        containerName: symbol.parent?.name ?? symbol.file.packageName,
+        location,
+      })),
     );
+  });
+
+  connection.onCodeAction(async ({ textDocument, range }): Promise<CodeAction[]> => {
+    const found = await modelOf(textDocument.uri);
+    if (!found) {
+      return [];
+    }
+    const { model, document } = found;
+    return missingImportsAt(model, document.offsetAt(range.start)).map(({ path, edit }) => ({
+      title: `Import ${path}`,
+      kind: CodeActionKind.QuickFix,
+      edit: { changes: { [document.uri]: [toTextEdit(document, edit)] } },
+    }));
   });
 
   connection.onDocumentSymbol(({ textDocument }) => {
@@ -104,10 +235,10 @@ export function startServer(connection: Connection): void {
 
   const pending = new Map<string, NodeJS.Timeout>();
   documents.onDidChangeContent(({ document: { uri } }) => {
-    // Not the old versions of files that a Git diff opens.
-    if (!/^(file|untitled):/.test(uri)) {
+    if (!isInProject(uri)) {
       return;
     }
+    workspace.documentChanged(uri);
     clearTimeout(pending.get(uri));
     pending.set(
       uri,
@@ -123,6 +254,8 @@ export function startServer(connection: Connection): void {
   documents.onDidClose(({ document: { uri } }) => {
     clearTimeout(pending.get(uri));
     pending.delete(uri);
+    // By the next tick it's no longer among the open documents.
+    setImmediate(() => workspace.documentClosed(uri));
     void connection.sendDiagnostics({ uri, diagnostics: [] });
   });
 
@@ -130,23 +263,27 @@ export function startServer(connection: Connection): void {
   connection.listen();
 }
 
-const isScript = (document: TextDocument) => document.uri.endsWith(".kts");
+function toTextEdit(document: TextDocument, { offset, text }: TextInsertion): TextEdit {
+  return TextEdit.insert(document.positionAt(offset), text);
+}
 
-function toCompletionItem({ label, kind, detail, insertText, isSnippet }: Completion, index: number): CompletionItem {
+function toCompletionItem(document: TextDocument, completion: Completion, index: number): CompletionItem {
+  const { label, kind, detail, insertText, isSnippet, importedFrom, importEdit } = completion;
   return {
     label,
-    labelDetails: { detail },
+    labelDetails: { detail, description: importedFrom },
     detail: detail && label + detail,
     kind: COMPLETION_KINDS[kind],
     insertText,
     insertTextFormat: isSnippet ? InsertTextFormat.Snippet : InsertTextFormat.PlainText,
+    additionalTextEdits: importEdit && [toTextEdit(document, importEdit)],
     // Editors sort by name unless told otherwise.
     sortText: String(index).padStart(5, "0"),
   };
 }
 
 function syntaxErrors(document: TextDocument): Diagnostic[] {
-  return parseKotlin(document.getText(), { isScript: isScript(document) }).errors.map(({ message, start, end }) => ({
+  return parseKotlin(document.getText(), { isScript: isScript(document.uri) }).errors.map(({ message, start, end }) => ({
     message,
     range: { start: document.positionAt(start), end: document.positionAt(end) },
     severity: DiagnosticSeverity.Error,
