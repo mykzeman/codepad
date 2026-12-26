@@ -53,6 +53,25 @@
         "path": "./syntaxes/gdscript.tmLanguage.json"
       }
     ],
+    "viewsContainers": {
+      "panel": [
+        {
+          "id": "codepadKeyboard",
+          "title": "Keyboard",
+          "icon": "$(keyboard)"
+        }
+      ]
+    },
+    "views": {
+      "codepadKeyboard": [
+        {
+          "id": "codepad.keyboard",
+          "name": "Keyboard",
+          "type": "webview",
+          "icon": "$(keyboard)"
+        }
+      ]
+    },
     "commands": [
       {
         "command": "codepad.openKeyboard",

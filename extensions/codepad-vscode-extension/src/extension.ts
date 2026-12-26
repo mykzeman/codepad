@@ -15,7 +15,7 @@ export function activate(context: vscode.ExtensionContext): void {
   startKotlinLanguageClient(context);
 
   context.subscriptions.push(
-    vscode.commands.registerCommand("codepad.openKeyboard", () => openKeyboardPanel(context)),
+    vscode.commands.registerCommand("codepad.openKeyboard", () => openKeyboardPanel()),
     vscode.commands.registerCommand("codepad.newSymbol", () => openSymbolMakerPanel(context)),
     vscode.commands.registerCommand("codepad.insertModuleImport", () => void insertModuleImportCommand()),
     vscode.commands.registerCommand("codepad.insertSymbolReference", () => void insertSymbolReferenceCommand()),

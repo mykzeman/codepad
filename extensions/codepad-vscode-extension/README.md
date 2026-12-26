@@ -10,9 +10,11 @@ here.
   command) since a physically disabled user may not be able to drive the
   keyboard-driven command palette to trigger lazy activation in the first
   place; registers the commands below.
-- **`keyboardPanel.ts`** — `codepad.openKeyboard` opens a webview showing
+- **`keyboardPanel.ts`** — `codepad.openKeyboard` shows the Keyboard tab of the
+  bottom panel, next to the terminal: a webview view with
   QWERTY/Blocks/Math/Misc from `@codepad/onscreen-keyboard`, with Blocks
-  built from the active file's `codepad-rules` language. Shift/Caps state
+  built from the active file's `codepad-rules` language, following it from
+  file to file. Shift/Caps state
   lives in the webview's own JS; clicks resolve to a normalized message
   (`insertText` / `insertSnippet` / `runCommand`) the extension host applies
   against the last-focused text editor (tracked separately, since focusing
