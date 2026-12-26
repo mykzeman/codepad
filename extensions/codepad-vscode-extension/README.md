@@ -79,6 +79,14 @@ The File, Add and Tools menu entries for these commands aren't in this
 manifest: VS Code has no way for an extension to add to the menu bar, so
 [`03-menus.patch`](../../build/patches/user/03-menus.patch) registers them.
 
+## Folders that aren't trusted yet
+
+`capabilities.untrustedWorkspaces` in the manifest keeps the extension on in
+Restricted Mode, which a new user's first folder may open in. Without it the
+keyboard is missing, and so is the only way some people have to go on. It's
+safe because the extension only reads and edits files, and never runs code
+from the folder. Keep it that way, or limit what runs in untrusted folders.
+
 ## How it gets into the app
 
 [`build/bundle-extension.sh`](../../build/bundle-extension.sh) copies the

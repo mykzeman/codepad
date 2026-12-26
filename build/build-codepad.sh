@@ -18,6 +18,7 @@
 # set up per build/README.md. Pass -s to skip re-fetching the vscode
 # source (still resets and reapplies patches, and still does a full
 # recompile - there's no fast incremental-resume after a prior run).
+# Pass -p to also make the installer, in $CODEPAD_VSCODIUM_DIR/assets.
 set -e
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -30,9 +31,11 @@ if [[ ! -d "${VSCODIUM_DIR}" ]]; then
 fi
 
 SKIP_SOURCE="no"
-while getopts ":s" opt; do
+MAKE_INSTALLER="no"
+while getopts ":sp" opt; do
   case "${opt}" in
     s) SKIP_SOURCE="yes" ;;
+    p) MAKE_INSTALLER="yes" ;;
     *) ;;
   esac
 done
@@ -188,3 +191,14 @@ fi
 # Codepad entries point at commands nothing has registered. Must stay before
 # anything that makes an installer or archive from the packaged app.
 bash "${SCRIPT_DIR}/bundle-extension.sh" "${VSCODIUM_DIR}/VSCode-win32-${VSCODE_ARCH}"
+
+if [[ "${MAKE_INSTALLER}" == "yes" ]]; then
+  # Only the installer for one user, which needs no administrator rights.
+  # In a subshell, since prepare_assets.sh changes folder and settings.
+  (
+    export SHOULD_BUILD_ZIP="no" SHOULD_BUILD_EXE_SYS="no" SHOULD_BUILD_MSI="no" SHOULD_BUILD_MSI_NOUP="no"
+    export SHOULD_BUILD_REH="no" SHOULD_BUILD_REH_WEB="no" SHOULD_BUILD_CLI="no"
+    . prepare_assets.sh
+  )
+  ls -l assets
+fi

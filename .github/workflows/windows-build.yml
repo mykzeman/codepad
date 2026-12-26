@@ -1,0 +1,115 @@
+name: Windows build
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - ".github/workflows/windows-build.yml"
+      - "build/**"
+      - "extensions/**"
+      - "package-lock.json"
+      - "!**/*.md"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-build-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  # The VSCodium version that build/patches/user is made for.
+  VSCODIUM_COMMIT: 822731d026fbdad499a488542b56c96c08e9e68d
+
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 240
+    steps:
+      # Bash scripts and patches don't work with Windows line endings.
+      - name: Keep line endings as they are
+        run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Outside this repo's folder: see build/README.md.
+      - name: Get VSCodium
+        run: |
+          git init -q /d/codepad-vscodium
+          cd /d/codepad-vscodium
+          git fetch -q --depth 1 https://github.com/VSCodium/vscodium.git "${VSCODIUM_COMMIT}"
+          git checkout -q FETCH_HEAD
+          cp .nvmrc "${GITHUB_WORKSPACE}/build/.nvmrc"
+
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: build/.nvmrc
+
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.11"
+
+      - name: Install what the build needs
+        run: |
+          python3 -m pip install Pillow
+          python3 -c "import PIL"
+          npm ci
+
+      - name: Test
+        run: npm run build && npm test
+
+      - name: Build Codepad and its installer
+        env:
+          CODEPAD_VSCODIUM_DIR: /d/codepad-vscodium
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SHOULD_BUILD_REH: "no"
+          SHOULD_BUILD_REH_WEB: "no"
+        run: bash build/build-codepad.sh -p
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: Codepad-installer
+          path: D:/codepad-vscodium/assets/CodepadUserSetup-*.exe
+          if-no-files-found: error
+
+  try-it:
+    needs: build
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: Codepad-installer
+          path: installer
+
+      - name: Install Codepad
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem installer/*.exe
+          $log = "$env:RUNNER_TEMP\install.log"
+          $process = Start-Process $setup.FullName -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/MERGETASKS=!runcode', "/LOG=$log" -PassThru
+          if (-not $process.WaitForExit(600000)) { Get-Content $log -Tail 40; throw 'The installer did not finish.' }
+          if ($process.ExitCode -ne 0) { Get-Content $log -Tail 40; throw "The installer failed: $($process.ExitCode)" }
+          Get-Item "$env:LOCALAPPDATA\Programs\Codepad\Codepad.exe" | Format-List Name, Length, VersionInfo
+
+      - name: Try it
+        run: |
+          npm install --no-save --no-package-lock --ignore-scripts --prefix "${RUNNER_TEMP}/try" playwright@1.56.1
+          cp build/smoke-test.mjs "${RUNNER_TEMP}/try/"
+          node "${RUNNER_TEMP}/try/smoke-test.mjs" "${LOCALAPPDATA}/Programs/Codepad/Codepad.exe" "${RUNNER_TEMP}/screenshots"
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always()
+        with:
+          name: screenshot
+          path: ${{ runner.temp }}/screenshots
