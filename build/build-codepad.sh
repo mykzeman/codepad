@@ -88,6 +88,24 @@ else
   export VSCODE_ARCH="x64"
 fi
 
+# Some native modules need Spectre-mitigated libraries, which Visual Studio
+# installs per toolset version. A VS update can switch the default to a newer
+# toolset without them (MSB8040), so fall back to the newest one that has
+# them. MSBuild reads VCToolsVersion from the environment.
+if [[ "${OS_NAME}" == "windows" && -n "${vs2022_install}" && -z "${VCToolsVersion}" ]]; then
+  VC_DIR="$(cygpath -u "${vs2022_install}")/VC"
+  VC_DEFAULT="$(tr -d '[:space:]' < "${VC_DIR}/Auxiliary/Build/Microsoft.VCToolsVersion.default.txt" || true)"
+  if [[ ! -d "${VC_DIR}/Tools/MSVC/${VC_DEFAULT}/lib/spectre/${VSCODE_ARCH}" ]]; then
+    VC_FALLBACK="$(cd "${VC_DIR}/Tools/MSVC" && ls -d */lib/spectre/"${VSCODE_ARCH}" 2> /dev/null | cut -d/ -f1 | sort -V | tail -1 || true)"
+    if [[ -z "${VC_FALLBACK}" ]]; then
+      echo "Error: no installed C++ toolset has Spectre-mitigated libraries for ${VSCODE_ARCH} - see build/README.md."
+      exit 1
+    fi
+    echo "C++ toolset ${VC_DEFAULT} has no Spectre-mitigated libraries, using ${VC_FALLBACK} instead."
+    export VCToolsVersion="${VC_FALLBACK}"
+  fi
+fi
+
 export NODE_OPTIONS="--max-old-space-size=8192"
 
 echo "Building Codepad (APP_NAME=${APP_NAME}, BINARY_NAME=${BINARY_NAME}, SKIP_SOURCE=${SKIP_SOURCE})"

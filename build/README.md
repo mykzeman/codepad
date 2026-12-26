@@ -59,6 +59,12 @@ link with `MSB8040: Spectre-mitigated libraries are required for this
 project` unless that optional VS component is installed. It is **not**
 part of the base "Desktop development with C++" workload.
 
+It is also installed per toolset version, so a Visual Studio update that
+adds a newer default toolset brings this error back. `build-codepad.sh`
+handles that by using the newest installed toolset that has the libraries
+(set `VCToolsVersion` to choose one yourself). The steps below are only
+needed when no installed toolset has them.
+
 The generic component ID (`Microsoft.VisualStudio.Component.VC.Tools.x86.x64.Spectre`)
 may not exist in a given VS release's catalog — check the actual channel
 catalog for the ID matching your installed toolset version (visible in
