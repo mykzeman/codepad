@@ -104,11 +104,14 @@ class AtomicIntegerArray : Serializable {
     fun weakCompareAndSetVolatile(p0: Int, p1: Int, p2: Int): Boolean
 }
 abstract class AtomicIntegerFieldUpdater {
+    abstract fun compareAndSet(p0: Any, p1: Int, p2: Int): Boolean
+    abstract fun get(p0: Any): Int
+    abstract fun lazySet(p0: Any, p1: Int)
+    abstract fun set(p0: Any, p1: Int)
+    abstract fun weakCompareAndSet(p0: Any, p1: Int, p2: Int): Boolean
     fun accumulateAndGet(p0: Any, p1: Int, p2: IntBinaryOperator): Int
     fun addAndGet(p0: Any, p1: Int): Int
-    fun compareAndSet(p0: Any, p1: Int, p2: Int): Boolean
     fun decrementAndGet(p0: Any): Int
-    fun get(p0: Any): Int
     fun getAndAccumulate(p0: Any, p1: Int, p2: IntBinaryOperator): Int
     fun getAndAdd(p0: Any, p1: Int): Int
     fun getAndDecrement(p0: Any): Int
@@ -116,10 +119,7 @@ abstract class AtomicIntegerFieldUpdater {
     fun getAndSet(p0: Any, p1: Int): Int
     fun getAndUpdate(p0: Any, p1: IntUnaryOperator): Int
     fun incrementAndGet(p0: Any): Int
-    fun lazySet(p0: Any, p1: Int)
-    fun set(p0: Any, p1: Int)
     fun updateAndGet(p0: Any, p1: IntUnaryOperator): Int
-    fun weakCompareAndSet(p0: Any, p1: Int, p2: Int): Boolean
     companion object {
         fun newUpdater(p0: Class, p1: String): AtomicIntegerFieldUpdater
     }
@@ -196,11 +196,14 @@ class AtomicLongArray : Serializable {
     fun weakCompareAndSetVolatile(p0: Int, p1: Long, p2: Long): Boolean
 }
 abstract class AtomicLongFieldUpdater {
+    abstract fun compareAndSet(p0: Any, p1: Long, p2: Long): Boolean
+    abstract fun get(p0: Any): Long
+    abstract fun lazySet(p0: Any, p1: Long)
+    abstract fun set(p0: Any, p1: Long)
+    abstract fun weakCompareAndSet(p0: Any, p1: Long, p2: Long): Boolean
     fun accumulateAndGet(p0: Any, p1: Long, p2: LongBinaryOperator): Long
     fun addAndGet(p0: Any, p1: Long): Long
-    fun compareAndSet(p0: Any, p1: Long, p2: Long): Boolean
     fun decrementAndGet(p0: Any): Long
-    fun get(p0: Any): Long
     fun getAndAccumulate(p0: Any, p1: Long, p2: LongBinaryOperator): Long
     fun getAndAdd(p0: Any, p1: Long): Long
     fun getAndDecrement(p0: Any): Long
@@ -208,10 +211,7 @@ abstract class AtomicLongFieldUpdater {
     fun getAndSet(p0: Any, p1: Long): Long
     fun getAndUpdate(p0: Any, p1: LongUnaryOperator): Long
     fun incrementAndGet(p0: Any): Long
-    fun lazySet(p0: Any, p1: Long)
-    fun set(p0: Any, p1: Long)
     fun updateAndGet(p0: Any, p1: LongUnaryOperator): Long
-    fun weakCompareAndSet(p0: Any, p1: Long, p2: Long): Boolean
     companion object {
         fun newUpdater(p0: Class, p1: String): AtomicLongFieldUpdater
     }
@@ -282,16 +282,16 @@ class AtomicReferenceArray : Serializable {
     fun weakCompareAndSetVolatile(p0: Int, p1: Any, p2: Any): Boolean
 }
 abstract class AtomicReferenceFieldUpdater {
+    abstract fun compareAndSet(p0: Any, p1: Any, p2: Any): Boolean
+    abstract fun get(p0: Any): Any
+    abstract fun lazySet(p0: Any, p1: Any)
+    abstract fun set(p0: Any, p1: Any)
+    abstract fun weakCompareAndSet(p0: Any, p1: Any, p2: Any): Boolean
     fun accumulateAndGet(p0: Any, p1: Any, p2: BinaryOperator): Any
-    fun compareAndSet(p0: Any, p1: Any, p2: Any): Boolean
-    fun get(p0: Any): Any
     fun getAndAccumulate(p0: Any, p1: Any, p2: BinaryOperator): Any
     fun getAndSet(p0: Any, p1: Any): Any
     fun getAndUpdate(p0: Any, p1: UnaryOperator): Any
-    fun lazySet(p0: Any, p1: Any)
-    fun set(p0: Any, p1: Any)
     fun updateAndGet(p0: Any, p1: UnaryOperator): Any
-    fun weakCompareAndSet(p0: Any, p1: Any, p2: Any): Boolean
     companion object {
         fun newUpdater(p0: Class, p1: Class, p2: String): AtomicReferenceFieldUpdater
     }

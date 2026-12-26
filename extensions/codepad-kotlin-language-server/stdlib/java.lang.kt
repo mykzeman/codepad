@@ -1314,14 +1314,18 @@ class Package : NamedPackage, AnnotatedElement {
     }
 }
 abstract class Process {
+    abstract fun destroy()
+    abstract fun exitValue(): Int
+    abstract fun waitFor(): Int
+    abstract val errorStream: InputStream
+    abstract val inputStream: InputStream
+    abstract val outputStream: OutputStream
     constructor()
     fun children(): Stream
     fun descendants(): Stream
-    fun destroy()
     fun destroyForcibly(): Process
     fun errorReader(): BufferedReader
     fun errorReader(p0: Charset): BufferedReader
-    fun exitValue(): Int
     fun info(): ProcessHandle.Info
     fun inputReader(): BufferedReader
     fun inputReader(p0: Charset): BufferedReader
@@ -1332,11 +1336,7 @@ abstract class Process {
     fun pid(): Long
     fun supportsNormalTermination(): Boolean
     fun toHandle(): ProcessHandle
-    fun waitFor(): Int
     fun waitFor(p0: Long, p1: TimeUnit): Boolean
-    val errorStream: InputStream
-    val inputStream: InputStream
-    val outputStream: OutputStream
 }
 class ProcessBuilder {
     constructor(p0: MutableList)
@@ -1361,10 +1361,10 @@ class ProcessBuilder {
     fun redirectOutput(p0: ProcessBuilder.Redirect): ProcessBuilder
     fun start(): Process
     abstract class Redirect {
+        abstract fun type(): ProcessBuilder.Redirect.Type
         fun equals(p0: Any): Boolean
         fun file(): File
         fun hashCode(): Int
-        fun type(): ProcessBuilder.Redirect.Type
         enum class Type {
             PIPE, INHERIT, READ, WRITE, APPEND;
         }
@@ -1413,9 +1413,9 @@ interface Readable {
     fun read(p0: CharBuffer): Int
 }
 abstract class Record {
-    fun equals(p0: Any): Boolean
-    fun hashCode(): Int
-    fun toString(): String
+    abstract fun equals(p0: Any): Boolean
+    abstract fun hashCode(): Int
+    abstract fun toString(): String
 }
 class ReflectiveOperationException : Exception {
     constructor()
@@ -1564,14 +1564,14 @@ class StackWalker {
     interface StackFrame {
         fun isNativeMethod(): Boolean
         fun toStackTraceElement(): StackTraceElement
+        open val descriptor: String
+        open val methodType: MethodType
         val byteCodeIndex: Int
         val className: String
         val declaringClass: Class
-        val descriptor: String
         val fileName: String
         val lineNumber: Int
         val methodName: String
-        val methodType: MethodType
     }
     companion object {
         fun getInstance(): StackWalker
@@ -1796,9 +1796,9 @@ class StringIndexOutOfBoundsException : IndexOutOfBoundsException {
 }
 interface StringTemplate {
     fun fragments(): MutableList
-    fun interpolate(): String
-    fun process(p0: StringTemplate.Processor): Any
     fun values(): MutableList
+    open fun interpolate(): String
+    open fun process(p0: StringTemplate.Processor): Any
     interface Processor {
         fun process(p0: StringTemplate): Any
         interface Linkage {
@@ -1822,14 +1822,14 @@ interface StringTemplate {
 class System {
     interface Logger {
         fun isLoggable(p0: System.Logger.Level): Boolean
-        fun log(p0: System.Logger.Level, p1: Any)
         fun log(p0: System.Logger.Level, p1: ResourceBundle, p2: String, p3: Throwable)
         fun log(p0: System.Logger.Level, p1: ResourceBundle, p2: String, vararg p3: Any)
-        fun log(p0: System.Logger.Level, p1: String)
-        fun log(p0: System.Logger.Level, p1: String, p2: Throwable)
-        fun log(p0: System.Logger.Level, p1: String, vararg p2: Any)
-        fun log(p0: System.Logger.Level, p1: Supplier)
-        fun log(p0: System.Logger.Level, p1: Supplier, p2: Throwable)
+        open fun log(p0: System.Logger.Level, p1: Any)
+        open fun log(p0: System.Logger.Level, p1: String)
+        open fun log(p0: System.Logger.Level, p1: String, p2: Throwable)
+        open fun log(p0: System.Logger.Level, p1: String, vararg p2: Any)
+        open fun log(p0: System.Logger.Level, p1: Supplier)
+        open fun log(p0: System.Logger.Level, p1: Supplier, p2: Throwable)
         val name: String
         enum class Level {
             ALL, TRACE, DEBUG, INFO, WARNING, ERROR, OFF;
@@ -1838,8 +1838,8 @@ class System {
         }
     }
     abstract class LoggerFinder {
+        abstract fun getLogger(p0: String, p1: Module): System.Logger
         fun getLocalizedLogger(p0: String, p1: ResourceBundle, p2: Module): System.Logger
-        fun getLogger(p0: String, p1: Module): System.Logger
         companion object {
             fun getLoggerFinder(): System.LoggerFinder
         }
@@ -1919,7 +1919,6 @@ class Thread : Runnable {
         fun uncaughtExceptionHandler(p0: Thread.UncaughtExceptionHandler): Thread.Builder
         fun unstarted(p0: Runnable): Thread
         interface OfPlatform : Thread.Builder {
-            fun daemon(): Thread.Builder.OfPlatform
             fun daemon(p0: Boolean): Thread.Builder.OfPlatform
             fun group(p0: ThreadGroup): Thread.Builder.OfPlatform
             fun inheritInheritableThreadLocals(p0: Boolean): Thread.Builder.OfPlatform
@@ -1928,6 +1927,7 @@ class Thread : Runnable {
             fun priority(p0: Int): Thread.Builder.OfPlatform
             fun stackSize(p0: Long): Thread.Builder.OfPlatform
             fun uncaughtExceptionHandler(p0: Thread.UncaughtExceptionHandler): Thread.Builder.OfPlatform
+            open fun daemon(): Thread.Builder.OfPlatform
         }
         interface OfVirtual : Thread.Builder {
             fun inheritInheritableThreadLocals(p0: Boolean): Thread.Builder.OfVirtual

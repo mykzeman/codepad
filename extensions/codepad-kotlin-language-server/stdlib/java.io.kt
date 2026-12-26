@@ -405,12 +405,12 @@ class IOException : Exception {
     constructor(p0: Throwable)
 }
 abstract class InputStream : Closeable {
+    abstract fun read(): Int
     constructor()
     fun available(): Int
     fun close()
     fun mark(p0: Int)
     fun markSupported(): Boolean
-    fun read(): Int
     fun read(p0: ByteArray): Int
     fun read(p0: ByteArray, p1: Int, p2: Int): Int
     fun readAllBytes(): ByteArray
@@ -538,18 +538,18 @@ class ObjectInputStream : InputStream, ObjectInput, ObjectStreamConstants {
     fun skipBytes(p0: Int): Int
     val objectInputFilter: ObjectInputFilter
     abstract class GetField {
+        abstract fun defaulted(p0: String): Boolean
+        abstract fun get(p0: String, p1: Any): Any
+        abstract fun get(p0: String, p1: Boolean): Boolean
+        abstract fun get(p0: String, p1: Byte): Byte
+        abstract fun get(p0: String, p1: Char): Char
+        abstract fun get(p0: String, p1: Double): Double
+        abstract fun get(p0: String, p1: Float): Float
+        abstract fun get(p0: String, p1: Int): Int
+        abstract fun get(p0: String, p1: Long): Long
+        abstract fun get(p0: String, p1: Short): Short
+        abstract val objectStreamClass: ObjectStreamClass
         constructor()
-        fun defaulted(p0: String): Boolean
-        fun get(p0: String, p1: Any): Any
-        fun get(p0: String, p1: Boolean): Boolean
-        fun get(p0: String, p1: Byte): Byte
-        fun get(p0: String, p1: Char): Char
-        fun get(p0: String, p1: Double): Double
-        fun get(p0: String, p1: Float): Float
-        fun get(p0: String, p1: Int): Int
-        fun get(p0: String, p1: Long): Long
-        fun get(p0: String, p1: Short): Short
-        val objectStreamClass: ObjectStreamClass
     }
 }
 interface ObjectInputValidation {
@@ -589,16 +589,16 @@ class ObjectOutputStream : OutputStream, ObjectOutput, ObjectStreamConstants {
     fun writeUTF(p0: String)
     fun writeUnshared(p0: Any)
     abstract class PutField {
+        abstract fun put(p0: String, p1: Any)
+        abstract fun put(p0: String, p1: Boolean)
+        abstract fun put(p0: String, p1: Byte)
+        abstract fun put(p0: String, p1: Char)
+        abstract fun put(p0: String, p1: Double)
+        abstract fun put(p0: String, p1: Float)
+        abstract fun put(p0: String, p1: Int)
+        abstract fun put(p0: String, p1: Long)
+        abstract fun put(p0: String, p1: Short)
         constructor()
-        fun put(p0: String, p1: Any)
-        fun put(p0: String, p1: Boolean)
-        fun put(p0: String, p1: Byte)
-        fun put(p0: String, p1: Char)
-        fun put(p0: String, p1: Double)
-        fun put(p0: String, p1: Float)
-        fun put(p0: String, p1: Int)
-        fun put(p0: String, p1: Long)
-        fun put(p0: String, p1: Short)
     }
 }
 class ObjectStreamClass : Serializable {
@@ -668,12 +668,12 @@ class OptionalDataException : ObjectStreamException {
     val length: Int
 }
 abstract class OutputStream : Closeable, Flushable {
+    abstract fun write(p0: Int)
     constructor()
     fun close()
     fun flush()
     fun write(p0: ByteArray)
     fun write(p0: ByteArray, p1: Int, p2: Int)
-    fun write(p0: Int)
     companion object {
         fun nullOutputStream(): OutputStream
     }
@@ -900,12 +900,12 @@ class RandomAccessFile : DataOutput, DataInput, Closeable {
     val filePointer: Long
 }
 abstract class Reader : Readable, Closeable {
-    fun close()
+    abstract fun close()
+    abstract fun read(p0: CharArray, p1: Int, p2: Int): Int
     fun mark(p0: Int)
     fun markSupported(): Boolean
     fun read(): Int
     fun read(p0: CharArray): Int
-    fun read(p0: CharArray, p1: Int, p2: Int): Int
     fun read(p0: CharBuffer): Int
     fun ready(): Boolean
     fun reset()
@@ -1011,13 +1011,13 @@ class WriteAbortedException : ObjectStreamException {
     val message: String
 }
 abstract class Writer : Appendable, Closeable, Flushable {
+    abstract fun close()
+    abstract fun flush()
+    abstract fun write(p0: CharArray, p1: Int, p2: Int)
     fun append(p0: Char): Writer
     fun append(p0: CharSequence): Writer
     fun append(p0: CharSequence, p1: Int, p2: Int): Writer
-    fun close()
-    fun flush()
     fun write(p0: CharArray)
-    fun write(p0: CharArray, p1: Int, p2: Int)
     fun write(p0: Int)
     fun write(p0: String)
     fun write(p0: String, p1: Int, p2: Int)

@@ -9,7 +9,7 @@ interface ComparableTimeMark : TimeMark, Comparable<ComparableTimeMark> {
     /** Returns the duration elapsed between the [other] time mark and `this` time mark. */
     operator fun minus(other: ComparableTimeMark): Duration
     /** Compares this time mark with the [other] time mark for order. */
-    operator fun compareTo(other: ComparableTimeMark): Int
+    operator open fun compareTo(other: ComparableTimeMark): Int
     /** Returns `true` if two time marks from the same time source represent the same moment of time, and `false` otherwise, including the situation when the time marks were obtained from different time sources. */
     fun equals(other: Any?): Boolean
     fun hashCode(): Int
@@ -131,13 +131,13 @@ interface TimeMark {
     /** Returns the amount of time passed from this mark measured with the time source from which this mark was taken. */
     abstract fun elapsedNow(): Duration
     /** Returns a time mark on the same time source that is ahead of this time mark by the specified [duration]. */
-    operator fun plus(duration: Duration): TimeMark
+    operator open fun plus(duration: Duration): TimeMark
     /** Returns a time mark on the same time source that is behind this time mark by the specified [duration]. */
     open operator fun minus(duration: Duration): TimeMark
     /** Returns true if this time mark has passed according to the time source from which this mark was taken. */
-    fun hasPassedNow(): Boolean
+    open fun hasPassedNow(): Boolean
     /** Returns false if this time mark has not passed according to the time source from which this mark was taken. */
-    fun hasNotPassedNow(): Boolean
+    open fun hasNotPassedNow(): Boolean
 }
 /** Represents the amount of time one instant of time is away from another instant. */
 value class Duration(rawValue: Long) : Comparable<Duration> {

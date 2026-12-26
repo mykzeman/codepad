@@ -45,31 +45,31 @@ class BindException : SocketException {
     constructor(p0: String)
 }
 abstract class CacheRequest {
+    abstract fun abort()
+    abstract val body: OutputStream
     constructor()
-    fun abort()
-    val body: OutputStream
 }
 abstract class CacheResponse {
+    abstract val body: InputStream
+    abstract val headers: MutableMap
     constructor()
-    val body: InputStream
-    val headers: MutableMap
 }
 class ConnectException : SocketException {
     constructor()
     constructor(p0: String)
 }
 abstract class ContentHandler {
+    abstract fun getContent(p0: URLConnection): Any
     constructor()
-    fun getContent(p0: URLConnection): Any
     fun getContent(p0: URLConnection, p1: Array<Class>): Any
 }
 interface ContentHandlerFactory {
     fun createContentHandler(p0: String): ContentHandler
 }
 abstract class CookieHandler {
+    abstract fun get(p0: URI, p1: MutableMap): MutableMap
+    abstract fun put(p0: URI, p1: MutableMap)
     constructor()
-    fun get(p0: URI, p1: MutableMap): MutableMap
-    fun put(p0: URI, p1: MutableMap)
     companion object {
         fun getDefault(): CookieHandler
         fun setDefault(p0: CookieHandler)
@@ -211,7 +211,8 @@ class HttpRetryException : IOException {
     val reason: String
 }
 abstract class HttpURLConnection : URLConnection {
-    fun disconnect()
+    abstract fun disconnect()
+    abstract fun usingProxy(): Boolean
     fun getHeaderField(p0: Int): String
     fun getHeaderFieldDate(p0: String, p1: Long): Long
     fun getHeaderFieldKey(p0: Int): String
@@ -221,7 +222,6 @@ abstract class HttpURLConnection : URLConnection {
     fun setFixedLengthStreamingMode(p0: Long)
     fun setInstanceFollowRedirects(p0: Boolean)
     fun setRequestMethod(p0: String)
-    fun usingProxy(): Boolean
     val errorStream: InputStream
     val instanceFollowRedirects: Boolean
     val permission: Permission
@@ -372,11 +372,11 @@ class InterfaceAddress {
     val networkPrefixLength: Short
 }
 abstract class JarURLConnection : URLConnection {
+    abstract val jarFile: JarFile
     val attributes: Attributes
     val certificates: Array<Certificate>
     val entryName: String
     val jarEntry: JarEntry
-    val jarFile: JarFile
     val jarFileURL: URL
     val mainAttributes: Attributes
     val manifest: Manifest
@@ -463,9 +463,9 @@ class Proxy {
     }
 }
 abstract class ProxySelector {
+    abstract fun connectFailed(p0: URI, p1: SocketAddress, p2: IOException)
+    abstract fun select(p0: URI): MutableList
     constructor()
-    fun connectFailed(p0: URI, p1: SocketAddress, p2: IOException)
-    fun select(p0: URI): MutableList
     companion object {
         fun getDefault(): ProxySelector
         fun of(p0: InetSocketAddress): ProxySelector
@@ -473,21 +473,21 @@ abstract class ProxySelector {
     }
 }
 abstract class ResponseCache {
+    abstract fun get(p0: URI, p1: String, p2: MutableMap): CacheResponse
+    abstract fun put(p0: URI, p1: URLConnection): CacheRequest
     constructor()
-    fun get(p0: URI, p1: String, p2: MutableMap): CacheResponse
-    fun put(p0: URI, p1: URLConnection): CacheRequest
     companion object {
         fun getDefault(): ResponseCache
         fun setDefault(p0: ResponseCache)
     }
 }
 abstract class SecureCacheResponse : CacheResponse {
+    abstract val cipherSuite: String
+    abstract val localCertificateChain: MutableList
+    abstract val localPrincipal: Principal
+    abstract val peerPrincipal: Principal
+    abstract val serverCertificateChain: MutableList
     constructor()
-    val cipherSuite: String
-    val localCertificateChain: MutableList
-    val localPrincipal: Principal
-    val peerPrincipal: Principal
-    val serverCertificateChain: MutableList
     val sslSession: Optional
 }
 class ServerSocket : Closeable {
@@ -731,8 +731,8 @@ class URLClassLoader : SecureClassLoader, Closeable {
     }
 }
 abstract class URLConnection {
+    abstract fun connect()
     fun addRequestProperty(p0: String, p1: String)
-    fun connect()
     fun getContent(p0: Array<Class>): Any
     fun getHeaderField(p0: Int): String
     fun getHeaderField(p0: String): String

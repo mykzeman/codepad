@@ -750,7 +750,7 @@ interface MatchResult {
     /** A list of matched indexed group values. */
     val groupValues: List<String>
     /** An instance of [MatchResult.Destructured] wrapper providing components for destructuring assignment of group values. */
-    val destructured: Destructured
+    open val destructured: Destructured
     /** Returns a new [MatchResult] with the results for the next match, starting at the position at which the last match ended (at the character after the last matched character). */
     fun next(): MatchResult?
     /** Provides components for destructuring assignment of group values. */

@@ -100,9 +100,11 @@ public class JavaStubs {
             if (isGetter) omit(m);
             // Kotlin also lets you write `x.y = z` for `x.setY(z)`.
             if (m.getName().matches("(set|is)[A-Z].*")) omitted.add(property(m.getName().replaceFirst("set|is", "")));
-            (isStatic ? statics : members).add(isGetter
+            // In an interface, "open" marks what needn't be overridden.
+            String modifier = m.isDefault() ? "open " : Modifier.isAbstract(m.getModifiers()) && !type.isInterface() ? "abstract " : "";
+            (isStatic ? statics : members).add(modifier + (isGetter
                 ? "val " + property(m.getName().substring(3)) + ": " + result
-                : "fun " + quoted(m.getName()) + parameters(m) + (result.isEmpty() ? "" : ": " + result));
+                : "fun " + quoted(m.getName()) + parameters(m) + (result.isEmpty() ? "" : ": " + result)));
         }
         for (Field f : type.getDeclaredFields()) {
             if (!isPublic(f.getModifiers())) omit(f);

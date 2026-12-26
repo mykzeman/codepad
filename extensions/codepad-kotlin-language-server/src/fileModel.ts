@@ -373,6 +373,16 @@ export class FileModel {
     return found;
   }
 
+  /** An object expression, or a companion without a name, by where it starts. */
+  containerAt(start: number): KotlinSymbol | undefined {
+    return this.binder.containers.get(start);
+  }
+
+  /** A type from the declaration of something `inheritor` inherits, with the type arguments it inherits it with. */
+  asMemberOf(type: Type | undefined, member: KotlinSymbol, inheritor: KotlinSymbol): Type | undefined {
+    return this.types.substitute(type, this.classBindings(member, this.instanceOf(inheritor)));
+  }
+
   /** Where the type of something in this file comes from, if it isn't written down. */
   originOf(symbol: KotlinSymbol): Origin | undefined {
     return this.binder.origins.get(symbol.nameStart);
@@ -866,8 +876,8 @@ export class FileModel {
     });
   }
 
-  /** What a call calls, if there's nothing else of that name that it could be calling instead. */
-  onlyCallable(node: ast.CallExpression): Call | undefined {
+  /** Every function and class that a call could mean by its name. Undefined if there may be others that aren't known. */
+  callables(node: ast.CallExpression): Call[] | undefined {
     const name = calledName(node.callee);
     const use = name && this.useStartingAt(name.start);
     if (!use || this.isOpenEnded(use.scope, use.start)) {
@@ -888,7 +898,9 @@ export class FileModel {
       found.push(...this.membersOf(target).filter((s) => s.name === use.name), ...this.extensionsOf(target.type, use.name, use));
     }
     const symbols = distinct(found);
-    return symbols.length === 1 ? this.callsTo(symbols, node, use)[0] : undefined;
+    const calls = this.callsTo(symbols, node, use);
+    // Anything else may be a variable that holds a function.
+    return calls.length > 0 && calls.length === symbols.length ? calls : undefined;
   }
 
   /** The type of what a name refers to, as used there. */

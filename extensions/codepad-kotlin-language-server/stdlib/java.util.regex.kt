@@ -8,16 +8,16 @@ import java.util.stream.Stream
 interface MatchResult {
     fun end(): Int
     fun end(p0: Int): Int
-    fun end(p0: String): Int
     fun group(): String
     fun group(p0: Int): String
-    fun group(p0: String): String
     fun groupCount(): Int
-    fun hasMatch(): Boolean
-    fun namedGroups(): MutableMap
     fun start(): Int
     fun start(p0: Int): Int
-    fun start(p0: String): Int
+    open fun end(p0: String): Int
+    open fun group(p0: String): String
+    open fun hasMatch(): Boolean
+    open fun namedGroups(): MutableMap
+    open fun start(p0: String): Int
 }
 class Matcher : MatchResult {
     fun appendReplacement(p0: StringBuffer, p1: String): Matcher
