@@ -1,39 +1,9 @@
 import type * as ast from "./ast";
+import { Binder, calledName, dottedName, unlabeled, type Cast, type LambdaUse, type Origin, type Scope, type Use } from "./binder";
 import { parseKotlin } from "./parser";
 import { isSameSymbol, isStatic, isType, type Project } from "./project";
-import { SymbolReader, plainName, readSourceFile, typePath, type FileOptions, type KotlinSymbol, type SourceFile, type TypePath } from "./symbols";
-
-/** A name being used, rather than declared. */
-export interface Use {
-  /** Without backticks. */
-  readonly name: string;
-  readonly start: number;
-  readonly end: number;
-  readonly scope: Scope;
-  readonly role: "value" | "call" | "type" | "import" | "argumentName" | "infix";
-  /** What comes before the dot. */
-  readonly receiver?: ast.Expression;
-  /** For a type or import, the parts before this one. */
-  readonly prefix?: TypePath;
-  /** For a call. */
-  readonly argumentCount?: number;
-  /** After "::", which gives members without needing an instance. */
-  readonly isReference?: boolean;
-  /** For an argument's name, the function being called. */
-  readonly callee?: ast.Expression;
-}
-
-/** Where names are looked up, from the inside out. */
-export interface Scope {
-  readonly parent?: Scope;
-  readonly locals: { readonly symbol: KotlinSymbol; readonly visibleFrom: number }[];
-  /** For the body of a class or object. */
-  readonly container?: KotlinSymbol;
-  /** For an extension, the type it extends. */
-  readonly receiver?: TypePath;
-  /** For an extension or class, what `this@label` calls it. */
-  readonly label?: string;
-}
+import { plainName, readSourceFile, readType, type FileOptions, type KotlinSymbol, type ParameterInfo, type SourceFile, type TypePath, type TypeRef } from "./symbols";
+import { Types, variableKey, withNull, type Bindings, type FunctionType, type Type } from "./types";
 
 export interface Resolution {
   readonly symbols: readonly KotlinSymbol[];
@@ -43,27 +13,50 @@ export interface Resolution {
 
 /** What comes before a dot. */
 export type Target =
-  | { readonly kind: "instance" | "static"; readonly type: KotlinSymbol }
+  | { readonly kind: "instance"; readonly type: Type }
+  | { readonly kind: "static"; readonly symbol: KotlinSymbol }
   | { readonly kind: "package"; readonly name: string };
 
 const NOTHING: Resolution = { symbols: [], isCertain: true };
 /** Enough for real code, and stops a variable whose value depends on itself. */
-const MAX_TYPE_DEPTH = 30;
+const MAX_TYPE_DEPTH = 60;
+
+const OPERATOR_FUNCTIONS: Readonly<Record<string, string>> = {
+  "+": "plus", "-": "minus", "*": "times", "/": "div", "%": "rem", "..": "rangeTo", "..<": "rangeUntil",
+};
+const BOOLEAN_OPERATORS = new Set(["==", "!=", "===", "!==", "<", ">", "<=", ">=", "&&", "||", "in", "!in"]);
+
+/** A function as one call uses it. */
+interface Call {
+  readonly symbol: KotlinSymbol;
+  readonly receiver?: Type;
+  readonly arguments: readonly ast.Argument[];
+  readonly typeArguments: readonly (Type | undefined)[];
+  /** Where the arguments' parameter can't be told from their order. */
+  readonly trailing?: ast.Argument;
+}
+
+export interface Signature {
+  readonly symbol: KotlinSymbol;
+  readonly parameter?: number;
+  /** Whether the arguments so far suit it. */
+  readonly isFitting: boolean;
+}
+
+/** How deep one question about types has led, across all files. */
+let depth = 0;
 
 /** One file's names, and what each means given the rest of the project. */
 export class FileModel {
   readonly tree: ast.KotlinFile;
   readonly file: SourceFile;
-  readonly uses: Use[] = [];
-  /** Everything the file declares, including local variables. */
-  readonly declared: KotlinSymbol[] = [];
-
-  private readonly reader: SymbolReader;
-  private readonly usesByStart = new Map<number, Use>();
-  /** Symbols of the file's classes and their members, by where the name starts. */
-  private readonly members = new Map<number, KotlinSymbol>();
-  private readonly initializers = new Map<KotlinSymbol, ast.Expression>();
-  private typeDepth = 0;
+  readonly types: Types;
+  private readonly binder: Binder;
+  private readonly targets = new Map<ast.Node, Target | undefined>();
+  private readonly symbolTypes = new Map<KotlinSymbol, Type | undefined>();
+  private readonly lambdaTypes = new Map<ast.LambdaExpression, FunctionType | undefined>();
+  /** Set when a type was given up on for depending on itself, so that it isn't remembered. */
+  private isCutShort = false;
 
   constructor(
     readonly project: Project,
@@ -73,20 +66,37 @@ export class FileModel {
   ) {
     this.tree = parseKotlin(source, options).file;
     this.file = readSourceFile(uri, source, this.tree, options);
-    this.reader = new SymbolReader(source, this.file);
-    this.file.symbols.forEach((s) => this.addMember(s));
-    this.walkFile();
+    this.types = new Types(project);
+    this.binder = new Binder(this.tree, this.file, source);
+  }
+
+  get uses(): readonly Use[] {
+    return this.binder.uses;
+  }
+
+  /** Everything the file declares, including local variables. */
+  get declared(): readonly KotlinSymbol[] {
+    return this.binder.declared;
+  }
+
+  /** Every call of something with a name, outer ones first. */
+  get calls(): readonly ast.CallExpression[] {
+    return [...this.binder.callsByCallee.values()];
   }
 
   useAt(offset: number): Use | undefined {
     return this.uses.find((u) => u.start <= offset && offset <= u.end);
   }
 
+  useStartingAt(offset: number): Use | undefined {
+    return this.binder.usesByStart.get(offset);
+  }
+
   declarationAt(offset: number): KotlinSymbol | undefined {
     return this.declared.find((s) => s.nameStart <= offset && offset <= s.nameEnd);
   }
 
-  // --- Meaning ---
+  // --- What names refer to ---
 
   resolve(use: Use): Resolution {
     switch (use.role) {
@@ -98,8 +108,6 @@ export class FileModel {
           : this.unqualified(use);
       case "argumentName":
         return this.argumentName(use);
-      case "infix":
-        return this.byNameOnly(use);
       default:
         return use.receiver ? this.qualified(use, use.receiver) : this.unqualified(use);
     }
@@ -111,9 +119,9 @@ export class FileModel {
       if (!level) {
         return NOTHING; // Imported from a library we don't know.
       }
-      const found = this.pick(level, use);
+      const found = this.pick(this.applicable(level, use), use);
       if (found.length > 0) {
-        return certain(found);
+        return certain(this.fitting(found, use));
       }
       functionsOnly.push(...level.filter((s) => s.kind === "function"));
     }
@@ -130,6 +138,17 @@ export class FileModel {
     return this.byNameOnly(use);
   }
 
+  /** Without the extensions of anything that isn't "this" here, unless that leaves nothing. */
+  private applicable(symbols: KotlinSymbol[], { scope, start }: Use): KotlinSymbol[] {
+    if (!symbols.some((s) => s.receiver)) {
+      return symbols;
+    }
+    const ranks = this.thisTypes(scope, start).map((t) => this.extensionRank(t));
+    const rank = (s: KotlinSymbol) => (s.receiver === undefined ? 0 : Math.min(...ranks.map((rankOf) => rankOf(s) ?? Infinity)));
+    const found = symbols.filter((s) => rank(s) < Infinity).sort((a, b) => rank(a) - rank(b));
+    return found.length > 0 ? found : symbols;
+  }
+
   private qualified(use: Use, receiver: ast.Expression): Resolution {
     const target = this.typeOf(receiver);
     if (!target) {
@@ -139,26 +158,49 @@ export class FileModel {
       return certain(this.pick(this.project.inPackage(target.name, this.file, use.name), use));
     }
     const named = (symbols: readonly KotlinSymbol[]) => this.pick(symbols.filter((s) => s.name === use.name), use);
-    const members = named([...this.membersOf(target), ...(use.isReference ? this.project.instanceMembers(target.type) : [])]);
+    // After "::", a class's name gives its members too.
+    const type = target.kind === "instance" ? target.type : use.isReference ? this.instanceOf(target.symbol) : undefined;
+    const members = named([...this.membersOf(target), ...(target.kind === "static" && type ? this.membersOf({ kind: "instance", type }) : [])]);
     if (members.length > 0) {
-      return certain(this.nearest(members));
+      return certain(this.fitting(nearest(members), use));
     }
-    const names = typeNames(this.project.hierarchy(target.type).types);
-    const extensions = this.project.membersNamed(use.name).concat(this.file.symbols);
-    const usable = named(extensions.filter((s) => s.receiver && names.has(s.receiver) && !s.parent && this.project.isVisible(s, this.file)));
+    const extensions = type ? named(this.extensionsOf(type, use.name, use)) : [];
     // Failing that, it may have been checked to be something more specific.
-    return usable.length > 0 ? certain(usable) : this.byNameOnly(use);
+    return extensions.length > 0 ? certain(this.fitting(extensions, use, type)) : this.byNameOnly(use);
   }
 
-  /** An override hides what it overrides. */
-  private nearest(members: readonly KotlinSymbol[]): KotlinSymbol[] {
-    return members.filter((m) => m.parent === members[0].parent);
+  /** Tells which extensions can be used on something of this type, and how specific they are: lower is more so. */
+  extensionRank(type: Type): (symbol: KotlinSymbol) => number | undefined {
+    const ranks = new Map<string, number>([["Any", 1000]]);
+    [...this.types.hierarchy(type).map((t) => t.symbol.name), ...(type.kind === "function" ? ["Function"] : [])].forEach((n, i) => ranks.set(n, ranks.get(n) ?? i));
+    return (s) => {
+      const rank = s.receiver === undefined ? undefined : ranks.get(s.receiver);
+      return rank !== undefined && this.types.accepts(withNull(this.types.declared(s.receiverType, s), true), type) ? rank : undefined;
+    };
+  }
+
+  /** Extensions that a value of this type has, those for the most specific type first. Without a name, also those that need an import. */
+  extensionsOf(type: Type, name?: string, use?: Use): KotlinSymbol[] {
+    const rankOf = this.extensionRank(type);
+    const candidates =
+      name === undefined
+        ? this.project.extensions(this.file)
+        : [...this.file.symbols, ...this.project.membersNamed(name).filter((s) => s.file.uri !== this.file.uri)].filter((s) => s.name === name && this.project.isVisible(s, this.file));
+    // Extensions may be members of something that's "this" where they're used.
+    const scoped = use ? this.thisTypes(use.scope, use.start).flatMap((t) => this.membersOf({ kind: "instance", type: t })) : [];
+    return [...scoped.filter((s) => name === undefined || s.name === name), ...candidates.filter((s) => !s.parent)]
+      .flatMap((symbol) => {
+        const rank = rankOf(symbol);
+        return rank === undefined ? [] : [{ symbol, rank }];
+      })
+      .sort((a, b) => a.rank - b.rank)
+      .map((c) => c.symbol);
   }
 
   private byNameOnly(use: Use): Resolution {
     const own = this.file.symbols.filter((s) => s.receiver);
     const others = this.project.membersNamed(use.name).filter((s) => s.file.uri !== this.file.uri);
-    const local = [...this.members.values()].filter((s) => s.parent);
+    const local = [...this.binder.members.values()].filter((s) => s.parent);
     const candidates = [...own, ...local, ...others].filter(
       (s) => s.name === use.name && (s.file.uri === this.file.uri || !s.modifiers.includes("private")) && this.project.isVisible(s, this.file),
     );
@@ -167,7 +209,7 @@ export class FileModel {
 
   private argumentName(use: Use): Resolution {
     const callee = calledName(use.callee!);
-    const calleeUse = callee && this.usesByStart.get(callee.start);
+    const calleeUse = callee && this.useStartingAt(callee.start);
     if (!calleeUse) {
       return NOTHING;
     }
@@ -195,16 +237,38 @@ export class FileModel {
     return callable.length > 0 ? callable : [...symbols];
   }
 
+  /** Of overloads, those whose parameters suit the arguments, and extend the most specific type. */
+  private fitting(symbols: KotlinSymbol[], use: Use, receiver?: Type): KotlinSymbol[] {
+    if (symbols.length < 2 || (use.role !== "infix" && (use.role !== "call" || use.argumentCount === undefined))) {
+      return symbols;
+    }
+    const nearestReceiver = receiver ? symbols.filter((s) => s.receiver === symbols[0].receiver) : symbols;
+    const args = use.role === "infix" ? this.infixArguments(use) : this.binder.callsByCallee.get(use.start)?.arguments;
+    if (!args) {
+      return nearestReceiver;
+    }
+    // Lambdas are left out, as what they give depends on which function it is.
+    const suits = (s: KotlinSymbol) => this.matches({ symbol: s, receiver, arguments: args, typeArguments: [], trailing: this.trailingOf(use.start) }, false);
+    const found = symbols.filter(suits);
+    return found.length > 0 ? found.filter((s) => s.receiver === found[0].receiver) : nearestReceiver;
+  }
+
+  private infixArguments(use: Use): ast.Argument[] {
+    const node = [...this.binder.infixes.values()].find((n) => n.left === use.receiver);
+    return node ? [{ value: node.right, start: node.right.start, end: node.right.end }] : [];
+  }
+
   /** Names usable on their own, nearest first. An undefined level hides everything after it. */
   *levels(scope: Scope | undefined, offset: number, name?: string): Generator<KotlinSymbol[] | undefined> {
     const named = (symbols: KotlinSymbol[]) => (name === undefined ? symbols : symbols.filter((s) => s.name === name));
     let hasInstance = true;
     for (; scope; scope = scope.parent) {
-      const { locals, receiver, container } = scope;
+      const { locals, container } = scope;
       if (locals.length > 0) {
-        yield named(locals.filter((l) => l.visibleFrom <= offset).map((l) => l.symbol).reverse());
+        const visible = named(locals.filter((l) => l.visibleFrom <= offset).map((l) => l.symbol).reverse());
+        yield visible.filter((s) => !isImplicit(s) || this.lambdaTakesOne(scope!));
       }
-      const extended = receiver && this.typeInScope(receiver, scope, offset);
+      const extended = this.types.classOf(this.receiverOf(scope, offset));
       if (extended) {
         yield named(this.project.instanceMembers(extended));
       }
@@ -220,150 +284,421 @@ export class FileModel {
     yield* this.project.visibleFrom(this.file, name);
   }
 
-  /** Names of the types that `this` is known to have at a scope. */
-  receiverTypes(scope: Scope | undefined, offset: number): Set<string> {
-    const names = new Set<string>();
+  /** Whether a lambda has an `it`. */
+  private lambdaTakesOne({ lambda }: Scope): boolean {
+    const type = lambda && this.lambdaType(lambda);
+    return !type || type.parameters.length === 1;
+  }
+
+  /** What `this` is in the body of an extension, or of a lambda such as that of `apply`. */
+  private receiverOf({ receiver, lambda, parent }: Scope, offset: number): Type | undefined {
+    return receiver ? this.typeAt(receiver, parent, offset) : lambda && this.lambdaType(lambda)?.receiver;
+  }
+
+  /** Every `this` there is at a scope, innermost first. */
+  thisTypes(scope: Scope | undefined, offset: number): Type[] {
+    const found: Type[] = [];
     for (; scope; scope = scope.parent) {
-      const type = scope.container ?? (scope.receiver && this.typeInScope(scope.receiver, scope, offset));
+      const type = scope.container ? this.instanceOf(scope.container) : this.receiverOf(scope, offset);
       if (type) {
-        typeNames(this.project.hierarchy(type).types).forEach((n) => names.add(n));
-      } else if (scope.receiver) {
-        names.add(scope.receiver[scope.receiver.length - 1]).add("Any");
+        found.push(type);
       }
     }
-    return names;
+    return found;
   }
 
   /** Members that can follow a dot, other than extensions. */
   membersOf(target: Exclude<Target, { kind: "package" }>): KotlinSymbol[] {
     if (target.kind === "static") {
-      return this.project.statics(target.type);
+      return this.project.statics(target.symbol);
     }
-    const { type } = target;
-    const nested = type.kind === "object" ? this.project.statics(type).filter(isStatic) : [];
-    return [...this.project.instanceMembers(type), ...nested];
+    const symbol = this.types.classOf(target.type);
+    if (!symbol) {
+      return [];
+    }
+    const nested = symbol.kind === "object" ? this.project.statics(symbol).filter(isStatic) : [];
+    return [...this.project.instanceMembers(symbol), ...nested];
   }
 
-  /** What an expression is, as far as that can be told without working out generic types. */
+  /** Every function or class that a call could mean, going by name alone. */
+  called(calleeStart: number): readonly KotlinSymbol[] {
+    const use = this.useStartingAt(calleeStart);
+    const { symbols, isCertain } = use ? this.unnarrowed({ ...use, argumentCount: undefined }) : NOTHING;
+    return isCertain ? symbols : [];
+  }
+
+  private unnarrowed(use: Use): Resolution {
+    const target = use.receiver && this.typeOf(use.receiver);
+    if (target?.kind !== "instance") {
+      return this.resolve(use);
+    }
+    const members = this.membersOf(target).filter((s) => s.name === use.name && s.kind === "function");
+    return certain(members.length > 0 ? members : this.extensionsOf(target.type, use.name, use).filter((s) => s.kind === "function"));
+  }
+
+  // --- Types ---
+
+  /** What an expression is. Undefined if that can't be told. */
   typeOf(node: ast.Expression): Target | undefined {
-    if (this.typeDepth > MAX_TYPE_DEPTH) {
+    return this.once(this.targets, node, () => this.computeTarget(node));
+  }
+
+  /** The type of an expression that is a value. */
+  valueType(node: ast.Statement | undefined): Type | undefined {
+    if (!node || node.kind === "assignment" || isDeclaration(node)) {
+      return node && this.types.builtin("Unit");
+    }
+    const target = this.typeOf(node);
+    if (target?.kind === "static") {
       return undefined;
     }
-    this.typeDepth++;
+    return target?.kind === "instance" ? target.type : undefined;
+  }
+
+  /** Remembers answers, and gives up on questions that depend on their own answer. */
+  private once<K, V>(known: Map<K, V | undefined>, key: K, compute: () => V | undefined): V | undefined {
+    if (known.has(key)) {
+      return known.get(key);
+    }
+    if (depth >= MAX_TYPE_DEPTH) {
+      this.isCutShort = true;
+      return undefined;
+    }
+    known.set(key, undefined);
+    depth++;
     try {
-      return this.computeType(node);
+      const found = compute();
+      if (this.isCutShort) {
+        known.delete(key);
+      } else {
+        known.set(key, found);
+      }
+      return found;
     } finally {
-      this.typeDepth--;
+      depth--;
+      if (depth === 0) {
+        this.isCutShort = false;
+      }
     }
   }
 
-  private computeType(node: ast.Expression): Target | undefined {
+  private computeTarget(node: ast.Expression): Target | undefined {
     switch (node.kind) {
       case "parenthesized":
         return this.typeOf(node.expression);
-      case "unary":
-        return node.operator === "!!" ? this.typeOf(node.operand) : undefined;
-      case "typeCheck":
-        return node.operator === "as" || node.operator === "as?" ? this.instanceAt(node.type) : undefined;
+      case "labeled":
+        return this.typeOf(node.expression);
+      case "name":
+        return this.typeOfUse(node.start, node) ?? this.packageAt(node);
+      case "member":
+        return (node.name && this.typeOfUse(node.name.start, node)) ?? this.packageAt(node);
+      default:
+        return instance(this.computeType(node));
+    }
+  }
+
+  private computeType(node: ast.Expression): Type | undefined {
+    const { types } = this;
+    switch (node.kind) {
+      case "literal":
+        return this.literalType(node);
       case "string":
-        return instance(this.project.find(["kotlin", "String"], this.file)[0]);
+        return types.builtin("String");
+      case "unary": {
+        const operand = this.valueType(node.operand);
+        return node.operator === "!" ? types.builtin("Boolean") : node.operator === "!!" ? withNull(operand, false) : operand;
+      }
+      case "typeCheck": {
+        if (node.operator === "is" || node.operator === "!is") {
+          return types.builtin("Boolean");
+        }
+        const type = this.typeAt(readType(node.type), this.useStartingAt(node.type.start)?.scope, node.type.start);
+        return withNull(type, node.operator === "as?" || type?.isNullable === true);
+      }
       case "this":
       case "super":
         return this.typeOfThis(node);
-      case "call": {
-        const callee = calledName(node.callee);
-        return callee && this.typeOfUse(callee.start, true);
+      case "binary":
+        return this.binaryType(node);
+      case "call":
+        return this.callType(node);
+      case "index": {
+        const receiver = this.valueType(node.receiver);
+        return receiver && this.memberCall(receiver, "get", node.indices);
       }
-      case "name":
-        return this.typeOfUse(node.start) ?? this.packageAt(node);
-      case "member":
-        return (node.name && this.typeOfUse(node.name.start)) ?? this.packageAt(node);
+      case "lambda": {
+        const expected = this.lambdaType(node);
+        const parameters = node.parameters?.map((p) => (p.name ? this.originType(this.binder.origins.get(p.name.start)) : undefined)) ?? expected?.parameters ?? [];
+        return { kind: "function", receiver: expected?.receiver, parameters, returns: this.lastValue(node.statements), isNullable: false };
+      }
+      case "block":
+        return this.lastValue(node.statements);
+      case "if":
+        return node.elseBranch ? types.join(this.valueType(node.thenBranch), this.valueType(node.elseBranch)) : types.builtin("Unit");
+      case "when":
+        return this.joinAll(node.entries.map((e) => this.valueType(e.body)));
+      case "try":
+        return this.joinAll([node.body, ...node.catches.map((c) => c.body)].map((b) => this.valueType(b)));
+      case "return":
+      case "throw":
+      case "break":
+      case "continue":
+        return types.builtin("Nothing");
+      case "object": {
+        const symbol = this.binder.containers.get(node.start);
+        return symbol && { kind: "class", symbol, arguments: [], isNullable: false };
+      }
+      case "reference":
+        return this.referenceType(node);
       default:
         return undefined;
     }
   }
 
-  private typeOfUse(start: number, isCall = false): Target | undefined {
-    const use = this.usesByStart.get(start);
+  private joinAll(found: readonly (Type | undefined)[]): Type | undefined {
+    return found.reduce((a, b) => this.types.join(a, b));
+  }
+
+  private lastValue(statements: readonly ast.Statement[]): Type | undefined {
+    return statements.length > 0 ? this.valueType(statements[statements.length - 1]) : this.types.builtin("Unit");
+  }
+
+  private literalType({ type, start, end }: ast.LiteralExpression): Type | undefined {
+    const text = this.source.slice(start, end);
+    switch (type) {
+      case "char":
+        return this.types.builtin("Char");
+      case "boolean":
+        return this.types.builtin("Boolean");
+      case "null":
+        return withNull(this.types.builtin("Nothing"), true);
+      default: {
+        const isHex = /^0[xX]/.test(text);
+        const isUnsigned = /[uU]L?$/.test(text);
+        const isLong = text.endsWith("L") || (!isHex && Number(text.replace(/[_uU]/g, "")) > (isUnsigned ? 0xffffffff : 0x7fffffff));
+        const whole = `${isUnsigned ? "U" : ""}${isLong ? "Long" : "Int"}`;
+        const isFraction = !isHex && !/^0[bB]/.test(text) && /[.eEfF]/.test(text);
+        return this.types.builtin(!isFraction ? whole : /[fF]$/.test(text) ? "Float" : "Double");
+      }
+    }
+  }
+
+  private binaryType({ operator, left, right }: ast.BinaryExpression): Type | undefined {
+    if (BOOLEAN_OPERATORS.has(operator)) {
+      return this.types.builtin("Boolean");
+    }
+    const receiver = this.valueType(left);
+    if (operator === "?:") {
+      const other = this.valueType(right);
+      return receiver && other ? withNull(this.types.join(withNull(receiver, false), other), other.isNullable) : receiver && withNull(receiver, false);
+    }
+    const name = OPERATOR_FUNCTIONS[operator] ?? operator;
+    return receiver && this.memberCall(receiver, name.replaceAll("`", ""), [right]);
+  }
+
+  /** The type of `receiver.name(...)`, for calls that aren't written that way. */
+  private memberCall(receiver: Type, name: string, values: readonly ast.Expression[]): Type | undefined {
+    const args = values.map((value) => ({ value, start: value.start, end: value.end }));
+    const members = this.membersOf({ kind: "instance", type: receiver }).filter((s) => s.name === name && s.kind === "function");
+    const candidates = [...nearest(members), ...this.extensionsOf(receiver, name)].filter((s) => s.kind === "function" && takes(s, args.length));
+    const calls = candidates.map((symbol): Call => ({ symbol, receiver, arguments: args, typeArguments: [] }));
+    const call = calls.find((c) => this.matches(c, true)) ?? calls[0];
+    return call && this.resultOf(call);
+  }
+
+  private typeOfUse(start: number, node: ast.Expression): Target | undefined {
+    const use = this.useStartingAt(start);
     const { symbols, isCertain } = use ? this.resolve(use) : NOTHING;
     const [symbol] = symbols;
-    if (!symbol || !isCertain) {
-      return undefined;
+    if (!use || !symbol || !isCertain) {
+      return use && instance(this.castOf(node, use, undefined));
     }
     if (symbol.kind === "object" || symbol.kind === "enumEntry") {
-      return instance(symbol);
+      return instance(this.instanceOf(symbol));
     }
     if (isType(symbol)) {
-      return symbol.kind === "typeParameter" ? undefined : { kind: isCall ? "instance" : "static", type: symbol };
+      const companion = symbol.members.find((m) => m.modifiers.includes("companion"));
+      return symbol.kind === "typeParameter" ? undefined : { kind: "static", symbol: companion && use.isReference ? companion : symbol };
     }
-    if (isCall && symbol.kind !== "function") {
-      return undefined; // Calls a value, which has a function type.
-    }
-    return this.typeOfValue(symbol);
-  }
-
-  /** The type of a variable, or of what a function returns. */
-  private typeOfValue(symbol: KotlinSymbol): Target | undefined {
-    const { type, calls, file, parent } = symbol;
-    const initializer = this.initializers.get(symbol);
-    if (type) {
-      const scope = this.scopes.get(symbol);
-      return instance(scope ? this.typeInScope(type, scope, symbol.nameStart) : this.project.resolveType(type, file, parent));
-    }
-    if (initializer) {
-      const target = this.typeOf(initializer);
-      return target?.kind === "instance" ? target : undefined;
-    }
-    const called = calls && this.project.resolvePath(calls, file, parent, (s) => isType(s) || (s.kind === "function" && !s.receiver));
-    if (!called || this.typeDepth > MAX_TYPE_DEPTH) {
+    if (symbol.kind === "function") {
       return undefined;
     }
-    if (isType(called)) {
-      return instance(called);
+    const type = this.typeAsMember(symbol, use);
+    return instance(this.castOf(node, use, type));
+  }
+
+  /** The type of a property or function result, given what it's used on. */
+  private typeAsMember(symbol: KotlinSymbol, use: Use): Type | undefined {
+    const type = this.typeOfSymbol(symbol);
+    const target = use.receiver && this.typeOf(use.receiver);
+    const receiver = target?.kind === "instance" ? target.type : this.implicitReceiver(symbol, use);
+    const isSafe = target?.kind === "instance" && target.type.isNullable && !this.isPlainDot(use);
+    const found = this.inReceiver(type, symbol, receiver);
+    return isSafe ? withNull(found, true) : found;
+  }
+
+  private isPlainDot({ start }: Use): boolean {
+    return !this.source.slice(0, start).trimEnd().endsWith("?.");
+  }
+
+  /** Fills in the type parameters of the class a member is in, and those of an extension. */
+  private inReceiver(type: Type | undefined, symbol: KotlinSymbol, receiver: Type | undefined): Type | undefined {
+    if (!receiver || !type) {
+      return type;
     }
-    this.typeDepth++;
-    try {
-      return this.typeOfValue(called);
-    } finally {
-      this.typeDepth--;
+    const bindings = this.classBindings(symbol, receiver);
+    if (symbol.receiverType && symbol.typeParameters.length > 0) {
+      symbol.typeParameters.forEach((p) => bindings.set(variableKey(symbol, p.nameStart), undefined));
+      this.types.bind(this.types.declared(symbol.receiverType, symbol), receiver, bindings);
+    }
+    return this.types.substitute(type, bindings);
+  }
+
+  private classBindings({ parent }: KotlinSymbol, receiver: Type | undefined): Bindings {
+    const seen = parent && receiver && this.types.asSuper(receiver, parent);
+    return seen ? this.types.argumentsOf(seen) : new Map();
+  }
+
+  /** The `this` that a name used on its own belongs to. */
+  private implicitReceiver(symbol: KotlinSymbol, { scope, start }: Use): Type | undefined {
+    if (!symbol.parent && !symbol.receiverType) {
+      return undefined;
+    }
+    const wanted = symbol.receiverType && withNull(this.types.declared(symbol.receiverType, symbol), true);
+    return this.thisTypes(scope, start).find((t) => (wanted ? this.types.accepts(wanted, t) : this.types.asSuper(t, symbol.parent!) !== undefined));
+  }
+
+  /** `type`, or something more specific if a check around the name says so. */
+  private castOf(node: ast.Expression, use: Use, type: Type | undefined): Type | undefined {
+    const name = dottedName(node);
+    const first = name?.split(".")[0];
+    let found = type;
+    for (let scope: Scope | undefined = use.scope; name && scope; scope = scope.parent) {
+      const cast: Cast | undefined = scope.casts?.findLast((c) => c.name === name && c.visibleFrom <= use.start);
+      if (cast) {
+        return cast.type ? (this.narrowed(this.typeAt(cast.type, scope.parent, cast.offset), type) ?? found) : withNull(found, false);
+      }
+      if (scope.locals.some((l) => l.symbol.name === first && l.visibleFrom <= use.start)) {
+        break; // Checks further out are about something else of that name.
+      }
+      found = type;
+    }
+    return found;
+  }
+
+  /** `is Some` leaves out the type arguments that follow from what it was before: an `Option<Int>` is then a `Some<Int>`. */
+  private narrowed(to: Type | undefined, from: Type | undefined): Type | undefined {
+    const inner = to?.kind === "class" && to.arguments.length < to.symbol.typeParameters.length ? this.instanceOf(to.symbol) : undefined;
+    const seen = inner && from?.kind === "class" && this.types.asSuper(inner, from.symbol);
+    if (to?.kind !== "class" || !seen) {
+      return to;
+    }
+    const bindings: Bindings = new Map(to.symbol.typeParameters.map((p) => [variableKey(to.symbol, p.nameStart), undefined]));
+    this.types.bind(seen, from, bindings);
+    return this.types.substitute(inner, bindings);
+  }
+
+  /** The type of a variable, or of what a function returns, as its declaration has it. */
+  typeOfSymbol(symbol: KotlinSymbol): Type | undefined {
+    if (symbol.file.uri !== this.file.uri) {
+      return symbol.type ? this.types.declared(symbol.type, symbol) : this.typeInItsFile(symbol);
+    }
+    return this.once(this.symbolTypes, symbol, () => {
+      const scope = this.binder.scopes.get(symbol);
+      if (symbol.type) {
+        return scope ? this.typeAt(symbol.type, scope, symbol.nameStart) : this.types.declared(symbol.type, symbol);
+      }
+      return this.originType(this.binder.origins.get(symbol.nameStart));
+    });
+  }
+
+  private typeInItsFile(symbol: KotlinSymbol): Type | undefined {
+    const model = depth < MAX_TYPE_DEPTH ? this.project.model(symbol.file.uri) : undefined;
+    const same = model?.binder.members.get(symbol.nameStart);
+    return same?.name === symbol.name ? model!.typeOfSymbol(same) : undefined;
+  }
+
+  private originType(origin: Origin | undefined): Type | undefined {
+    switch (origin?.kind) {
+      case "value":
+        return this.valueType(origin.node);
+      case "type":
+        return this.typeAt(origin.type, origin.scope, origin.offset);
+      case "element": {
+        const iterator = this.valueType(origin.node);
+        const found = iterator && this.memberCall(iterator, "iterator", []);
+        return found && this.memberCall(found, "next", []);
+      }
+      case "delegate": {
+        const type = this.valueType(origin.node);
+        const holder = type && this.types.hierarchy(type).find((t) => ["Lazy", "ReadOnlyProperty", "ReadWriteProperty"].includes(t.symbol.name));
+        return holder?.arguments[holder.arguments.length - 1];
+      }
+      case "component":
+        return this.componentType(this.originType(origin.of), origin.index);
+      case "lambdaParameter": {
+        const type = this.lambdaType(origin.lambda);
+        return type?.parameters[origin.index];
+      }
+      default:
+        return undefined;
     }
   }
 
-  private typeOfThis({ kind, start, label }: ast.ThisExpression): Target | undefined {
-    let scope: Scope | undefined = this.thisScopes.get(start);
-    while (scope && !(scope.container || scope.receiver) || (scope && label && scope.label !== plainName(label))) {
-      scope = scope.parent;
+  private componentType(type: Type | undefined, index: number): Type | undefined {
+    const parameter = type?.kind === "class" && type.symbol.modifiers.includes("data") ? type.symbol.parameters?.[index] : undefined;
+    if (type?.kind === "class" && parameter) {
+      return this.types.substitute(this.types.declared(parameter.type, inside(type.symbol)), this.types.argumentsOf(type));
     }
-    const type = scope?.container ?? (scope?.receiver && this.typeInScope(scope.receiver, scope, start));
-    if (!type) {
-      return undefined;
+    return type && this.memberCall(type, `component${index + 1}`, []);
+  }
+
+  private typeOfThis({ kind, start, label }: ast.ThisExpression): Type | undefined {
+    let scope: Scope | undefined = this.binder.thisScopes.get(start);
+    for (; scope; scope = scope.parent) {
+      const type = scope.container ? this.instanceOf(scope.container) : this.receiverOf(scope, start);
+      if (type && (!label || this.labelOf(scope) === plainName(label))) {
+        const supertype = kind === "super" && type.kind === "class" ? this.types.hierarchy(type)[1] : type;
+        const casts = scope === this.binder.thisScopes.get(start) || kind === "super" || label ? undefined : this.binder.thisScopes.get(start);
+        const cast = this.thisCast(casts, scope, start);
+        return cast ?? supertype;
+      }
     }
-    return instance(kind === "this" ? type : this.project.supertypesOf(type)[0]);
+    return undefined;
+  }
+
+  /** As in `if (this is Circle)`. */
+  private thisCast(from: Scope | undefined, to: Scope, offset: number): Type | undefined {
+    for (let scope = from; scope && scope !== to; scope = scope.parent) {
+      const cast = scope.casts?.findLast((c) => c.name === "this" && c.type && c.visibleFrom <= offset);
+      if (cast) {
+        return this.typeAt(cast.type, scope.parent, cast.offset);
+      }
+    }
+    return undefined;
+  }
+
+  private labelOf({ label, lambda }: Scope): string | undefined {
+    const use = lambda && this.binder.lambdaUses.get(lambda);
+    const callee = use && "call" in use ? calledName(use.call.callee) : undefined;
+    return label ?? (callee && plainName(callee));
   }
 
   private packageAt(node: ast.Expression): Target | undefined {
-    const parts: string[] = [];
-    let part: ast.Expression = node;
-    for (; part.kind === "member" && part.name; part = part.receiver) {
-      parts.unshift(plainName(part.name));
-    }
-    if (part.kind !== "name") {
-      return undefined;
-    }
-    const name = [plainName(part), ...parts].join(".");
-    return this.project.isPackage(name) ? { kind: "package", name } : undefined;
+    const name = dottedName(node)?.replaceAll("`", "");
+    return name && this.project.isPackage(name) ? { kind: "package", name } : undefined;
   }
 
-  private instanceAt(type: ast.TypeNode): Target | undefined {
-    const path = typePath(type);
-    const first = type.kind === "nullableType" ? undefined : this.usesByStart.get(type.start);
-    return path && instance(first ? this.typeInScope(path, first.scope, type.start) : this.project.resolveType(path, this.file));
+  /** A class as seen from inside: its type arguments are its own parameters. */
+  private instanceOf(symbol: KotlinSymbol): Type | undefined {
+    const args = symbol.typeParameters.map((p) => this.types.declared({ path: [p.name], arguments: [], isNullable: false }, inside(symbol)));
+    return { kind: "class", symbol, arguments: args, isNullable: false };
   }
 
-  /** The type a path means, minding local classes and type parameters. */
+  /** The class a path means, minding local classes and type parameters. */
   typeInScope(path: TypePath, scope: Scope | undefined, offset: number): KotlinSymbol | undefined {
     const [first, ...rest] = path;
-    for (const level of this.levels(scope?.receiver === path ? scope.parent : scope, offset, first)) {
+    for (const level of this.levels(scope, offset, first)) {
       if (!level) {
         return undefined;
       }
@@ -378,366 +713,213 @@ export class FileModel {
     return rest.length > 0 ? this.project.find(path, this.file).find(isType) : undefined;
   }
 
-  /** Every function or class that a call could mean, going by name alone. */
-  called(callee: ast.Expression): readonly KotlinSymbol[] {
-    const name = calledName(callee);
-    const use = name && this.usesByStart.get(name.start);
-    const { symbols, isCertain } = use ? this.resolve({ ...use, argumentCount: undefined }) : NOTHING;
-    return isCertain ? symbols : [];
-  }
-
-  // --- Reading the tree ---
-
-  private readonly scopes = new Map<KotlinSymbol, Scope>();
-  /** By where each `this` or `super` starts. */
-  private readonly thisScopes = new Map<number, Scope>();
-
-  private addMember(symbol: KotlinSymbol): void {
-    if (symbol.nameEnd > symbol.nameStart) {
-      this.members.set(symbol.nameStart, symbol);
-      this.declared.push(symbol);
-    }
-    symbol.members.forEach((m) => this.addMember(m));
-  }
-
-  private walkFile(): void {
-    const { annotations, imports, statements } = this.tree;
-    const scope: Scope = { locals: [] };
-    this.walkAnnotations(annotations, scope);
-    for (const { path } of imports) {
-      this.addPath(path, "import", scope);
-    }
-    for (const statement of statements) {
-      this.walk(statement, scope);
-    }
-  }
-
-  private addUse(name: ast.Name, use: Omit<Use, "name" | "start" | "end">): void {
-    const added = { ...use, name: plainName(name), start: name.start, end: name.end };
-    this.uses.push(added);
-    this.usesByStart.set(name.start, added);
-  }
-
-  private addPath(path: readonly ast.Name[], role: "type" | "import", scope: Scope): void {
-    path.forEach((name, i) => this.addUse(name, { role, scope, prefix: path.slice(0, i).map(plainName) }));
-  }
-
-  private declare(symbols: readonly KotlinSymbol[], scope: Scope, visibleFrom: number): void {
-    for (const symbol of symbols) {
-      scope.locals.push({ symbol, visibleFrom });
-      this.scopes.set(symbol, scope);
-      if (!this.members.has(symbol.nameStart)) {
-        this.addMember(symbol);
+  /** A type as written at some place in this file. */
+  private typeAt(ref: TypeRef | undefined, scope: Scope | undefined, offset: number, level = 0): Type | undefined {
+    return this.types.read(ref, (path) => {
+      const symbol = this.typeInScope(path, scope, offset);
+      if (symbol?.kind !== "typeParameter") {
+        return symbol;
       }
-    }
-  }
-
-  private walkAll(nodes: readonly ast.Statement[], scope: Scope): void {
-    nodes.forEach((n) => this.walk(n, scope));
-  }
-
-  private walk(node: ast.Statement | undefined, scope: Scope, argumentCount?: number): void {
-    switch (node?.kind) {
-      case undefined:
-      case "error":
-      case "literal":
-        return;
-      case "class":
-      case "object":
-        return this.walkContainer(node, scope);
-      case "function":
-        return this.walkFunction(node, scope);
-      case "property":
-        return this.walkProperty(node, scope);
-      case "typeAlias": {
-        this.walkAnnotations(node.annotations, scope);
-        this.declareLocally(node, scope);
-        const inner: Scope = { parent: scope, locals: [] };
-        this.declare(this.reader.typeParameters(node.typeParameters), inner, 0);
-        return this.walkType(node.type, inner);
-      }
-      case "constructor": {
-        this.walkAnnotations(node.annotations, scope);
-        const inner = this.parameterScope(node.parameters, { parent: scope, locals: [] });
-        node.delegateArguments.forEach((a) => this.walk(a.value, inner));
-        return this.walk(node.body, inner);
-      }
-      case "initializer":
-        return this.walk(node.body, scope);
-      case "assignment":
-        this.walk(node.target, scope);
-        return this.walk(node.value, scope);
-      case "name":
-        return this.addUse(node, { scope, role: argumentCount === undefined ? "value" : "call", argumentCount });
-      case "string":
-        return this.walkAll(node.templates, scope);
-      case "this":
-      case "super":
-        this.thisScopes.set(node.start, scope);
-        return;
-      case "parenthesized":
-        return this.walk(node.expression, scope);
-      case "collection":
-        return this.walkAll(node.elements, scope);
-      case "unary":
-        return this.walk(node.operand, scope);
-      case "binary":
-        this.walk(node.left, scope);
-        if (/^[\p{L}_`]/u.test(node.operator) && node.operator !== "in") {
-          const start = this.source.indexOf(node.operator, node.left.end);
-          this.addUse({ text: node.operator, start, end: start + node.operator.length }, { scope, role: "infix", receiver: node.left });
-        }
-        return this.walk(node.right, scope);
-      case "typeCheck":
-        this.walk(node.expression, scope);
-        return this.walkType(node.type, scope);
-      case "member":
-        this.walk(node.receiver, scope);
-        if (node.name) {
-          this.addUse(node.name, { scope, role: argumentCount === undefined ? "value" : "call", argumentCount, receiver: node.receiver });
-        }
-        return;
-      case "call":
-        this.walk(node.callee, scope, node.arguments.length);
-        node.typeArguments.forEach((a) => this.walkType(a.type, scope));
-        for (const { name, value } of node.arguments) {
-          if (name) {
-            this.addUse(name, { scope, role: "argumentName", callee: node.callee });
-          }
-          this.walk(value, scope);
-        }
-        return;
-      case "index":
-        this.walk(node.receiver, scope);
-        return this.walkAll(node.indices, scope);
-      case "reference":
-        this.walk(node.receiver, scope);
-        if (node.name && node.name.text !== "class") {
-          this.addUse(node.name, { scope, role: "call", receiver: node.receiver, isReference: true });
-        }
-        return;
-      case "lambda": {
-        const inner: Scope = { parent: scope, locals: [] };
-        for (const parameter of node.parameters ?? []) {
-          this.walkVariableType(parameter, scope);
-          this.declare(this.reader.variables(parameter, "parameter"), inner, 0);
-        }
-        return this.walkAll(node.statements, inner);
-      }
-      case "block":
-        return this.walkAll(node.statements, { parent: scope, locals: [] });
-      case "if":
-        this.walk(node.condition, scope);
-        this.walk(node.thenBranch, scope);
-        return this.walk(node.elseBranch, scope);
-      case "when":
-        return this.walkWhen(node, scope);
-      case "try":
-        this.walk(node.body, scope);
-        for (const { parameter, body } of node.catches) {
-          this.walk(body, this.parameterScope(parameter ? [parameter] : [], { parent: scope, locals: [] }));
-        }
-        return this.walk(node.finallyBody, scope);
-      case "for": {
-        this.walk(node.iterable, scope);
-        this.walkVariableType(node.variable, scope);
-        const inner: Scope = { parent: scope, locals: [] };
-        this.declare(this.reader.variables(node.variable, "variable"), inner, 0);
-        return this.walk(node.body, inner);
-      }
-      case "while":
-        this.walk(node.condition, scope);
-        return this.walk(node.body, scope);
-      case "doWhile": {
-        // The condition can use what the body declares.
-        const inner: Scope = { parent: scope, locals: [] };
-        this.walkAll(node.body?.kind === "block" ? node.body.statements : node.body ? [node.body] : [], inner);
-        return this.walk(node.condition, inner);
-      }
-      case "labeled":
-        return this.walk(node.expression, scope);
-      default:
-        return this.walk((node as ast.JumpExpression).value, scope);
-    }
-  }
-
-  /** The symbol of a declaration in a class or file, or of one made here for a local declaration. */
-  private declareLocally(node: ast.Declaration, scope: Scope): KotlinSymbol | undefined {
-    const name = node.kind === "class" || node.kind === "object" || node.kind === "function" || node.kind === "typeAlias" ? node.name : undefined;
-    const known = name && this.members.get(name.start);
-    if (known || !name) {
-      return known;
-    }
-    const symbols = this.reader.read(node);
-    this.declare(symbols, scope, node.start);
-    return symbols[0];
-  }
-
-  private walkContainer(node: ast.ClassDeclaration | ast.ObjectDeclaration, scope: Scope): void {
-    this.walkAnnotations(node.annotations, scope);
-    const symbol =
-      this.declareLocally(node, scope) ??
-      scope.container?.members.find((m) => m.nameStart === node.start && m.kind === "object") ??
-      this.reader.objectSymbol(node as ast.ObjectDeclaration);
-    if (!this.members.has(symbol.nameStart)) {
-      symbol.members.forEach((m) => this.addMember(m)); // Of an object expression.
-    }
-    const outer: Scope = { parent: scope, locals: [] };
-    if (node.kind === "class") {
-      this.walkTypeParameters(node.typeParameters, outer);
-    }
-    const body: Scope = { parent: outer, locals: [], container: symbol, label: symbol.name };
-    // Constructor parameters are for initial values only, not for the functions.
-    const constructor: Scope = { parent: body, locals: [] };
-    if (node.kind === "class") {
-      this.parameterScope(node.parameters ?? [], constructor);
-    }
-    for (const { type, arguments: args, delegate } of node.supertypes) {
-      this.walkType(type, outer);
-      args?.forEach((a) => this.walkArgument(a, constructor));
-      this.walk(delegate, constructor);
-    }
-    for (const entry of node.kind === "class" ? node.entries : []) {
-      entry.arguments.forEach((a) => this.walkArgument(a, body));
-      const container = this.members.get(entry.name.start);
-      this.walkMembers(entry.members, { parent: body, locals: [], container }, { parent: body, locals: [], container });
-    }
-    this.walkMembers(node.members, body, constructor);
-  }
-
-  private walkArgument({ value }: ast.Argument, scope: Scope): void {
-    this.walk(value, scope);
-  }
-
-  private walkMembers(members: readonly ast.Statement[], body: Scope, constructor: Scope): void {
-    for (const member of members) {
-      if (member.kind === "property") {
-        this.walkProperty(member, body, constructor);
-      } else {
-        this.walk(member, member.kind === "initializer" ? constructor : body);
-      }
-    }
-  }
-
-  private walkFunction(node: ast.FunctionDeclaration, scope: Scope): void {
-    this.walkAnnotations(node.annotations, scope);
-    this.declareLocally(node, scope);
-    const outer: Scope = { parent: scope, locals: [] };
-    this.walkTypeParameters(node.typeParameters, outer);
-    this.walkType(node.receiver, outer);
-    const inner = this.parameterScope(node.parameters, {
-      parent: outer,
-      locals: [],
-      receiver: typePath(node.receiver),
-      label: node.name && plainName(node.name),
+      const bound = level < 2 ? this.typeAt(symbol.supertypes[0], scope, offset, level + 1) : undefined;
+      return { kind: "variable", key: variableKey(symbol), name: symbol.name, bound, isNullable: false };
     });
-    this.walkType(node.returnType, outer);
-    this.walk(node.body, inner);
   }
 
-  private walkProperty(node: ast.PropertyDeclaration, scope: Scope, initial = scope): void {
-    this.walkAnnotations(node.annotations, scope);
-    const outer: Scope = { parent: scope, locals: [], receiver: typePath(node.receiver), label: node.variable.name && plainName(node.variable.name) };
-    this.walkTypeParameters(node.typeParameters, outer);
-    this.walkType(node.receiver, outer);
-    this.walkVariableType(node.variable, outer);
-    this.walk(node.initializer, initial);
-    this.walk(node.delegate, initial);
-    for (const { annotations, parameters, body } of node.accessors) {
-      this.walkAnnotations(annotations, outer);
-      this.walk(body, this.parameterScope(parameters, { parent: outer, locals: [] }));
+  // --- Calls ---
+
+  private callType(node: ast.CallExpression): Type | undefined {
+    const call = this.callOf(node, true);
+    if (call) {
+      const isSafe = call.receiver?.isNullable && node.callee.kind === "member" && node.callee.isSafe;
+      const result = this.resultOf(call);
+      return isSafe ? withNull(result, true) : result;
     }
-    const { name } = node.variable;
-    const known = name && this.members.get(name.start);
-    const symbols = known ? [known] : this.reader.variables(node.variable, "variable");
-    if (!known && (!node.variable.components || !this.members.has(node.variable.components[0]?.name?.start ?? -1))) {
-      this.declare(symbols, scope, node.end);
-    }
-    if (node.initializer && !node.variable.components && symbols.length > 0) {
-      this.initializers.set(symbols[0], node.initializer);
-    }
+    // Perhaps a value that holds a function.
+    const callee = this.valueType(node.callee);
+    return callee?.kind === "function" ? callee.returns : callee && this.memberCall(callee, "invoke", node.arguments.map((a) => a.value));
   }
 
-  private walkWhen({ subject, entries }: ast.WhenExpression, scope: Scope): void {
-    const inner: Scope = { parent: scope, locals: [] };
-    this.walk(subject, inner);
-    for (const { conditions, guard, body } of entries) {
-      for (const condition of conditions) {
-        if ("type" in condition) {
-          this.walkType(condition.type, inner);
-        } else {
-          this.walk(condition.expression, inner);
-        }
+  /** What a call calls. With `isFinal`, lambdas help to choose between overloads. */
+  private callOf(node: ast.CallExpression, isFinal: boolean): Call | undefined {
+    const name = calledName(node.callee);
+    const use = name && this.useStartingAt(name.start);
+    const { symbols, isCertain } = use ? this.resolve(use) : NOTHING;
+    if (!use || !isCertain) {
+      return undefined;
+    }
+    const calls = this.callsTo(symbols, node, use);
+    return (calls.length > 1 && isFinal ? calls.find((c) => this.matches(c, true)) : undefined) ?? calls[0];
+  }
+
+  private callsTo(symbols: readonly KotlinSymbol[], node: ast.CallExpression, use: Use): Call[] {
+    const target = use.receiver && this.typeOf(use.receiver);
+    return symbols
+      .map((s) => (s.kind === "typealias" ? (this.types.classOf(this.types.declared(s.supertypes[0], s)) ?? s) : s))
+      .filter((s) => s.kind === "function" || s.kind === "class" || s.kind === "enum" || s.kind === "interface")
+      .map((symbol): Call => ({
+        symbol,
+        receiver: target?.kind === "instance" ? target.type : symbol.kind === "function" ? this.implicitReceiver(symbol, use) : undefined,
+        arguments: node.arguments,
+        typeArguments: node.typeArguments.map((a) => a.type && this.typeAt(readType(a.type), use.scope, a.start)),
+        trailing: this.trailingOf(use.start),
+      }));
+  }
+
+  /** Every function that a call could turn out to mean, with the parameter that `argument` is for in each. */
+  signatures(node: ast.CallExpression, argument: ast.Argument | undefined): Signature[] {
+    const name = calledName(node.callee);
+    const use = name && this.useStartingAt(name.start);
+    if (!use) {
+      return [];
+    }
+    return this.callsTo(this.called(use.start), node, use).map((call) => {
+      const suits = (a: ast.Argument) => this.parameterOf(a, call) !== undefined && this.types.accepts(this.parameterType(a, call), this.valueType(a.value));
+      const parameter = argument && this.parameterOf(argument, call);
+      return { symbol: call.symbol, parameter: parameter && call.symbol.parameters?.indexOf(parameter), isFitting: node.arguments.every(suits) };
+    });
+  }
+
+  /** The type of what a name refers to, as used there. */
+  typeAtUse(use: Use): Type | undefined {
+    const node = use.receiver ? this.binder.membersByName.get(use.start) : ({ kind: "name", text: use.name, start: use.start, end: use.end } as ast.Expression);
+    return node && this.valueType(node);
+  }
+
+  /** The lambda after a call's parentheses, or in place of them. */
+  private trailingOf(calleeStart: number): ast.Argument | undefined {
+    const node = this.binder.callsByCallee.get(calleeStart);
+    const last = node?.arguments[node.arguments.length - 1];
+    if (!node || !last || last.name || unlabeled(last.value).kind !== "lambda") {
+      return undefined;
+    }
+    const previous = node.arguments[node.arguments.length - 2]?.end ?? node.typeArguments[node.typeArguments.length - 1]?.end ?? node.callee.end;
+    return /[(,]\s*$/.test(this.source.slice(previous, last.start)) ? undefined : last;
+  }
+
+  private parameterOf(argument: ast.Argument, { symbol, arguments: args, trailing }: Call): ParameterInfo | undefined {
+    const parameters = symbol.parameters ?? [];
+    if (argument.name) {
+      return parameters.find((p) => p.name === plainName(argument.name!));
+    }
+    if (argument === trailing) {
+      return parameters[parameters.length - 1];
+    }
+    const index = args.indexOf(argument);
+    const vararg = parameters.findIndex((p) => p.isVararg);
+    return vararg !== -1 && index >= vararg ? parameters[vararg] : parameters[index];
+  }
+
+  private parameterType(argument: ast.Argument, call: Call): Type | undefined {
+    const parameter = this.parameterOf(argument, call);
+    const owner = call.symbol.kind === "function" ? call.symbol : inside(call.symbol);
+    return parameter && this.types.substitute(this.types.declared(parameter.type, owner), this.classBindings(call.symbol, call.receiver));
+  }
+
+  /** Whether the arguments suit the parameters, as far as their types are known. */
+  private matches(call: Call, withLambdas: boolean): boolean {
+    if (!takes(call.symbol, call.arguments.length)) {
+      return false;
+    }
+    const bindings = withLambdas ? this.bindingsOf(call) : undefined;
+    return call.arguments.every((a) => {
+      const isFunction = unlabeled(a.value).kind === "lambda";
+      if (isFunction && !withLambdas) {
+        return this.parameterOf(a, call)?.takesFunction !== false || !call.symbol.file.isLibrary;
       }
-      this.walk(guard, inner);
-      this.walk(body, inner);
+      const declared = this.parameterType(a, call);
+      return this.types.accepts(bindings ? this.types.substitute(declared, known(bindings)) : declared, this.valueType(a.value));
+    });
+  }
+
+  /** What a call's type parameters stand for, going by everything before `until`. */
+  private bindingsOf(call: Call, until?: ast.LambdaExpression): Bindings {
+    const { symbol, receiver, typeArguments } = call;
+    const bindings: Bindings = new Map(symbol.typeParameters.map((p, i) => [variableKey(symbol, p.nameStart), typeArguments[i]]));
+    if (bindings.size === 0 || typeArguments.length > 0) {
+      return bindings;
     }
-  }
-
-  private parameterScope(parameters: readonly ast.Parameter[], scope: Scope): Scope {
-    for (const parameter of parameters) {
-      this.walkAnnotations(parameter.annotations, scope);
-      this.walkType(parameter.type, scope);
-      this.walk(parameter.defaultValue, scope);
-      const known = parameter.name && this.members.get(parameter.name.start);
-      this.declare(known ? [known] : this.reader.parameter(parameter, "parameter"), scope, 0);
+    if (symbol.receiverType) {
+      this.types.bind(this.types.declared(symbol.receiverType, symbol), receiver, bindings);
     }
-    return scope;
-  }
-
-  private walkTypeParameters(nodes: readonly ast.TypeParameter[], scope: Scope): void {
-    this.declare(this.reader.typeParameters(nodes), scope, 0);
-    nodes.forEach((n) => this.walkType(n.bound, scope));
-  }
-
-  private walkVariableType({ type, components }: ast.Variable, scope: Scope): void {
-    this.walkType(type, scope);
-    components?.forEach((c) => this.walkVariableType(c, scope));
-  }
-
-  private walkAnnotations(annotations: readonly ast.Annotation[], scope: Scope): void {
-    for (const { path, arguments: args } of annotations) {
-      this.addPath(path, "type", scope);
-      args.forEach((a) => this.walk(a.value, scope));
+    const isLambda = (a: ast.Argument) => unlabeled(a.value).kind === "lambda";
+    for (const argument of [...call.arguments.filter((a) => !isLambda(a)), ...call.arguments.filter(isLambda)]) {
+      if (until && unlabeled(argument.value) === until) {
+        break;
+      }
+      this.types.bind(this.parameterType(argument, call), this.valueType(argument.value), bindings);
     }
+    return bindings;
   }
 
-  private walkType(type: ast.TypeNode | undefined, scope: Scope): void {
-    switch (type?.kind) {
-      case "userType":
-        this.addPath(type.parts.map((p) => p.name), "type", scope);
-        type.parts.forEach((p) => p.typeArguments.forEach((a) => this.walkType(a.type, scope)));
-        return;
-      case "functionType":
-        this.walkType(type.receiver, scope);
-        type.parameters.forEach((p) => this.walkType(p.type, scope));
-        return this.walkType(type.returnType, scope);
-      case "nullableType":
-        return this.walkType(type.type, scope);
-      case "intersectionType":
-        this.walkType(type.left, scope);
-        return this.walkType(type.right, scope);
-      default:
-        return;
+  private resultOf(call: Call): Type | undefined {
+    const { symbol, receiver } = call;
+    const bindings = this.bindingsOf(call);
+    if (symbol.kind !== "function") {
+      return { kind: "class", symbol, arguments: symbol.typeParameters.map((p) => bindings.get(variableKey(symbol, p.nameStart))), isNullable: false };
     }
+    const declared = this.types.substitute(this.typeOfSymbol(symbol), this.classBindings(symbol, receiver));
+    return this.types.substitute(declared, bindings);
+  }
+
+  /** What a lambda is given and has to return, according to where it's used. */
+  private lambdaType(lambda: ast.LambdaExpression): FunctionType | undefined {
+    return this.once(this.lambdaTypes, lambda, () => {
+      const use: LambdaUse | undefined = this.binder.lambdaUses.get(lambda);
+      if (!use) {
+        return undefined;
+      }
+      if (!("call" in use)) {
+        const type = this.typeAt(use.type, use.scope, lambda.start);
+        return type?.kind === "function" ? type : undefined;
+      }
+      const call = this.callOf(use.call, false);
+      const type = call && this.types.substitute(this.parameterType(use.argument, call), this.bindingsOf(call, lambda));
+      return type?.kind === "function" ? type : undefined;
+    });
+  }
+
+  /** `Customer::name` as a function from a customer. */
+  private referenceType({ receiver, name }: ast.CallableReference): Type | undefined {
+    const target = receiver && this.typeOf(receiver);
+    if (name?.text === "class") {
+      const type = target?.kind === "static" ? this.instanceOf(target.symbol) : target?.kind === "instance" ? target.type : undefined;
+      const symbol = this.project.find(["kotlin", "reflect", "KClass"], this.file)[0];
+      return symbol && { kind: "class", symbol, arguments: [type], isNullable: false };
+    }
+    const use = name && this.useStartingAt(name.start);
+    const { symbols, isCertain } = use ? this.resolve(use) : NOTHING;
+    const [symbol] = symbols;
+    if (!symbol || !isCertain) {
+      return undefined;
+    }
+    const self = target?.kind === "static" && !isStatic(symbol) && !isType(symbol) ? this.instanceOf(target.symbol) : undefined;
+    const owner = symbol.kind === "function" ? symbol : inside(symbol);
+    const parameters = (symbol.parameters ?? []).map((p) => this.types.declared(p.type, owner));
+    const returns = isType(symbol) ? this.instanceOf(symbol) : this.typeOfSymbol(symbol);
+    return { kind: "function", parameters: [...(self ? [self] : []), ...parameters], returns, isNullable: false };
   }
 }
+
+/** Something declared in a class, for reading types the way its members do. */
+const inside = (symbol: KotlinSymbol): KotlinSymbol => ({ ...symbol, typeParameters: [], parent: symbol });
+
+/** Only the type parameters that something is known about. */
+const known = (bindings: Bindings): Bindings => new Map([...bindings].filter(([, type]) => type !== undefined));
+
+/** An `it`, which isn't written anywhere. */
+const isImplicit = ({ name, nameStart, nameEnd }: KotlinSymbol) => name === "it" && nameStart === nameEnd;
+
+const isDeclaration = (node: ast.Statement): node is ast.ClassDeclaration | ast.PropertyDeclaration | ast.TypeAliasDeclaration | ast.ConstructorDeclaration | ast.InitializerDeclaration =>
+  ["class", "property", "typeAlias", "constructor", "initializer"].includes(node.kind);
+
+/** An override hides what it overrides. */
+const nearest = (members: readonly KotlinSymbol[]) => members.filter((m) => m.parent === members[0].parent);
 
 const certain = (symbols: readonly KotlinSymbol[]): Resolution => ({ symbols: distinct(symbols), isCertain: true });
 
 const optional = (symbol: KotlinSymbol | undefined) => (symbol ? [symbol] : []);
 
-const instance = (type: KotlinSymbol | undefined): Target | undefined => type && { kind: "instance", type };
-
-/** The name that decides what `a.b(...)` or `b(...)` calls. */
-function calledName(callee: ast.Expression): ast.Name | undefined {
-  return callee.kind === "name" ? callee : callee.kind === "member" ? callee.name : undefined;
-}
-
-/** Everything is an `Any`, even if it doesn't say so. */
-export function typeNames(types: readonly KotlinSymbol[]): Set<string> {
-  return new Set([...types.map((t) => t.name), "Any"]);
-}
+const instance = (type: Type | undefined): Target | undefined => type && { kind: "instance", type };
 
 export function distinct(symbols: readonly KotlinSymbol[]): KotlinSymbol[] {
   return symbols.filter((s, i) => symbols.findIndex((other) => isSameSymbol(s, other)) === i);
@@ -748,7 +930,7 @@ function parameterSymbols(owner: KotlinSymbol): KotlinSymbol[] {
   return (owner.parameters ?? []).map(
     (p) =>
       owner.members.find((m) => m.nameStart === p.nameStart) ?? {
-        name: p.name, kind: "parameter", file: owner.file, nameStart: p.nameStart, nameEnd: p.nameEnd, modifiers: [], detail: p.detail, supertypes: [], members: [],
+        name: p.name, kind: "parameter", file: owner.file, nameStart: p.nameStart, nameEnd: p.nameEnd, start: p.nameStart, modifiers: [], detail: p.detail, type: p.type, typeParameters: [], supertypes: [], members: [], parent: undefined,
       },
   );
 }

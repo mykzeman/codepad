@@ -10,6 +10,8 @@ infix fun <T> Comparator<T>.thenDescending(comparator: Comparator<in T>): Compar
 fun <T : Comparable<*>> compareValues(a: T?, b: T?): Int
 /** Compares two values using the specified [selector] function to calculate the result of the comparison. */
 fun <T, K> compareValuesBy(a: T, b: T, comparator: Comparator<in K>, selector: (T) -> K): Int
+/** Compares two values using the specified [selector] function to calculate the result of the comparison. */
+fun <T> compareValuesBy(a: T, b: T, selector: (T) -> Comparable<*>?): Int
 /** Compares two values using the specified functions [selectors] to calculate the result of the comparison. */
 fun <T> compareValuesBy(a: T, b: T, vararg selectors: (T) -> Comparable<*>?): Int
 /** Creates a comparator comparing values after the primary comparator defined them equal. */
@@ -22,6 +24,8 @@ fun <T, K> compareBy(comparator: Comparator<in K>, selector: (T) -> K): Comparat
 fun <T> compareBy(selector: (T) -> Comparable<*>?): Comparator<T>
 /** Creates a comparator using the primary comparator and function to calculate a result of comparison. */
 fun <T> Comparator<T>.thenComparator(comparison: (a: T, b: T) -> Int): Comparator<T>
+/** Creates a comparator using the sequence of functions to calculate a result of comparison. */
+fun <T> compareBy(vararg selectors: (T) -> Comparable<*>?): Comparator<T>
 /** Creates a descending comparator comparing values after the primary comparator defined them equal. */
 fun <T, K> Comparator<T>.thenByDescending(comparator: Comparator<in K>, selector: (T) -> K): Comparator<T>
 /** Creates a descending comparator using the [selector] function to transform values being compared and then applying the specified [comparator] to compare transformed values. */
@@ -92,6 +96,30 @@ fun maxOf(a: UInt, b: UInt, c: UInt): UInt
 fun maxOf(a: ULong, b: ULong, c: ULong): ULong
 /** Returns the greater of three values. */
 fun maxOf(a: UShort, b: UShort, c: UShort): UShort
+/** Returns the greater of two values according to the order specified by the given [comparator]. */
+fun <T> maxOf(a: T, b: T, comparator: Comparator<in T>): T
+/** Returns the greater of two values. */
+fun <T : Comparable<T>> maxOf(a: T, b: T): T
+/** Returns the greater of two values. */
+fun maxOf(a: Byte, b: Byte): Byte
+/** Returns the greater of two values. */
+fun maxOf(a: Double, b: Double): Double
+/** Returns the greater of two values. */
+fun maxOf(a: Float, b: Float): Float
+/** Returns the greater of two values. */
+fun maxOf(a: Int, b: Int): Int
+/** Returns the greater of two values. */
+fun maxOf(a: Long, b: Long): Long
+/** Returns the greater of two values. */
+fun maxOf(a: Short, b: Short): Short
+/** Returns the greater of two values. */
+fun maxOf(a: UByte, b: UByte): UByte
+/** Returns the greater of two values. */
+fun maxOf(a: UInt, b: UInt): UInt
+/** Returns the greater of two values. */
+fun maxOf(a: ULong, b: ULong): ULong
+/** Returns the greater of two values. */
+fun maxOf(a: UShort, b: UShort): UShort
 /** Returns the smaller of the given values according to the order specified by the given [comparator]. */
 fun <T> minOf(a: T, vararg other: T, comparator: Comparator<in T>): T
 /** Returns the smaller of the given values. */
@@ -140,3 +168,27 @@ fun minOf(a: UInt, b: UInt, c: UInt): UInt
 fun minOf(a: ULong, b: ULong, c: ULong): ULong
 /** Returns the smaller of three values. */
 fun minOf(a: UShort, b: UShort, c: UShort): UShort
+/** Returns the smaller of two values according to the order specified by the given [comparator]. */
+fun <T> minOf(a: T, b: T, comparator: Comparator<in T>): T
+/** Returns the smaller of two values. */
+fun <T : Comparable<T>> minOf(a: T, b: T): T
+/** Returns the smaller of two values. */
+fun minOf(a: Byte, b: Byte): Byte
+/** Returns the smaller of two values. */
+fun minOf(a: Double, b: Double): Double
+/** Returns the smaller of two values. */
+fun minOf(a: Float, b: Float): Float
+/** Returns the smaller of two values. */
+fun minOf(a: Int, b: Int): Int
+/** Returns the smaller of two values. */
+fun minOf(a: Long, b: Long): Long
+/** Returns the smaller of two values. */
+fun minOf(a: Short, b: Short): Short
+/** Returns the smaller of two values. */
+fun minOf(a: UByte, b: UByte): UByte
+/** Returns the smaller of two values. */
+fun minOf(a: UInt, b: UInt): UInt
+/** Returns the smaller of two values. */
+fun minOf(a: ULong, b: ULong): ULong
+/** Returns the smaller of two values. */
+fun minOf(a: UShort, b: UShort): UShort

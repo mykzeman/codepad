@@ -148,6 +148,8 @@ export interface Parameter extends DeclarationNode {
   readonly name?: Name;
   /** Declared with `val` or `var`, making it a property of the class. */
   readonly isProperty: boolean;
+  /** Declared with `var`. */
+  readonly isMutable: boolean;
   readonly type?: TypeNode;
   readonly defaultValue?: Expression;
 }

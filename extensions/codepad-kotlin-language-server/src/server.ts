@@ -3,6 +3,7 @@ import {
   CompletionItemKind,
   DiagnosticSeverity,
   InsertTextFormat,
+  MarkupKind,
   SymbolKind,
   TextDocumentSyncKind,
   TextDocuments,
@@ -12,6 +13,9 @@ import {
   type CompletionList,
   type Connection,
   type Diagnostic,
+  type Hover,
+  type MarkupContent,
+  type SignatureHelp,
   type DocumentSymbol,
   type Location,
   type TextDocumentPositionParams,
@@ -19,6 +23,7 @@ import {
 import { TextDocument } from "vscode-languageserver-textdocument";
 import { completionsAt, namesIn, type CodeBlock, type Completion, type CompletionKind } from "./completion";
 import { FileModel } from "./fileModel";
+import { callHintsAt, documentationOf, hoverAt, withArgument } from "./hover";
 import type { TextInsertion } from "./imports";
 import { localsInScope } from "./locals";
 import { definitionsAt, findSymbols, missingImportsAt, referencesAt, type Location as FoundLocation } from "./navigation";
@@ -110,6 +115,8 @@ export function startServer(connection: Connection): void {
         textDocumentSync: TextDocumentSyncKind.Incremental,
         documentSymbolProvider: true,
         definitionProvider: true,
+        hoverProvider: true,
+        signatureHelpProvider: { triggerCharacters: ["(", ","] },
         referencesProvider: true,
         workspaceSymbolProvider: true,
         codeActionProvider: { codeActionKinds: [CodeActionKind.QuickFix] },
@@ -178,6 +185,48 @@ export function startServer(connection: Connection): void {
   connection.onDefinition(async ({ textDocument, position }) => {
     const found = await modelOf(textDocument.uri);
     return found ? toLocations(definitionsAt(found.model, found.document.offsetAt(position))) : [];
+  });
+
+  const documentation = async (symbol: KotlinSymbol): Promise<string | undefined> => {
+    const file = await workspace.open(symbol.file.uri);
+    return file && documentationOf(file.getText(), symbol);
+  };
+
+  connection.onHover(async ({ textDocument, position }): Promise<Hover | undefined> => {
+    const found = await modelOf(textDocument.uri);
+    const hover = found && hoverAt(found.model, found.document.offsetAt(position));
+    if (!hover) {
+      return undefined;
+    }
+    const { symbol, code, start, end } = hover;
+    const text = await documentation(symbol);
+    return {
+      contents: markdown(`\`\`\`kotlin\n${code}\n\`\`\`${text ? `\n\n${text}` : ""}`),
+      range: { start: found.document.positionAt(start), end: found.document.positionAt(end) },
+    };
+  });
+
+  connection.onSignatureHelp(async ({ textDocument, position }): Promise<SignatureHelp | undefined> => {
+    const document = documents.get(textDocument.uri);
+    if (!document) {
+      return undefined;
+    }
+    workspace.update(document.uri);
+    const offset = document.offsetAt(position);
+    const model = new FileModel(workspace.project, document.uri, withArgument(document.getText(), offset), { isScript: isScript(document.uri) });
+    const found = callHintsAt(model, offset);
+    if (!found) {
+      return undefined;
+    }
+    const signatures = await Promise.all(
+      found.hints.map(async ({ label, parameters, parameter, symbol }) => {
+        const text = symbol && (symbol.file.uri === document.uri ? documentationOf(model.source, symbol) : await documentation(symbol));
+        // With no such parameter, a number too high is how to say that none is current.
+        const activeParameter = parameter ?? parameters.length;
+        return { label, parameters: parameters.map(([from, to]) => ({ label: [from, to] as [number, number] })), activeParameter, documentation: text ? markdown(text) : undefined };
+      }),
+    );
+    return { signatures, activeSignature: found.active, activeParameter: signatures[found.active].activeParameter };
   });
 
   connection.onReferences(async ({ textDocument, position, context }) => {
@@ -263,12 +312,14 @@ export function startServer(connection: Connection): void {
   connection.listen();
 }
 
+const markdown = (value: string): MarkupContent => ({ kind: MarkupKind.Markdown, value });
+
 function toTextEdit(document: TextDocument, { offset, text }: TextInsertion): TextEdit {
   return TextEdit.insert(document.positionAt(offset), text);
 }
 
 function toCompletionItem(document: TextDocument, completion: Completion, index: number): CompletionItem {
-  const { label, kind, detail, insertText, isSnippet, importedFrom, importEdit } = completion;
+  const { label, kind, detail, insertText, isSnippet, importedFrom, edits } = completion;
   return {
     label,
     labelDetails: { detail, description: importedFrom },
@@ -276,7 +327,7 @@ function toCompletionItem(document: TextDocument, completion: Completion, index:
     kind: COMPLETION_KINDS[kind],
     insertText,
     insertTextFormat: isSnippet ? InsertTextFormat.Snippet : InsertTextFormat.PlainText,
-    additionalTextEdits: importEdit && [toTextEdit(document, importEdit)],
+    additionalTextEdits: edits?.map((e) => toTextEdit(document, e)),
     // Editors sort by name unless told otherwise.
     sortText: String(index).padStart(5, "0"),
   };

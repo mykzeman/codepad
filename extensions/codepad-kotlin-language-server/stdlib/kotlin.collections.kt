@@ -1212,14 +1212,24 @@ fun <K, V> Map<out K, V>.toMutableMap(): MutableMap<K, V>
 fun <T> listOf(element: T): List<T>
 /** Returns a new read-only list either of single given element, if it is not null, or empty list if the element is null. */
 fun <T : Any> listOfNotNull(element: T?): List<T>
+/** Returns a new read-only list of given elements. */
+fun <T> listOf(vararg elements: T): List<T>
+/** Returns a new read-only list only of those given elements, that are not null. */
+fun <T : Any> listOfNotNull(vararg elements: T?): List<T>
 /** Returns a new read-only map containing all key-value pairs from the original map. */
 fun <K, V> Map<out K, V>.toMap(): Map<K, V>
 /** Returns a new read-only map with the specified contents, given as a list of pairs where the first value is the key and the second is the value. */
 fun <K, V> mapOf(vararg pairs: Pair<K, V>): Map<K, V>
+/** Returns a new read-only map, mapping only the specified key to the specified value. */
+fun <K, V> mapOf(pair: Pair<K, V>): Map<K, V>
 /** Returns a new read-only set containing only the specified object [element]. */
 fun <T> setOf(element: T): Set<T>
 /** Returns a new read-only set either with single given element, if it is not null, or empty set if the element is null. */
 fun <T : Any> setOfNotNull(element: T?): Set<T>
+/** Returns a new read-only set only with those given elements, that are not null. */
+fun <T : Any> setOfNotNull(vararg elements: T?): Set<T>
+/** Returns a new read-only set with the given elements. */
+fun <T> setOf(vararg elements: T): Set<T>
 /** Returns a pair of lists, where *first* list is built from the first values of each pair from this array, *second* list is built from the second values of each pair from this array. */
 fun <T, R> Array<out Pair<T, R>>.unzip(): Pair<List<T>, List<R>>
 /** Returns a pair of lists, where *first* list is built from the first values of each pair from this collection, *second* list is built from the second values of each pair from this collection. */
@@ -1897,9 +1907,9 @@ fun <T> Set<T>?.orEmpty(): Set<T>
 /** Returns this collection as an [Iterable]. */
 fun <T> Iterable<T>.asIterable(): Iterable<T>
 /** Returns this collection if it's not empty or the result of calling [defaultValue] function if the collection is empty. */
-fun <C, R> C.ifEmpty(defaultValue: () -> R): R
+fun <C : Collection<*>, R> C.ifEmpty(defaultValue: () -> R): R
 /** Returns this map if it's not empty or the result of calling [defaultValue] function if the map is empty. */
-fun <M, R> M.ifEmpty(defaultValue: () -> R): R
+fun <M : Map<*, *>, R> M.ifEmpty(defaultValue: () -> R): R
 /** Reverses elements in the array in-place. */
 fun <T> Array<T>.reverse(): Unit
 /** Reverses elements in the list in-place. */

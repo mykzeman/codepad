@@ -371,7 +371,7 @@ interface OpenEndRange<T : Comparable<T>> {
     fun isEmpty(): Boolean
 }
 /** Returns `true` if this iterable range contains the specified [element]. */
-operator fun <T, R> R.contains(element: T?): Boolean
+operator fun <T : Any, R : OpenEndRange<T>> R.contains(element: T?): Boolean
 /** Returns `true` if this range contains the specified [element]. */
 operator fun CharRange.contains(element: Char?): Boolean
 /** Returns `true` if this range contains the specified [element]. */

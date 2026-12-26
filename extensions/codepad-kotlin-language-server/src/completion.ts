@@ -1,10 +1,12 @@
 import type * as ast from "./ast";
 import { readString, tokenize, type Token } from "./lexer";
-import { FileModel, typeNames, type Use } from "./fileModel";
+import { calledName, type Use } from "./binder";
+import { FileModel } from "./fileModel";
 import { importEdit, type TextInsertion } from "./imports";
 import type { ParseOptions } from "./parser";
 import { Project, isType } from "./project";
 import type { KotlinSymbol, SymbolKind } from "./symbols";
+import type { Type } from "./types";
 
 export type CompletionKind = SymbolKind | "package" | "keyword" | "block" | "word";
 
@@ -19,8 +21,8 @@ export interface Completion {
   readonly isSnippet?: boolean;
   /** Where it's from, if it has to be imported. */
   readonly importedFrom?: string;
-  /** The import that goes with it. */
-  readonly importEdit?: TextInsertion;
+  /** What else to insert: its import, or the "?" of "?.". */
+  readonly edits?: readonly TextInsertion[];
 }
 
 /** A code template from Codepad's language rules, in snippet syntax. */
@@ -292,12 +294,9 @@ class Completer {
 
   private valueKeywords(): Completion[] {
     const keywords = [...VALUE_KEYWORDS];
-    if (this.enclosing((n) => n.kind === "class" || n.kind === "object" || n.receiver !== undefined && (n.kind === "function" || n.kind === "property"))) {
+    const isInExtension = (n: TreeObject) => n.receiver !== undefined && (n.kind === "function" || n.kind === "property");
+    if (this.thisTypes().length > 0 || this.enclosing((n) => n.kind === "class" || n.kind === "object" || isInExtension(n))) {
       keywords.unshift(keyword("this"));
-    }
-    const lambda = this.enclosing((n) => n.kind === "lambda");
-    if (lambda && lambda.parameters === undefined) {
-      keywords.unshift({ label: "it", kind: "parameter" });
     }
     if (this.isWhenCondition()) {
       keywords.unshift(keyword("else", "else -> "), ...spaced("is", "in"));
@@ -343,7 +342,7 @@ class Completer {
     }
     const used = new Set(call.arguments.map((a) => a.name?.text));
     return this.model
-      .called(call.callee)
+      .called(calledName(call.callee)?.start ?? -1)
       .flatMap(({ file, parameters = [] }) => (file.isLibrary ? parameters.filter((p) => p.isOptional) : parameters))
       .filter((p) => !used.has(p.name))
       .map((p) => ({ label: `${p.name} =`, kind: "parameter", insertText: `${p.name} = ` }));
@@ -355,10 +354,22 @@ class Completer {
       return [];
     }
     const { scope } = this.use;
-    const receiverTypes = this.model.receiverTypes(scope, this.start);
+    const ranks = this.thisTypes().map((t) => this.model.extensionRank(t));
     return [...this.model.levels(scope, this.start)]
       .flatMap((level) => withoutOverloads(level ?? []))
-      .filter((s) => s.receiver === undefined || receiverTypes.has(s.receiver));
+      .filter((s) => s.receiver === undefined || ranks.some((rankOf) => rankOf(s) !== undefined));
+  }
+
+  private thisTypes(): Type[] {
+    return this.use ? this.model.thisTypes(this.use.scope, this.start) : [];
+  }
+
+  /** With the type of a variable, even if it isn't written out. */
+  private describe(symbol: KotlinSymbol): Completion {
+    const completion = describe(symbol);
+    const isValue = symbol.kind === "variable" || symbol.kind === "parameter" || symbol.kind === "property";
+    const type = isValue && !completion.detail ? this.model.types.show(this.model.typeOfSymbol(symbol)) : undefined;
+    return type ? { ...completion, detail: `: ${type}` } : completion;
   }
 
   /** What can be used here: the project's own names, `common` ones, the rest of the library, then those needing an import. */
@@ -366,7 +377,7 @@ class Completer {
     const visible = this.visible().filter(accept);
     const isLibrary = (s: KotlinSymbol) => s.file.isLibrary;
     return [
-      ...visible.filter((s) => !isLibrary(s)).map(describe),
+      ...visible.filter((s) => !isLibrary(s)).map((s) => this.describe(s)),
       ...common,
       ...visible.filter(isLibrary).map(describe),
       ...this.needingImport(this.project.importable(this.model.file).filter((s) => s.receiver === undefined && accept(s))),
@@ -381,7 +392,7 @@ class Completer {
       .map((s) => ({
         ...describe(s),
         importedFrom: s.file.packageName,
-        importEdit: importEdit(this.file, this.source, `${s.file.packageName}.${quoted(s.name)}`),
+        edits: [importEdit(this.file, this.source, `${s.file.packageName}.${quoted(s.name)}`)],
       }));
   }
 
@@ -396,23 +407,28 @@ class Completer {
       return this.packageContents(target.name).filter((c) => c.kind !== "package" || !c.label.includes("."));
     }
     const { file } = this.model;
-    const { type } = target;
     const own = this.model.membersOf(target).filter((m) => m.file.uri === file.uri || !/\b(private|protected)\b/.test(m.modifiers.join(" ")));
     if (target.kind === "static") {
-      const forEnums: Completion[] =
-        type.kind === "enum" ? [{ label: "entries", kind: "property" }, functionCompletion("valueOf", "(value: String)")] : [];
-      return [...withoutOverloads(own).map(describe), ...forEnums];
+      return withoutOverloads(own).map(describe);
     }
-    const extensions = this.project.extensionsOf(typeNames(this.project.hierarchy(type).types), file);
+    const { type } = target;
+    const extensions = this.model.extensionsOf(type, undefined, this.use).sort((a, b) => usefulness(a) - usefulness(b));
     const anys = this.project.find(["kotlin", "Any"], file).flatMap((s) => s.members);
     const members = withoutOverloads([...own, ...extensions.filter((s) => this.project.isVisible(s, file))]);
     // Operators are mostly written as symbols.
     const isOperator = (s: KotlinSymbol) => s.modifiers.includes("operator");
-    return [
-      ...members.filter((s) => !isOperator(s)).map(describe),
+    const found = [
+      ...members.filter((s) => !isOperator(s)).map((s) => this.describe(s)),
       ...[...anys, ...members.filter(isOperator)].map(describe),
       ...this.needingImport(extensions.filter((s) => !this.project.isVisible(s, file))),
     ];
+    if (!type.isNullable || this.text(-1) !== ".") {
+      return found;
+    }
+    // On something that may be null, only a few extensions can do without "?.".
+    const takesNull = new Set(extensions.filter((s) => s.receiverType?.isNullable).map((s) => s.name));
+    const question: TextInsertion = { offset: this.tokens[this.index - 1].start, text: "?" };
+    return found.map((c) => (takesNull.has(c.label) ? c : { ...c, edits: [...(c.edits ?? []), question] }));
   }
 
   // --- Types and packages ---
@@ -551,6 +567,14 @@ function findMarker(node: TreeObject, start: number, key = ""): Path | undefined
     }
   }
   return undefined;
+}
+
+const SCOPE_FUNCTIONS = ["let", "also", "apply", "run", "takeIf"];
+
+/** Puts what works on anything at all last, after the few of those that are used all the time. */
+function usefulness({ name, receiver }: KotlinSymbol): number {
+  const index = SCOPE_FUNCTIONS.indexOf(name);
+  return receiver !== "Any" ? 0 : index === -1 ? 100 : 1 + index;
 }
 
 /** Of functions with the same name, keeps the first that takes something. */

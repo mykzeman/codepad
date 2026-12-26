@@ -18,9 +18,14 @@ don't need a JDK. The LSP message plumbing is Microsoft's
   so that a whole project fits in memory.
 - **`project.ts`**: `Project` holds the symbols of every file and library,
   and finds them by package, import and inheritance.
-- **`fileModel.ts`**: `FileModel` lists every name one file uses and works
-  out what each refers to. Where it can't tell, it says so and gives
+- **`binder.ts`**: `Binder` lists every name one file uses, where each is
+  looked up, and what decides the type of each variable and lambda.
+- **`types.ts`**: `Types` reasons about types: what a class inherits, what
+  type arguments follow from a call, and whether a value fits a parameter.
+- **`fileModel.ts`**: `FileModel` works out what each name refers to and the
+  type of each expression. Where it can't tell, it says so and gives
   everything with the right name.
+- **`hover.ts`**: descriptions, doc comments and parameter hints.
 - **`navigation.ts`**, **`imports.ts`**: definitions, references, symbol
   search and missing imports, on top of those.
 - **`workspace.ts`**: reads the project's files and follows changes to them.
@@ -46,10 +51,16 @@ from another package brings its import along. Nothing is offered where a new
 name is being made up.
 
 Go to definition, find references, workspace symbols, and a quick fix that
-imports the name at the cursor. Members after a dot are found when the type
-is written out or can be told from a constructor or function call. When it
-can't, definition offers every member with that name, and references include
-uses that might be the one.
+imports the name at the cursor.
+
+Types are worked out without being written: through generic calls such as
+`map` and `associate`, lambdas and their `it` or `this`, destructuring, loops,
+and checks such as `is` and `!= null`. They're behind completion after a dot,
+the choice between overloads, hover, and parameter hints. After a dot on
+something that may be null, completion puts in `?.`.
+
+When a type can't be told, definition offers every member with that name,
+references include uses that might be the one, and hover says nothing.
 
 Document symbols (`textDocument/documentSymbol`): the Outline view,
 breadcrumbs, and "Go to Symbol in Editor".
@@ -60,10 +71,11 @@ Codepad's own "Insert Symbol Reference" picker uses both.
 
 ## Not yet built
 
-- Generic types, so nothing is known about `it`, the elements of a list, or
-  a variable after an `is` check.
+- Types that only follow from where a value goes, as in
+  `val x: List<Int> = emptyList()`, and builders that infer them from their
+  body, such as `buildList { add(1) }`.
 - Rename. References that are only a guess make it unsafe for now.
-- Hover, and errors that aren't about syntax, such as an unknown name.
+- Errors that aren't about syntax, such as an unknown name.
 - Libraries other than the standard one, and Java source files.
 - Semantic highlighting. Colours come from a TextMate grammar in
   [`codepad-vscode-extension`](../codepad-vscode-extension), which can only

@@ -1,3 +1,4 @@
+import type { FileModel } from "./fileModel";
 import type { KotlinSymbol, SourceFile, SymbolKind, TypePath } from "./symbols";
 
 /** Kotlin on the JVM imports these into every file. */
@@ -12,7 +13,7 @@ export const isType = (symbol: KotlinSymbol) => TYPE_KINDS.has(symbol.kind);
 
 /** Usable through the class's name, without an instance. */
 export function isStatic({ kind, modifiers }: KotlinSymbol): boolean {
-  return kind === "enumEntry" || (TYPE_KINDS.has(kind) && !modifiers.includes("inner"));
+  return kind === "enumEntry" || modifiers.includes("static") || (TYPE_KINDS.has(kind) && !modifiers.includes("inner"));
 }
 
 /** What can follow the class's name, minus anything inherited, which can't be found without this. */
@@ -30,6 +31,18 @@ export class Project {
   /** Top-level symbols by package, then name. */
   private readonly packages = new Map<string, Map<string, KotlinSymbol[]>>();
   private membersByName: Map<string, KotlinSymbol[]> | undefined;
+  private readonly models = new Map<string, FileModel | undefined>();
+
+  /** `load` reads another file in full, for when its declared types aren't enough. */
+  constructor(private readonly load: (project: Project, uri: string) => FileModel | undefined = () => undefined) {}
+
+  model(uri: string): FileModel | undefined {
+    if (!this.models.has(uri)) {
+      this.models.set(uri, undefined); // In case it needs itself.
+      this.models.set(uri, this.load(this, uri));
+    }
+    return this.models.get(uri);
+  }
 
   get all(): Iterable<SourceFile> {
     return this.files.values();
@@ -43,6 +56,8 @@ export class Project {
   set(file: SourceFile): void {
     this.delete(file.uri);
     this.files.set(file.uri, file);
+    this.models.clear();
+    this.membersByName = undefined;
     if (file.isScript) {
       return;
     }
@@ -65,6 +80,7 @@ export class Project {
     }
     this.files.delete(uri);
     this.membersByName = undefined;
+    this.models.clear();
     const names = this.packages.get(file.packageName);
     for (const { name } of file.symbols) {
       const others = names?.get(name)?.filter((s) => s.file.uri !== uri) ?? [];
@@ -77,6 +93,11 @@ export class Project {
     if (names?.size === 0) {
       this.packages.delete(file.packageName);
     }
+  }
+
+  /** A class of the `kotlin` package. */
+  libraryClass(name: string): KotlinSymbol | undefined {
+    return this.packages.get("kotlin")?.get(name)?.find((s) => isType(s) && s.file.isLibrary);
   }
 
   isPackage(name: string): boolean {
@@ -181,7 +202,7 @@ export class Project {
     if (symbol.kind === "enumEntry") {
       return [symbol.parent];
     }
-    return symbol.supertypes.map((path) => {
+    return symbol.supertypes.map(({ path }) => {
       const found = this.resolveType(path, symbol.file, symbol.parent);
       return found && isSameSymbol(found, symbol) ? undefined : found;
     });
@@ -239,8 +260,8 @@ export class Project {
   }
 
   /** Extensions of any of these types. */
-  extensionsOf(types: ReadonlySet<string>, from: SourceFile): KotlinSymbol[] {
-    return [...this.packages.keys()].flatMap((p) => this.inPackage(p, from).filter((s) => s.receiver !== undefined && types.has(s.receiver)));
+  extensions(from: SourceFile): KotlinSymbol[] {
+    return [...this.packages.keys()].flatMap((p) => this.inPackage(p, from).filter((s) => s.receiver !== undefined));
   }
 
   /** Top-level symbols a file would have to import before using them. */

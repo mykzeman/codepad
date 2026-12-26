@@ -1,4 +1,4 @@
-import { FileModel, distinct, typeNames } from "./fileModel";
+import { FileModel, distinct } from "./fileModel";
 import { importEdit, type TextInsertion } from "./imports";
 import { isSameSymbol, isType, type Project } from "./project";
 import { plainName, type KotlinSymbol } from "./symbols";
@@ -100,15 +100,15 @@ export function missingImportsAt(model: FileModel, offset: number): ImportChoice
   }
   const { symbols, isCertain } = model.resolve(use);
   const target = use.receiver && model.typeOf(use.receiver);
-  const receiverTypes = target?.kind === "instance" ? typeNames(model.project.hierarchy(target.type).types) : undefined;
-  if (symbols.length > 0 && (isCertain || (use.receiver && !receiverTypes))) {
+  const rankOf = target?.kind === "instance" ? model.extensionRank(target.type) : undefined;
+  if (symbols.length > 0 && (isCertain || (use.receiver && !rankOf))) {
     return [];
   }
   const suits = (s: KotlinSymbol) => {
     if (use.role === "type") {
       return isType(s);
     }
-    return use.receiver ? s.receiver !== undefined && (receiverTypes?.has(s.receiver) ?? true) : s.receiver === undefined;
+    return use.receiver ? s.receiver !== undefined && (!rankOf || rankOf(s) !== undefined) : s.receiver === undefined;
   };
   const paths = model.project.importable(model.file, use.name).filter(suits).map((s) => `${s.file.packageName}.${s.name}`);
   return [...new Set(paths)].map((path) => ({ path, edit: importEdit(model.tree, model.source, path) }));
