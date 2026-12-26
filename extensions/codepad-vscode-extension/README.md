@@ -75,16 +75,22 @@ The File, Add and Tools menu entries for these commands aren't in this
 manifest: VS Code has no way for an extension to add to the menu bar, so
 [`03-menus.patch`](../../build/patches/user/03-menus.patch) registers them.
 
-## Why a `.vsix` install instead of an in-tree VSCodium build extension
+## How it gets into the app
 
-VSCodium's own build (`dev/build.sh`) resets and reapplies patches on every
-run (`git reset --hard` inside the vendored `vscode` clone), and its gulp
-tasks have specific per-extension bundling configs. Building this as a
-normal, standalone extension and installing it into the already-built app
-via `codium.cmd --install-extension` is the standard, supported way any
-extension gets into a VS Code/VSCodium install — it survives rebuilds of
-the vendored tree untouched and doesn't require understanding vscode's
-internal build task definitions.
+[`build/bundle-extension.sh`](../../build/bundle-extension.sh) copies the
+built extension into the packaged app's `resources/app/extensions/codepad`,
+next to the editor's own built-in extensions. `build-codepad.sh` runs it at
+the end of every build. That makes it part of the app, so it's there for
+every user of the computer, in any installer or archive made from the app,
+and it can't be uninstalled by accident.
+
+It isn't built as part of the VSCodium source tree because that tree is
+reset on every build, and its gulp tasks need bundling settings for each
+extension.
+
+Builds used to install it into the profile of whoever ran the build
+(`~/.codepad/extensions`). Such a copy is ignored unless its version is
+higher than the built-in one's.
 
 ## Development
 
@@ -94,18 +100,19 @@ npm test          # grammar tests
 npm run package   # build, then vsce package -> codepad.vsix
 ```
 
-Install into the local build and verify (the vendored checkout lives
-outside this repo — see [build/README.md](../../build/README.md) for why):
+Put it into the local build without rebuilding the app, and verify (the
+vendored checkout lives outside this repo, see
+[build/README.md](../../build/README.md) for why):
 
 ```bash
-"$HOME/codepad-vscodium-build/VSCode-win32-x64/bin/codium.cmd" --install-extension codepad.vsix --force
-"$HOME/codepad-vscodium-build/VSCode-win32-x64/VSCodium.exe" --verbose
+build/bundle-extension.sh "$HOME/codepad-vscodium-build/VSCode-win32-x64"
+"$HOME/codepad-vscodium-build/VSCode-win32-x64/Codepad.exe" --verbose
 ```
 
-Then check `%APPDATA%\VSCodium\logs\<latest>\window1\exthost\exthost.log`
+Then check `%APPDATA%\Codepad\logs\<latest>\window1\exthost\exthost.log`
 for `_doActivateExtension codepad.codepad` with no `[error]` lines.
 
-**Always fully close every `VSCodium.exe` process before relaunching to
+**Always fully close every `Codepad.exe` process before relaunching to
 check logs.** Electron's single-instance lock means a second launch while
 one is still running just hands off to the existing window via IPC instead
 of starting a fresh session — the new log folder it creates stays empty,
