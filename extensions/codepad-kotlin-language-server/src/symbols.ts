@@ -30,6 +30,8 @@ export interface KotlinSymbol {
   readonly supertypes: readonly TypeRef[];
   /** For a `var`. */
   readonly isMutable?: boolean;
+  /** For a class that can be made in more ways than `parameters` says. */
+  readonly hasOtherConstructors?: boolean;
   /** The class or object this is declared in. */
   readonly parent?: KotlinSymbol;
   /** Including properties declared in the constructor, and enum entries. */
@@ -238,6 +240,7 @@ export class SymbolReader {
       members,
       detail: kind === "class" ? this.parameterList(node.parameters ?? []) : undefined,
       parameters: this.parameters(node.parameters ?? []),
+      hasOtherConstructors: node.members.some((m) => m.kind === "constructor"),
       supertypes: [...supertypeRefs(node.supertypes), ...(isEnum ? [{ ...NOT_NULL, path: ["kotlin", "Enum"], arguments: [self] }] : [])],
     });
     // These have no code of their own, so they point at the class.

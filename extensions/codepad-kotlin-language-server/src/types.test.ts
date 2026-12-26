@@ -11,7 +11,7 @@ import { Project } from "./project";
 import { readSourceFile } from "./symbols";
 
 const folder = path.join(__dirname, "..", "stdlib");
-const library = readdirSync(folder).map((name) => {
+const library = readdirSync(folder).filter((name) => name.endsWith(".kt")).map((name) => {
   const source = readFileSync(path.join(folder, name), "utf8");
   return readSourceFile(name, source, parseKotlin(source).file, { isLibrary: true });
 });

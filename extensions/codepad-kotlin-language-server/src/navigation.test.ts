@@ -148,7 +148,7 @@ test("workspace symbols match loosely, closest first", () => {
 // --- With the standard library ---
 
 const LIBRARY = path.join(__dirname, "../stdlib");
-const library = Object.fromEntries(readdirSync(LIBRARY).map((f) => [`lib:${f}`, readFileSync(path.join(LIBRARY, f), "utf8")]));
+const library = Object.fromEntries(readdirSync(LIBRARY).filter((f) => f.endsWith(".kt")).map((f) => [`lib:${f}`, readFileSync(path.join(LIBRARY, f), "utf8")]));
 
 test("the library's signatures are valid Kotlin", () => {
   for (const [name, source] of Object.entries(library)) {

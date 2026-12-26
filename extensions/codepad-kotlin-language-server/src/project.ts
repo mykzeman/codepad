@@ -30,8 +30,13 @@ export class Project {
   private readonly files = new Map<string, SourceFile>();
   /** Top-level symbols by package, then name. */
   private readonly packages = new Map<string, Map<string, KotlinSymbol[]>>();
+  private readonly searched = new Set<KotlinSymbol>();
+  private aliasNames?: Set<string>;
   private membersByName: Map<string, KotlinSymbol[]> | undefined;
   private readonly models = new Map<string, FileModel | undefined>();
+
+  /** Names that are known to exist, but not what they are, such as those of classes in Java files. */
+  readonly foreignNames = new Set<string>();
 
   /** `load` reads another file in full, for when its declared types aren't enough. */
   constructor(private readonly load: (project: Project, uri: string) => FileModel | undefined = () => undefined) {}
@@ -58,6 +63,7 @@ export class Project {
     this.files.set(file.uri, file);
     this.models.clear();
     this.membersByName = undefined;
+    this.aliasNames = undefined;
     if (file.isScript) {
       return;
     }
@@ -80,6 +86,7 @@ export class Project {
     }
     this.files.delete(uri);
     this.membersByName = undefined;
+    this.aliasNames = undefined;
     this.models.clear();
     const names = this.packages.get(file.packageName);
     for (const { name } of file.symbols) {
@@ -102,6 +109,11 @@ export class Project {
 
   isPackage(name: string): boolean {
     return this.packages.has(name) || [...this.packages.keys()].some((p) => p.startsWith(`${name}.`));
+  }
+
+  /** Whether anything known is directly in the package. */
+  hasPackage(name: string): boolean {
+    return this.packages.has(name);
   }
 
   /** The next part of each package that starts with `parent`, or the first part of all of them. */
@@ -194,7 +206,24 @@ export class Project {
         return found;
       }
     }
-    return rest.length > 0 ? this.find(path, file).find(accept) : undefined;
+    return (rest.length > 0 ? this.find(path, file).find(accept) : undefined) ?? this.inheritedPath(path, inside, accept);
+  }
+
+  /** Something nested in a class that one of the classes around it inherits from. */
+  private inheritedPath([first, ...rest]: TypePath, inside: KotlinSymbol | undefined, accept: (s: KotlinSymbol) => boolean): KotlinSymbol | undefined {
+    for (let scope = inside; scope; scope = scope.parent) {
+      // Finding out what it inherits from can lead right back here.
+      if (!this.searched.has(scope)) {
+        this.searched.add(scope);
+        const inherited = this.hierarchy(scope).types.slice(1).flatMap(ownStatics).filter((s) => s.name === first);
+        this.searched.delete(scope);
+        const found = this.nested(inherited, rest).find(accept);
+        if (found) {
+          return found;
+        }
+      }
+    }
+    return undefined;
   }
 
   /** What a class inherits from directly, and a type alias's target. Undefined where that isn't known. */
@@ -222,6 +251,18 @@ export class Project {
       }
     }
     return { types, isComplete };
+  }
+
+  /** Whether everything the class inherits from is known. One that's declared once for each platform may have more than is seen here. */
+  isFullyKnown(symbol: KotlinSymbol): boolean {
+    const { types, isComplete } = this.hierarchy(symbol);
+    return isComplete && !types.some((t) => t.modifiers.includes("expect") || t.modifiers.includes("actual"));
+  }
+
+  /** Whether there's a type alias of this name. */
+  isAlias(name: string): boolean {
+    this.aliasNames ??= new Set([...this.files.values()].flatMap((f) => f.symbols.filter((s) => s.kind === "typealias").map((s) => s.name)));
+    return this.aliasNames.has(name);
   }
 
   /** Members that need an instance, including inherited ones. */

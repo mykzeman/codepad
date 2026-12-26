@@ -190,7 +190,8 @@ export class Binder {
       case "collection":
         return this.walkAll(node.elements, scope);
       case "unary":
-        return this.walk(node.operand, scope);
+        this.walk(node.operand, scope);
+        return node.operator === "!!" ? this.addCast(node.operand, scope, node.end) : undefined;
       case "binary":
         this.walk(node.left, scope);
         if (/^[\p{L}_`]/u.test(node.operator) && node.operator !== "in") {
@@ -205,7 +206,8 @@ export class Binder {
         return this.walk(node.right, scope);
       case "typeCheck":
         this.walk(node.expression, scope);
-        return this.walkType(node.type, scope);
+        this.walkType(node.type, scope);
+        return node.operator === "as" ? this.addCast(node.expression, scope, node.end, node.type) : undefined;
       case "member":
         this.walk(node.receiver, scope);
         if (node.name) {
@@ -396,7 +398,7 @@ export class Binder {
     }
     const { name } = node.variable;
     const known = name && this.members.get(name.start);
-    const symbols = known ? [known] : this.reader.variables(node.variable, "variable");
+    const symbols = known ? [known] : this.reader.variables(node.variable, "variable", { start: node.start, modifiers: node.modifiers, isMutable: node.isMutable });
     if (!known && (!node.variable.components || !this.members.has(node.variable.components[0]?.name?.start ?? -1))) {
       this.declare(symbols, scope, node.end);
     }
@@ -430,6 +432,12 @@ export class Binder {
       const branch: Scope = { parent: inner, locals: [], casts: castsFrom(casts, 0) };
       this.walk(guard, branch);
       this.walk(body, branch);
+      // Whatever got past this branch isn't what it was for.
+      const isNull = (c: ast.WhenCondition) => c.kind === "expression" && c.expression.kind === "literal" && c.expression.type === "null";
+      const ruledOut = subject
+        ? subjectName && !guard && conditions.some(isNull) ? [{ name: subjectName }] : []
+        : conditions.flatMap((c) => (c.kind === "expression" ? castsWhen(false, c.expression) : []));
+      (inner.casts ??= []).push(...castsFrom(ruledOut, body?.end ?? 0));
     }
   }
 
@@ -452,6 +460,14 @@ export class Binder {
   private walkVariableType({ type, components }: ast.Variable, scope: Scope): void {
     this.walkType(type, scope);
     components?.forEach((c) => this.walkVariableType(c, scope));
+  }
+
+  /** After `x as Circle`, `x` is known to be one, and after `x!!`, it's known not to be null. */
+  private addCast(node: ast.Expression, scope: Scope, visibleFrom: number, type?: ast.TypeNode): void {
+    const name = dottedName(node);
+    if (name) {
+      (scope.casts ??= []).push(...castsFrom([{ name, type }], visibleFrom));
+    }
   }
 
   private walkAnnotations(annotations: readonly ast.Annotation[], scope: Scope): void {

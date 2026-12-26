@@ -75,6 +75,36 @@ test("reads a project from disk and follows changes to it", { timeout: 30_000 },
       const help = await client.sendRequest<SignatureHelp>("textDocument/signatureHelp", at("\"Ann"));
       assert.deepEqual([help.signatures[help.activeSignature!].label, help.activeParameter], ["Customer(name: String)", 0]);
 
+      const published = new Map<string, PublishDiagnosticsParams>();
+      let onPublished = () => {};
+      client.onNotification("textDocument/publishDiagnostics", (params: PublishDiagnosticsParams) => {
+        published.set(params.uri, params);
+        onPublished();
+      });
+      const untilReported = async (messages: string[]) => {
+        while (JSON.stringify(published.get(broken)?.diagnostics.map((d) => d.message)) !== JSON.stringify(messages)) {
+          await new Promise<void>((resolve) => (onPublished = resolve));
+        }
+      };
+      const broken = uriOf("Broken.kt");
+      const brokenSource = "package shop\n\nfun f(c: Customer) = println(c.nmae)\n";
+      await client.sendNotification("textDocument/didOpen", { textDocument: { uri: broken, languageId: "kotlin", version: 1, text: brokenSource } });
+      await untilReported(["Nothing called 'nmae' can be found here. Did you mean 'name'?"]);
+      const [{ range }] = published.get(broken)!.diagnostics;
+      const [fix] = await client.sendRequest<CodeAction[]>("textDocument/codeAction", { textDocument: { uri: broken }, range, context: { diagnostics: [] } });
+      assert.equal(fix.title, "Change to 'name'");
+      assert.deepEqual(fix.edit?.changes?.[broken], [{ range, newText: "name" }]);
+      // Changing another file can put it right too.
+      await text("Shop.kt", "package shop\n\nclass Customer(val name: String, val nmae: String)\n");
+      await client.sendNotification("workspace/didChangeWatchedFiles", { changes: [{ uri: uriOf("Shop.kt"), type: FileChangeType.Changed }] });
+      await untilReported([]);
+      // Java files aren't read, but what's in them does exist.
+      const usesJava = "package shop\n\nfun f(c: Customer, o: OldThing) = println(c.wallet)\n";
+      await client.sendNotification("textDocument/didChange", { textDocument: { uri: broken, version: 2 }, contentChanges: [{ text: usesJava }] });
+      await untilReported(["Nothing called 'OldThing' can be found here.", "A Customer has nothing called 'wallet'."]);
+      await client.sendNotification("workspace/didChangeWatchedFiles", { changes: [{ uri: uriOf("OldThing.java"), type: FileChangeType.Created }] });
+      await untilReported(["A Customer has nothing called 'wallet'."]);
+
       const symbols = async (query: string) => (await client.sendRequest<SymbolInformation[]>("workspace/symbol", { query })).map((s) => s.name);
       assert.deepEqual(await symbols("cust"), ["Customer"]);
       assert.deepEqual(await symbols("generated"), []);

@@ -8,13 +8,14 @@ import {
 } from "@codepad/onscreen-keyboard";
 import { OPERATOR_ROWS } from "@codepad/onscreen-keyboard";
 import { MISC_ROWS } from "@codepad/onscreen-keyboard";
+import { KeyboardProblems } from "./keyboardProblems";
 import { KeyboardSuggestions } from "./keyboardSuggestions";
 import { ruleSetForLanguage } from "./ruleSets";
 
 type PanelRows = readonly (readonly KeyDefinition[])[];
 
 interface KeyboardMessage {
-  readonly type: "ready" | "insertText" | "insertSnippet" | "runCommand" | "acceptSuggestion";
+  readonly type: "ready" | "insertText" | "insertSnippet" | "runCommand" | "acceptSuggestion" | "applyFix" | "nextProblem";
   readonly text?: string;
   readonly template?: string;
   readonly commandId?: string;
@@ -60,6 +61,11 @@ export function openKeyboardPanel(context: vscode.ExtensionContext): void {
     (list) => void panel.webview.postMessage({ type: "suggestions", ...list }),
   );
 
+  const problems = new KeyboardProblems(
+    () => targetEditor,
+    (report) => void panel.webview.postMessage({ type: "problems", ...report }),
+  );
+
   panel.webview.html = getKeyboardHtml(panel.webview, {
     qwerty: QWERTY_ROWS,
     qwertyNav: QWERTY_NAV_ROWS,
@@ -75,7 +81,7 @@ export function openKeyboardPanel(context: vscode.ExtensionContext): void {
   panel.webview.onDidReceiveMessage(
     (message: KeyboardMessage) => {
       queue = queue
-        .then(() => handleKeyboardMessage(message, suggestions))
+        .then(() => handleKeyboardMessage(message, suggestions, problems))
         .catch((error: unknown) => console.error("Codepad: keyboard key failed", error));
     },
     undefined,
@@ -85,6 +91,7 @@ export function openKeyboardPanel(context: vscode.ExtensionContext): void {
   panel.onDidDispose(
     () => {
       suggestions.dispose();
+      problems.dispose();
       currentPanel = undefined;
     },
     undefined,
@@ -92,9 +99,10 @@ export function openKeyboardPanel(context: vscode.ExtensionContext): void {
   );
 }
 
-async function handleKeyboardMessage(message: KeyboardMessage, suggestions: KeyboardSuggestions): Promise<void> {
+async function handleKeyboardMessage(message: KeyboardMessage, suggestions: KeyboardSuggestions, problems: KeyboardProblems): Promise<void> {
   if (message.type === "ready") {
     suggestions.refreshSoon();
+    problems.refreshSoon();
     return;
   }
 
@@ -123,6 +131,14 @@ async function handleKeyboardMessage(message: KeyboardMessage, suggestions: Keyb
       if (message.batch !== undefined && message.index !== undefined) {
         await suggestions.accept(message.batch, message.index);
       }
+      break;
+    case "applyFix":
+      if (message.batch !== undefined && message.index !== undefined) {
+        await problems.fix(message.batch, message.index);
+      }
+      break;
+    case "nextProblem":
+      problems.goToNext();
       break;
     case "runCommand":
       if (message.commandId) {
@@ -184,12 +200,23 @@ function getKeyboardHtml(
   .suggestions .hint { grid-column: 1 / -1; align-self: center; opacity: 0.7; font-size: 12px; }
   button.suggestion { padding: 0 8px; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground); border: 1px solid var(--vscode-button-border, transparent); border-radius: 4px; font-family: var(--vscode-editor-font-family); font-size: 14px; }
   button.suggestion:hover { background: var(--vscode-button-secondaryHoverBackground); }
+  .problems { height: 72px; margin-bottom: 8px; }
+  .problems .message { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; height: 32px; line-height: 16px; font-size: 12px; margin-bottom: 4px; }
+  .problems .message.bad { color: var(--vscode-errorForeground); }
+  .problems .message.good { opacity: 0.7; }
+  .problems .actions { display: flex; gap: 4px; height: 36px; }
+  .problems button { flex: 0 1 auto; min-width: 0; padding: 0 10px; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground); border: 1px solid var(--vscode-button-border, transparent); border-radius: 4px; font-size: 13px; }
+  .problems button:hover { background: var(--vscode-button-secondaryHoverBackground); }
+  .problems button.fix { background: var(--vscode-button-background); color: var(--vscode-button-foreground); }
+  .problems button.fix:hover { background: var(--vscode-button-hoverBackground); }
+  .problems button.next { flex-shrink: 0; }
   .lang-label { opacity: 0.7; font-size: 12px; margin-bottom: 8px; }
 </style>
 </head>
 <body>
   <div class="lang-label">Blocks for: <span id="langLabel"></span></div>
   <div class="suggestions" id="suggestions" role="group" aria-label="Suggestions"></div>
+  <div class="problems" id="problems" role="group" aria-label="Problems here"></div>
   <div class="tabs" id="tabs"></div>
   <div id="sections"></div>
 
@@ -327,6 +354,32 @@ function getKeyboardHtml(
       });
     }
 
+    function renderProblems({ batch, message, fixes, count }) {
+      const container = document.getElementById('problems');
+      container.innerHTML = '';
+      const text = document.createElement('div');
+      text.className = 'message ' + (message ? 'bad' : 'good');
+      text.textContent = message ?? (count > 0 ? 'No problems on this line.' : 'No problems found.');
+      text.title = text.textContent;
+      container.appendChild(text);
+
+      const actions = document.createElement('div');
+      actions.className = 'actions';
+      const addButton = (className, label, action) => {
+        const btn = document.createElement('button');
+        btn.className = className;
+        btn.textContent = label;
+        btn.title = label;
+        btn.addEventListener('click', () => vscode.postMessage(action));
+        actions.appendChild(btn);
+      };
+      fixes.forEach((title, index) => addButton('fix', title, { type: 'applyFix', batch, index }));
+      if (count > (message ? 1 : 0)) {
+        addButton('next', 'Next problem (' + count + ')', { type: 'nextProblem' });
+      }
+      container.appendChild(actions);
+    }
+
     // Keys act on the editor, so clicking one shouldn't move focus here: it
     // could arrive after the editor was focused, and the key would be lost.
     document.addEventListener('mousedown', (event) => event.preventDefault());
@@ -334,11 +387,14 @@ function getKeyboardHtml(
     window.addEventListener('message', ({ data: message }) => {
       if (message.type === 'suggestions') {
         renderSuggestions(message.batch, message.suggestions);
+      } else if (message.type === 'problems') {
+        renderProblems(message);
       }
     });
 
     render();
     renderSuggestions(0, []);
+    renderProblems({ batch: 0, fixes: [], count: 0 });
     vscode.postMessage({ type: 'ready' });
   </script>
 </body>

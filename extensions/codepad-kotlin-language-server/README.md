@@ -28,6 +28,8 @@ don't need a JDK. The LSP message plumbing is Microsoft's
 - **`hover.ts`**: descriptions, doc comments and parameter hints.
 - **`navigation.ts`**, **`imports.ts`**: definitions, references, symbol
   search and missing imports, on top of those.
+- **`problems.ts`**: `problemsIn()` finds mistakes other than syntax errors,
+  and the edits that would fix them.
 - **`workspace.ts`**: reads the project's files and follows changes to them.
 - **`declarations.ts`**: `parseDeclarations()` finds classes, functions,
   properties and so on, with class members nested. No `vscode` or LSP
@@ -43,6 +45,15 @@ don't need a JDK. The LSP message plumbing is Microsoft's
 
 Syntax errors: missing brackets, unclosed text, unfinished declarations and
 so on, updated as you type.
+
+Other mistakes, once the syntax is right, most with a quick fix:
+
+- names that don't exist, with the closest one that does, or that need an import
+- `.` on something that may be null
+- changing a `val` or a parameter
+- missing, extra or misnamed arguments of the project's own functions
+- a simple type such as `String` or `Int` where another goes
+- imports and local variables that are never used, which are only faded
 
 Completion: names in scope, members of classes, argument names, types where a
 type goes, keywords that fit the place, the standard library, and Codepad's
@@ -75,7 +86,9 @@ Codepad's own "Insert Symbol Reference" picker uses both.
   `val x: List<Int> = emptyList()`, and builders that infer them from their
   body, such as `buildList { add(1) }`.
 - Rename. References that are only a guess make it unsafe for now.
-- Errors that aren't about syntax, such as an unknown name.
+- Errors for a `when` that leaves cases out, members that a class has to
+  override, and overloaded or library functions called with the wrong things.
+- Errors other than syntax errors in `.kts` scripts.
 - Libraries other than the standard one, and Java source files.
 - Semantic highlighting. Colours come from a TextMate grammar in
   [`codepad-vscode-extension`](../codepad-vscode-extension), which can only
@@ -94,8 +107,19 @@ node scripts/kotlinStubs.mjs path/to/sources
 java scripts/JavaStubs.java stdlib
 ```
 
+Both also list the names they leave out, such as deprecated functions, in
+`stdlib/*.names.txt`, so that using one isn't reported as a mistake.
+
 Extensions of arrays such as `IntArray` are left out, as they repeat those of
 `Array` several times over. Parameters of Java methods have no real names.
+
+## Checking the other errors
+
+`problems.ts` follows the same rule: whatever depends on something unknown,
+such as a library's class, isn't reported. The way to check a change is to run
+it on every file of a few published `-sources.jar`s. All of that compiles, so
+anything reported other than unused names is a bug. Then misspell names in the
+same files at random, to see how many are still caught.
 
 ## Checking the parser
 
