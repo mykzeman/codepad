@@ -1,0 +1,174 @@
+diff --git a/src/vs/platform/update/common/update.config.contribution.ts b/src/vs/platform/update/common/update.config.contribution.ts
+index 20b58ab6..6c8b9164 100644
+--- a/src/vs/platform/update/common/update.config.contribution.ts
++++ b/src/vs/platform/update/common/update.config.contribution.ts
+@@ -21,7 +21,7 @@ configurationRegistry.registerConfiguration({
+ 			enum: ['none', 'manual', 'start', 'default'],
+ 			default: 'default',
+ 			scope: ConfigurationScope.APPLICATION,
+-			description: localize('updateMode', "Configure whether you receive automatic updates. The updates are fetched from a Microsoft online service."),
++			description: localize('updateMode', "Configure whether you receive automatic updates. The updates are fetched from Codepad's GitHub repository."),
+ 			tags: ['usesOnlineServices'],
+ 			enumDescriptions: [
+ 				localize('none', "Disable updates."),
+@@ -34,7 +34,7 @@ configurationRegistry.registerConfiguration({
+ 				category: PolicyCategory.Update,
+ 				minimumVersion: '1.67',
+ 				localization: {
+-					description: { key: 'updateMode', value: localize('updateMode', "Configure whether you receive automatic updates. The updates are fetched from a Microsoft online service."), },
++					description: { key: 'updateMode', value: localize('updateMode', "Configure whether you receive automatic updates. The updates are fetched from Codepad's GitHub repository."), },
+ 					enumDescriptions: [
+ 						{
+ 							key: 'none',
+@@ -60,7 +60,7 @@ configurationRegistry.registerConfiguration({
+ 			type: 'string',
+ 			default: 'default',
+ 			scope: ConfigurationScope.APPLICATION,
+-			description: localize('updateMode', "Configure whether you receive automatic updates. The updates are fetched from a Microsoft online service."),
++			description: localize('updateMode', "Configure whether you receive automatic updates. The updates are fetched from Codepad's GitHub repository."),
+ 			deprecationMessage: localize('deprecated', "This setting is deprecated, please use '{0}' instead.", 'update.mode')
+ 		},
+ 		'update.minReleaseAge': {
+@@ -79,7 +79,7 @@ configurationRegistry.registerConfiguration({
+ 		},
+ 		'update.showReleaseNotes': {
+ 			type: 'boolean',
+-			default: true,
++			default: false,
+ 			scope: ConfigurationScope.APPLICATION,
+ 			description: localize('showReleaseNotes', "Show Release Notes after an update. The Release Notes are fetched from a Microsoft online service."),
+ 			tags: ['usesOnlineServices'],
+@@ -88,7 +88,6 @@ configurationRegistry.registerConfiguration({
+ 		'update.showPostInstallInfo': {
+ 			type: 'boolean',
+ 			default: false,
+-			experiment: { mode: 'auto' },
+ 			scope: ConfigurationScope.APPLICATION,
+ 			description: localize('showPostInstallInfo', "Show a post-install update tooltip in the title bar instead of opening the release notes editor."),
+ 			tags: ['usesOnlineServices']
+diff --git a/src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.contribution.ts b/src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.contribution.ts
+index 628af7ee..3f7cb622 100644
+--- a/src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.contribution.ts
++++ b/src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.contribution.ts
+@@ -314,13 +314,6 @@ configurationRegistry.registerConfiguration({
+ 			default: true,
+ 			description: localize('workbench.welcomePage.walkthroughs.openOnInstall', "When enabled, an extension's walkthrough will open upon install of the extension.")
+ 		},
+-		'workbench.welcomePage.extraAnnouncements': {
+-			scope: ConfigurationScope.MACHINE,
+-			type: 'boolean',
+-			default: true,
+-			description: localize('workbench.welcomePage.extraAnnouncements', "When enabled, the get started page loads additional announcements from Codepad's repository."),
+-			tags: ['usesOnlineServices']
+-		},
+ 		'workbench.startupEditor': {
+ 			'scope': ConfigurationScope.RESOURCE,
+ 			'type': 'string',
+diff --git a/src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.ts b/src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.ts
+index 16aadbd3..99ed9691 100644
+--- a/src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.ts
++++ b/src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.ts
+@@ -118,12 +118,9 @@ type GettingStartedActionEvent = {
+ };
+ 
+ type RecentEntry = (IRecentFolder | IRecentWorkspace) & { id: string };
+-type AnnouncementEntry = { id: string, title: string, url: string };
+ 
+ const REDUCED_MOTION_KEY = 'workbench.welcomePage.preferReducedMotion';
+ 
+-const BUILTIN_ANNOUNCEMENTS: AnnouncementEntry[] = [/* BUILTIN_ANNOUNCEMENTS */];
+-
+ export class GettingStartedPage extends EditorPane {
+ 
+ 	public static readonly ID = 'gettingStartedPage';
+@@ -157,8 +154,6 @@ export class GettingStartedPage extends EditorPane {
+ 	private readonly recentlyOpenedList = this._register(new MutableDisposable<GettingStartedIndexList<RecentEntry>>());
+ 	private readonly startList = this._register(new MutableDisposable<GettingStartedIndexList<IWelcomePageStartEntry>>());
+ 	private readonly gettingStartedList = this._register(new MutableDisposable<GettingStartedIndexList<IResolvedWalkthrough>>());
+-	private announcementList?: GettingStartedIndexList<AnnouncementEntry>;
+-	private announcementData?: AnnouncementEntry[];
+ 
+ 	private stepsSlide!: HTMLElement;
+ 	private categoriesSlide!: HTMLElement;
+@@ -942,7 +937,6 @@ export class GettingStartedPage extends EditorPane {
+ 		const startList = this.buildStartList();
+ 		const recentList = this.buildRecentlyOpenedList();
+ 		const gettingStartedList = this.buildGettingStartedWalkthroughsList();
+-		const announcementList = await this.buildAnnouncementList();
+ 
+ 		const footerChildren: HTMLElement[] = [];
+ 		const agentsBanner = createAgentsBanner(
+@@ -968,11 +962,11 @@ export class GettingStartedPage extends EditorPane {
+ 		const layoutLists = () => {
+ 			if (gettingStartedList.itemCount) {
+ 				this.container.classList.remove('noWalkthroughs');
+-				reset(rightColumn, gettingStartedList.getDomElement(), announcementList.getDomElement());
++				reset(rightColumn, gettingStartedList.getDomElement());
+ 			}
+ 			else {
+ 				this.container.classList.add('noWalkthroughs');
+-				reset(rightColumn, announcementList.getDomElement());
++				reset(rightColumn);
+ 			}
+ 			setTimeout(() => this.categoriesPageScrollbar?.scanDomNode(), 50);
+ 			layoutRecentList();
+@@ -1159,59 +1153,6 @@ export class GettingStartedPage extends EditorPane {
+ 		}).catch(onUnexpectedError);
+ 	}
+ 
+-	private async buildAnnouncementList(): Promise<GettingStartedIndexList<AnnouncementEntry>> {
+-		const renderAnnouncement = (announcement: AnnouncementEntry) => {
+-			const { title, url } = announcement;
+-			const li = $('li');
+-
+-			const anchor: HTMLLinkElement = $('a');
+-			anchor.href = url;
+-			anchor.innerText = title;
+-			anchor.target = '_blank';
+-			li.appendChild(anchor);
+-
+-			return li;
+-		};
+-
+-		if (this.announcementList) { this.announcementList.dispose(); }
+-
+-		const announcementList = this.announcementList = new GettingStartedIndexList({
+-			title: localize('announcements', "Codepad Announcements"),
+-			klass: 'announcements',
+-			limit: 5,
+-			empty: $('.empty-recent', {}, localize('noAnnouncements', "There are no current announcements.")),
+-			renderElement: renderAnnouncement,
+-			contextService: this.contextService
+-		});
+-
+-		if (!this.announcementData) {
+-			const showExtras = this.configurationService.getValue<boolean>('workbench.welcomePage.extraAnnouncements');
+-
+-			if (showExtras) {
+-				const branch = this.productService.quality === 'insider' ? 'insider' : 'master';
+-				await fetch(`https://raw.githubusercontent.com/mykzeman/codepad/${branch}/announcements-extra.json`)
+-					.then(async res => {
+-						if (res.ok) {
+-							var extraAnnouncements = await res.json() as AnnouncementEntry[];
+-
+-							this.announcementData = [...extraAnnouncements, ...BUILTIN_ANNOUNCEMENTS];
+-						} else {
+-							this.announcementData = BUILTIN_ANNOUNCEMENTS;
+-						}
+-					})
+-					.catch(err => {
+-						this.announcementData = BUILTIN_ANNOUNCEMENTS;
+-					});
+-			} else {
+-				this.announcementData = BUILTIN_ANNOUNCEMENTS;
+-			}
+-		}
+-
+-		announcementList.setEntries(this.announcementData);
+-
+-		return announcementList;
+-	}
+-
+ 	private buildStartList(): GettingStartedIndexList<IWelcomePageStartEntry> {
+ 		const renderStartEntry = (entry: IWelcomePageStartEntry): HTMLElement =>
+ 			$('li',

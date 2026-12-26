@@ -23,6 +23,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 ICO_SIZES = (16, 24, 32, 48, 256)
+INSTALLER_BACKGROUND = "#F6F0E4"
 
 
 def parse_transform(transform_str):
@@ -95,6 +96,16 @@ def render_tile(svg_path: Path, canvas_size: int, logo_size: int, offset: tuple[
     return canvas
 
 
+def render_installer_image(svg_path: Path, canvas_size: tuple[int, int]) -> Image.Image:
+    """The logo, centered on the light theme's background. .bmp files for Inno
+    Setup have no transparency."""
+    width, height = canvas_size
+    canvas = Image.new("RGBA", canvas_size, INSTALLER_BACKGROUND)
+    logo = render(svg_path, round(min(width, height) * 0.8))
+    canvas.alpha_composite(logo, ((width - logo.width) // 2, (height - logo.height) // 2))
+    return canvas.convert("RGB")
+
+
 def generate_letterpress(svg_path: Path, color: str, base_opacity: float, key_opacity_ratio: float = 0.4) -> str:
     """Builds one of the four editor-empty-state watermark variants
     (light/dark/hcLight/hcDark) as real vector SVG - a plain color/opacity
@@ -151,6 +162,15 @@ def main():
     render_tile(svg_path, 70, 45, (12, 12)).save(win32_dir / "code_70x70.png")
     render_tile(svg_path, 150, 64, (44, 25)).save(win32_dir / "code_150x150.png")
     print(f"Generated {win32_dir / 'code_70x70.png'} and code_150x150.png")
+
+    # Installer pictures (win32/code.iss): the tall one on its first and last
+    # pages, the small one in the corner of the rest. One size per screen scale.
+    installer_images = sorted(win32_dir.glob("inno-*.bmp"))
+    for bmp_path in installer_images:
+        with Image.open(bmp_path) as stock:
+            canvas_size = stock.size
+        render_installer_image(svg_path, canvas_size).save(bmp_path)
+    print(f"Generated {len(installer_images)} installer images in {win32_dir}")
 
     # Empty-editor-area "letterpress" watermark, one per theme. Colors/base
     # opacities match VSCodium's own stock files exactly.

@@ -38,6 +38,20 @@
         "extensions": [".uproject", ".uplugin"]
       }
     ],
+    "themes": [
+      {
+        "id": "Codepad Dark",
+        "label": "Codepad Dark",
+        "uiTheme": "vs-dark",
+        "path": "./themes/codepad-dark.json"
+      },
+      {
+        "id": "Codepad Light",
+        "label": "Codepad Light",
+        "uiTheme": "vs",
+        "path": "./themes/codepad-light.json"
+      }
+    ],
     "grammars": [
       {
         "language": "kotlin",
@@ -102,6 +116,10 @@
       {
         "command": "codepad.newWorkspaceWithGitAndWizard",
         "title": "Codepad: New Workspace with Git and Wizard"
+      },
+      {
+        "command": "codepad.showCredits",
+        "title": "Codepad: Credits"
       }
     ],
     "menus": {

@@ -165,6 +165,19 @@ it under `build/patches/user/`. `git apply --ignore-whitespace` is what
 actually applies it, so it needs to be a clean unified diff, not a raw file
 copy.
 
+## What's Codepad's and what's VSCodium's
+
+- `product.json` sets the names, the links in the Help menu, and `updateUrl`:
+  updates only come from [`updates/`](../updates) in this repo.
+- `patches/user/04-no-update-notes.patch` removes VSCodium's announcements
+  from the welcome page and stops VS Code's release notes opening after an
+  update.
+- `patches/user/05-codepad-identity.patch` sets the default themes and
+  layout, the credits, and the names in the installer and issue reporter.
+- The themes and the credits page are in
+  [`codepad-vscode-extension`](../extensions/codepad-vscode-extension). The
+  licence text in `CREDITS.md` has to stay: VSCodium and VS Code require it.
+
 ## Icons
 
 See [`build/icons/README.md`](icons/README.md) — same drop-in-and-it-gets-

@@ -24,5 +24,18 @@
   "win32ContextMenu.arm64.clsid": "FBB81510-7FB3-4BE5-A628-0BB105E0891A",
   "tunnelApplicationName": "codepad-tunnel",
   "win32TunnelServiceMutex": "codepad-tunnelservice",
-  "win32TunnelMutex": "codepad-tunnel"
+  "win32TunnelMutex": "codepad-tunnel",
+  "documentationUrl": "https://github.com/mykzeman/codepad#readme",
+  "reportIssueUrl": "https://github.com/mykzeman/codepad/issues/new",
+  "requestFeatureUrl": "https://github.com/mykzeman/codepad/issues/new",
+  "licenseUrl": "https://github.com/mykzeman/codepad/blob/master/extensions/codepad-vscode-extension/CREDITS.md",
+  "releaseNotesUrl": "",
+  "introductoryVideosUrl": "",
+  "tipsAndTricksUrl": "",
+  "twitterUrl": "",
+  "keyboardShortcutsUrlWin": "",
+  "keyboardShortcutsUrlLinux": "",
+  "keyboardShortcutsUrlMac": "",
+  "updateUrl": "https://raw.githubusercontent.com/mykzeman/codepad/master/updates",
+  "downloadUrl": "https://github.com/mykzeman/codepad/releases"
 }

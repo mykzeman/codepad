@@ -22,6 +22,9 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand("codepad.collectFileSymbols", () => void collectFileSymbolsCommand()),
     vscode.commands.registerCommand("codepad.newWorkspaceWizard", () => void newWorkspaceWizardCommand()),
     vscode.commands.registerCommand("codepad.newWorkspaceWithGitAndWizard", () => void newWorkspaceWithGitAndWizardCommand()),
+    vscode.commands.registerCommand("codepad.showCredits", () =>
+      vscode.commands.executeCommand("markdown.showPreview", vscode.Uri.file(context.asAbsolutePath("CREDITS.md"))),
+    ),
   );
 }
 

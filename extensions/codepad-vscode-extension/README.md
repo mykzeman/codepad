@@ -58,6 +58,8 @@ here.
   manifest also registers `.kt`/`.kts` as the `kotlin` language: VSCodium
   has no built-in Kotlin support, so without that no `kotlin.json` rule set
   would ever match an open file.
+- **`themes/`** and **`CREDITS.md`** — Codepad Dark and Codepad Light, the
+  app's default themes, and the page that Help > Credits opens.
 - **`syntaxes/kotlin.tmLanguage.json`** — Kotlin syntax highlighting, as a
   TextMate grammar so it works with every theme and before the language
   server has started. Tested in `test/` with the engine VS Code uses.
