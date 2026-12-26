@@ -34,6 +34,14 @@ const app = await _electron.launch({
 });
 const window = await app.firstWindow({ timeout: 120_000 });
 window.setDefaultTimeout(60_000);
+// GitHub's machines run everything as administrator. A popup then says that
+// this kind of installation doesn't update, and covers the keyboard's button.
+// People close it by clicking next to it.
+const popup = window.locator(".context-view", { has: window.locator(".product-name") });
+await window.addLocatorHandler(popup, async () => {
+  console.log(`Closing a popup: ${(await popup.innerText()).replace(/\s+/g, " ")}`);
+  await window.locator(".monaco-editor .view-line").last().click();
+});
 try {
   await window.locator(".monaco-editor .view-line").first().waitFor();
   assert.match(await window.title(), /Codepad/);
