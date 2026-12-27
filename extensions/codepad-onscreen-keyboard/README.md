@@ -27,7 +27,11 @@ of injecting synthetic keystrokes.
   exists.
 - **`suggestions.ts`** — `pickSuggestions()` narrows an editor's completions
   down to the few that fit on the keyboard, best match first.
-- **`layouts/`** — the other three panels: `QWERTY_ROWS` (+ `QWERTY_NAV_ROWS`
+- **`console/`** — for typing in a terminal: `ConsoleLine` works out what's on
+  its line from the keys pressed, and `projectCommands()` / `suggestCommands()`
+  pick the commands to offer.
+- **`layouts/`** — `CONSOLE_ROWS`, which is QWERTY with the characters a
+  terminal expects instead of editor commands, and the other three panels: `QWERTY_ROWS` (+ `QWERTY_NAV_ROWS`
   / `QWERTY_ARROW_ROWS`), `OPERATOR_ROWS` (Math/Logic), and `MISC_ROWS`
   (copy/cut/paste/undo/redo/select). Ported from `KeyboardLayouts.cs`,
   `MathsLogicLayouts.cs`, and `MiscLayouts.cs`, with keys that only made

@@ -21,6 +21,13 @@ here.
   against the last-focused text editor (tracked separately, since focusing
   the webview clears `vscode.window.activeTextEditor`). Commands go to
   whatever has focus, so `runCommand` focuses that editor first.
+- **`keyboardConsole.ts`** — the keyboard's Console tab, which types into the
+  terminal. The bottom panel shows one tab at a time, so opening it moves the
+  terminal to a tab beside the code, above the keyboard. A button puts it next
+  to the keys in the panel instead, and that choice is kept. Command buttons
+  come from the project's files and from what was run before, as reported by
+  the shell, so passwords typed into programs aren't among them. A button only
+  fills a command in; Enter runs it.
 - **`keyboardProblems.ts`** — what's wrong on the line with the cursor, for
   that panel, with buttons for the quick fixes and for going to the next
   problem. Works for any language that reports problems.

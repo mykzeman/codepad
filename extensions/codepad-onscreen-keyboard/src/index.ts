@@ -7,3 +7,6 @@ export * from "./layouts/qwerty";
 export * from "./layouts/mathLogic";
 export * from "./layouts/misc";
 export * from "./layouts/references";
+export * from "./layouts/console";
+export * from "./console/consoleLine";
+export * from "./console/consoleCommands";

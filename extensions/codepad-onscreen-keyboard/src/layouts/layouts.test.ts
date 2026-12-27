@@ -4,6 +4,7 @@ import { QWERTY_ROWS, QWERTY_NAV_ROWS, QWERTY_ARROW_ROWS } from "./qwerty";
 import { OPERATOR_ROWS } from "./mathLogic";
 import { MISC_ROWS } from "./misc";
 import { REFERENCE_ROWS } from "./references";
+import { CONSOLE_ROWS, CONSOLE_NAV_ROWS } from "./console";
 import type { KeyDefinition } from "../keyDefinition";
 
 function flatten(rows: readonly (readonly KeyDefinition[])[]): KeyDefinition[] {
@@ -59,3 +60,29 @@ for (const [name, rows] of Object.entries({ MISC_ROWS, REFERENCE_ROWS })) {
     }
   });
 }
+
+test("the console types what QWERTY does, but sends control characters instead of editor commands", () => {
+  const keys = [...flatten(CONSOLE_ROWS), ...flatten(CONSOLE_NAV_ROWS)];
+  assertUniqueIds(keys, "combined console panel");
+  assert.deepEqual(
+    keys.filter((key) => key.kind === "character"),
+    flatten(QWERTY_ROWS).filter((key) => key.kind === "character"),
+  );
+  for (const key of keys) {
+    if (key.kind === "command") {
+      assert.match(key.commandId, /^workbench\.action\.terminal\./, `"${key.id}" would act on the editor`);
+    }
+  }
+  const text = (id: string) => keys.find((key) => key.id === id && key.kind === "literal");
+  assert.deepEqual(["enter", "backspace", "stop"].map((id) => (text(id) as { text: string }).text), ["\r", "\x7f", "\x03"]);
+});
+
+test("every console row fits next to the arrows", () => {
+  const width = (row: readonly KeyDefinition[]) => row.reduce((units, key) => units + key.width, 0);
+  for (const row of CONSOLE_ROWS) {
+    assert.ok(width(row) <= 15);
+  }
+  for (const row of CONSOLE_NAV_ROWS) {
+    assert.equal(width(row), 6);
+  }
+});

@@ -9,6 +9,8 @@ import {
 import { OPERATOR_ROWS } from "@codepad/onscreen-keyboard";
 import { MISC_ROWS } from "@codepad/onscreen-keyboard";
 import { REFERENCE_ROWS } from "@codepad/onscreen-keyboard";
+import { CONSOLE_ROWS, CONSOLE_NAV_ROWS } from "@codepad/onscreen-keyboard";
+import { KeyboardConsole, type ConsoleMessage } from "./keyboardConsole";
 import { KeyboardProblems } from "./keyboardProblems";
 import { KeyboardSuggestions } from "./keyboardSuggestions";
 import { languagePacks, ruleSetForLanguage } from "./ruleSets";
@@ -41,11 +43,25 @@ let targetEditor: vscode.TextEditor | undefined;
 
 export function registerKeyboardPanel(context: vscode.ExtensionContext): void {
   targetEditor = vscode.window.activeTextEditor;
+  // Outlives the view, which starts again when it moves next to the terminal.
+  const terminalConsole = new KeyboardConsole(
+    () => targetEditor,
+    context.globalState,
+    (state) => void currentView?.webview.postMessage({ type: "console", ...state }),
+    () => currentView?.show(true),
+  );
   context.subscriptions.push(
+    terminalConsole,
     vscode.window.onDidChangeActiveTextEditor((editor) => {
       if (editor) {
         targetEditor = editor;
         postBlocks();
+      }
+    }),
+    // A file that was covered by another tab comes back as a new editor, not always an active one.
+    vscode.window.onDidChangeVisibleTextEditors((editors) => {
+      if (targetEditor && !editors.includes(targetEditor)) {
+        targetEditor = editors.find(({ document }) => document === targetEditor?.document) ?? targetEditor;
       }
     }),
     // Changing a file's language reopens it under the new one.
@@ -56,7 +72,7 @@ export function registerKeyboardPanel(context: vscode.ExtensionContext): void {
     }),
     vscode.window.registerWebviewViewProvider(
       VIEW_ID,
-      { resolveWebviewView: setUpKeyboardView },
+      { resolveWebviewView: (view) => setUpKeyboardView(view, terminalConsole) },
       { webviewOptions: { retainContextWhenHidden: true } },
     ),
   );
@@ -93,7 +109,7 @@ function blocksForTarget(): { blocks: PanelRows; packs: readonly PackTab[]; lang
   };
 }
 
-function setUpKeyboardView(view: vscode.WebviewView): void {
+function setUpKeyboardView(view: vscode.WebviewView, terminalConsole: KeyboardConsole): void {
   currentView = view;
   view.webview.options = { enableScripts: true };
 
@@ -109,9 +125,17 @@ function setUpKeyboardView(view: vscode.WebviewView): void {
 
   // One at a time: keys take different times to act, and fast clicks must not overtake each other.
   let queue = Promise.resolve();
-  const messages = view.webview.onDidReceiveMessage((message: KeyboardMessage) => {
+  const messages = view.webview.onDidReceiveMessage((message: KeyboardMessage | ConsoleMessage) => {
     queue = queue
-      .then(() => handleKeyboardMessage(message, suggestions, problems))
+      .then(() => {
+        if (isConsoleMessage(message)) {
+          return terminalConsole.handle(message);
+        }
+        if (message.type === "ready") {
+          void terminalConsole.start();
+        }
+        return handleKeyboardMessage(message, suggestions, problems);
+      })
       .catch((error: unknown) => console.error("Codepad: keyboard key failed", error));
   });
 
@@ -131,8 +155,24 @@ function setUpKeyboardView(view: vscode.WebviewView): void {
     math: OPERATOR_ROWS,
     misc: MISC_ROWS,
     references: REFERENCE_ROWS,
+    console: CONSOLE_ROWS,
+    consoleNav: CONSOLE_NAV_ROWS,
     ...blocksForTarget(),
   });
+}
+
+function isConsoleMessage(message: KeyboardMessage | ConsoleMessage): message is ConsoleMessage {
+  return message.type.startsWith("console");
+}
+
+/** The target editor, brought back to the front if another tab, such as a terminal, covers it. */
+async function usableEditor(): Promise<vscode.TextEditor | undefined> {
+  const editor = targetEditor;
+  if (!editor || editor.document.isClosed || vscode.window.visibleTextEditors.includes(editor)) {
+    return editor;
+  }
+  targetEditor = await vscode.window.showTextDocument(editor.document, { viewColumn: editor.viewColumn, preserveFocus: true });
+  return targetEditor;
 }
 
 async function handleKeyboardMessage(message: KeyboardMessage, suggestions: KeyboardSuggestions, problems: KeyboardProblems): Promise<void> {
@@ -143,7 +183,7 @@ async function handleKeyboardMessage(message: KeyboardMessage, suggestions: Keyb
     return;
   }
 
-  const editor = targetEditor;
+  const editor = await usableEditor();
   if (!editor) {
     void vscode.window.showWarningMessage("Codepad: no editor to type into. Open a file first.");
     return;
@@ -205,6 +245,8 @@ function getKeyboardHtml(
     math: PanelRows;
     misc: PanelRows;
     references: PanelRows;
+    console: PanelRows;
+    consoleNav: PanelRows;
     packs: readonly PackTab[];
     languageLabel: string;
   },
@@ -250,16 +292,27 @@ function getKeyboardHtml(
   .problems button.next { flex-shrink: 0; }
   .lang-label { opacity: 0.7; font-size: 12px; margin-bottom: 8px; }
   .nav { margin-top: 8px; }
+  #consoleSide, body.console #side { display: none; }
+  body.console #consoleSide { display: block; }
   /* The bottom panel is wide and short, so things go side by side, and keys grow with it. */
-  @media (min-width: 700px) {
-    body { display: grid; grid-template-columns: minmax(0, 1fr) clamp(200px, 26vw, 420px); gap: 12px; }
-    #side { order: 1; }
+  @media (min-width: 700px), (min-width: 480px) and (max-height: 340px) {
+    body { display: grid; grid-template-columns: minmax(0, 1fr) clamp(180px, 26vw, 420px); gap: 12px; }
+    #side, #consoleSide { order: 1; }
     .row { --unit: min(100cqw / 15, 64px); }
-    .section.qwerty { display: flex; gap: 8px; }
-    .section.qwerty > div { flex: none; }
-    .qwerty .row { --unit: min((100cqw - 8px) / 21, 64px); }
+    .section.with-nav { display: flex; gap: 8px; }
+    .section.with-nav > div { flex: none; }
+    .with-nav .row { --unit: min((100cqw - 8px) / 21, 64px); }
     .nav { margin-top: 0; }
     button.key { height: clamp(28px, (100vh - 54px) / 5 - 3px, 64px); }
+  }
+  /* Next to the terminal there's only part of that width, so the commands go in one line above the keys. */
+  @media (min-width: 480px) and (max-width: 699px) and (max-height: 340px) {
+    body.console { display: block; }
+    body.console #consoleSide { display: flex; gap: 4px; margin-bottom: 6px; }
+    #consoleSide .lang-label { display: none; }
+    #consoleSide .suggestions { flex: 1; height: 32px; grid-auto-rows: 32px; overflow: hidden; margin: 0; }
+    #consoleSide .problems, #consoleSide .actions { height: 32px; margin: 0; }
+    body.console button.key { height: clamp(26px, (100vh - 94px) / 5 - 3px, 64px); }
   }
 </style>
 </head>
@@ -268,6 +321,14 @@ function getKeyboardHtml(
     <div class="lang-label">Blocks for: <span id="langLabel"></span></div>
     <div class="suggestions" id="suggestions" role="group" aria-label="Suggestions"></div>
     <div class="problems" id="problems" role="group" aria-label="Problems here"></div>
+  </div>
+  <div id="consoleSide">
+    <div class="lang-label" id="consoleLabel"></div>
+    <div class="suggestions" id="commands" role="group" aria-label="Commands"></div>
+    <div class="problems"><div class="actions">
+      <button id="consoleMove"></button>
+      <button id="consoleNew">New terminal</button>
+    </div></div>
   </div>
   <div id="main">
     <div class="tabs" id="tabs"></div>
@@ -285,6 +346,7 @@ function getKeyboardHtml(
       ['math', 'Math / Logic'],
       ['misc', 'Misc'],
       ['references', 'References'],
+      ['console', 'Console'],
     ];
 
     // Last, so that the other tabs stay in place when they come and go.
@@ -297,6 +359,7 @@ function getKeyboardHtml(
 
     let shiftActive = false;
     let capsActive = false;
+    let ctrlActive = false;
 
     const tabsEl = document.getElementById('tabs');
     const sectionsEl = document.getElementById('sections');
@@ -308,20 +371,29 @@ function getKeyboardHtml(
       return key.label;
     }
 
+    function sendText(text) {
+      vscode.postMessage(activeSection === 'console'
+        ? { type: 'consoleText', text, ctrl: ctrlActive }
+        : { type: 'insertText', text });
+    }
+
     function activate(key) {
       switch (key.kind) {
         case 'character': {
           const text = (shiftActive || capsActive) ? key.shiftText : key.text;
-          vscode.postMessage({ type: 'insertText', text });
+          sendText(text);
           shiftActive = false;
+          ctrlActive = false;
           render();
           break;
         }
         case 'literal':
-          vscode.postMessage({ type: 'insertText', text: key.text });
+          sendText(key.text);
           break;
         case 'command':
-          vscode.postMessage({ type: 'runCommand', commandId: key.commandId, commandArgs: key.commandArgs });
+          vscode.postMessage(activeSection === 'console'
+            ? { type: 'consoleCommand', commandId: key.commandId }
+            : { type: 'runCommand', commandId: key.commandId, commandArgs: key.commandArgs });
           shiftActive = false;
           render();
           break;
@@ -334,6 +406,10 @@ function getKeyboardHtml(
           break;
         case 'capsLock':
           capsActive = !capsActive;
+          render();
+          break;
+        case 'ctrl':
+          ctrlActive = !ctrlActive;
           render();
           break;
       }
@@ -354,7 +430,7 @@ function getKeyboardHtml(
           }
           const btn = document.createElement('button');
           btn.className = 'key';
-          if ((key.kind === 'shift' && shiftActive) || (key.kind === 'capsLock' && capsActive)) {
+          if ((key.kind === 'shift' && shiftActive) || (key.kind === 'capsLock' && capsActive) || (key.kind === 'ctrl' && ctrlActive)) {
             btn.className += ' active-modifier';
           }
           btn.textContent = keyLabel(key);
@@ -369,28 +445,43 @@ function getKeyboardHtml(
       return container;
     }
 
-    let activeSection = 'qwerty';
+    // Moving the keyboard next to the terminal starts this page again.
+    let activeSection = vscode.getState()?.activeSection ?? 'qwerty';
+    if (!sections().some(({ id }) => id === activeSection)) {
+      activeSection = 'qwerty';
+    }
+
+    function openSection(id) {
+      activeSection = id;
+      ctrlActive = false;
+      vscode.setState({ activeSection });
+      render();
+      if (id === 'console') {
+        vscode.postMessage({ type: 'consoleOpen' });
+      }
+    }
 
     function render() {
       tabsEl.innerHTML = '';
       sectionsEl.innerHTML = '';
+      document.body.classList.toggle('console', activeSection === 'console');
 
       for (const { id, label, rows } of sections()) {
         const tab = document.createElement('div');
         tab.className = 'tab' + (id === activeSection ? ' active' : '');
         tab.textContent = label;
-        tab.addEventListener('click', () => { activeSection = id; render(); });
+        tab.addEventListener('click', () => openSection(id));
         tabsEl.appendChild(tab);
 
         if (id === activeSection) {
           const section = document.createElement('div');
-          section.className = 'section active ' + id;
+          const navRows = { qwerty: [data.qwertyNav, data.qwertyArrows], console: [data.consoleNav] }[id];
+          section.className = 'section active' + (navRows ? ' with-nav' : '');
           section.appendChild(renderRows(rows));
-          if (id === 'qwerty') {
+          if (navRows) {
             const navWrap = document.createElement('div');
             navWrap.className = 'nav';
-            navWrap.appendChild(renderRows(data.qwertyNav));
-            navWrap.appendChild(renderRows(data.qwertyArrows));
+            navRows.forEach((rows) => navWrap.appendChild(renderRows(rows)));
             section.appendChild(navWrap);
           }
           sectionsEl.appendChild(section);
@@ -398,8 +489,8 @@ function getKeyboardHtml(
       }
     }
 
-    function renderSuggestions(batch, suggestions) {
-      const container = document.getElementById('suggestions');
+    function renderSuggestions(batch, suggestions, containerId = 'suggestions', acceptType = 'acceptSuggestion') {
+      const container = document.getElementById(containerId);
       container.innerHTML = '';
       if (suggestions.length === 0) {
         const hint = document.createElement('div');
@@ -412,7 +503,7 @@ function getKeyboardHtml(
         btn.className = 'suggestion';
         btn.textContent = label;
         btn.title = detail ? label + ' - ' + detail : label;
-        btn.addEventListener('click', () => vscode.postMessage({ type: 'acceptSuggestion', batch, index }));
+        btn.addEventListener('click', () => vscode.postMessage({ type: acceptType, batch, index }));
         container.appendChild(btn);
       });
     }
@@ -443,6 +534,14 @@ function getKeyboardHtml(
       container.appendChild(actions);
     }
 
+    function renderConsole({ terminal, position, batch, commands }) {
+      document.getElementById('consoleLabel').textContent = terminal === undefined ? 'No terminal open' : 'Typing into: ' + (terminal || 'terminal');
+      document.getElementById('consoleMove').textContent = position === 'above' ? 'Put terminal beside keys' : 'Put terminal above keys';
+      renderSuggestions(batch, commands.map((label) => ({ label })), 'commands', 'consoleAccept');
+    }
+    document.getElementById('consoleMove').addEventListener('click', () => vscode.postMessage({ type: 'consoleMove' }));
+    document.getElementById('consoleNew').addEventListener('click', () => vscode.postMessage({ type: 'consoleNew' }));
+
     // Keys act on the editor, so clicking one shouldn't move focus here: it
     // could arrive after the editor was focused, and the key would be lost.
     document.addEventListener('mousedown', (event) => event.preventDefault());
@@ -452,6 +551,8 @@ function getKeyboardHtml(
         renderSuggestions(message.batch, message.suggestions);
       } else if (message.type === 'problems') {
         renderProblems(message);
+      } else if (message.type === 'console') {
+        renderConsole(message);
       } else if (message.type === 'blocks') {
         // Typing sends no new blocks, so only a change of file can move the user off a tab.
         const packsChanged = JSON.stringify(data.packs) !== JSON.stringify(message.packs);
