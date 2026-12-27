@@ -247,44 +247,59 @@ PRODUCT_ICONS = {
     "zoom_out": "zoom-out",
 }
 
-# Google's name: file name endings, then whole file names.
-FILE_ICONS = {
-    "code": (
-        "c cc cpp cs cxx dart fs gd go groovy h hh hpp hxx java js jsx kt kts lua luau m mjs cjs php pl py r rb rs "
-        "scala sql swift ts tsx vb vue zig",
-        "",
-    ),
-    "html": ("htm html xhtml xml xaml svg", ""),
-    "css": ("css less sass scss", ""),
-    "data_object": ("json jsonc uproject uplugin webmanifest", ""),
-    "article": ("adoc doc docx md mdx rst rtf txt", ""),
-    "settings": (
-        "cfg conf config csproj editorconfig gradle godot ini lock properties props sln slnx targets toml tscn tres vcxproj yaml yml",
-        "makefile cmakelists.txt dockerfile .gitignore .gitattributes .editorconfig .npmrc",
-    ),
-    "terminal": ("bash bat cmd fish ps1 sh zsh", ""),
-    "image": ("bmp gif ico jpeg jpg png psd tga tiff webp", ""),
-    "music_note": ("flac mp3 ogg wav", ""),
-    "movie": ("avi mkv mov mp4 webm", ""),
-    "folder_zip": ("7z gz jar rar tar tgz zip", ""),
-    "picture_as_pdf": ("pdf", ""),
-    "table": ("csv tsv xls xlsx", ""),
-    "deployed_code": ("blend fbx glb gltf obj stl umap uasset", ""),
-    "font_download": ("otf ttf woff woff2", ""),
-    "key": ("env pem key", ".env"),
-    "balance": ("", "license license.md license.txt"),
-}
-DEFAULT_FILE, FOLDER, OPEN_FOLDER = "description", "folder", "folder_open"
-# The main languages, for files that a language is known for but not the name.
-LANGUAGES = {
-    "code": "c cpp csharp gdscript go java javascript javascriptreact kotlin lua php python ruby rust swift typescript typescriptreact",
-    "html": "html xml",
-    "css": "css less scss",
-    "data_object": "json jsonc",
-    "article": "markdown plaintext",
-    "settings": "dockerfile ini makefile properties toml yaml",
-    "terminal": "bat powershell shellscript",
-}
+# Google's name, the colour on dark and on light, file name endings, whole
+# file names, and the languages for files that are known by one instead.
+# Different kinds of files never share an icon, so colour is never the only
+# way to tell them apart. Google's own HTML, CSS, JS and PHP icons are words,
+# too small to read at this size.
+FILE_ICONS = [
+    ("android", "#B48CFF", "#6B3FD4", "kt kts", "", "kotlin"),
+    ("coffee", "#FF9A57", "#B34700", "java", "", "java"),
+    ("memory", "#7FB2FF", "#1F5FBF", "c", "", "c"),
+    ("deployed_code", "#4F9BFF", "#0B4FA8", "cc cpp cxx", "", "cpp"),
+    ("developer_guide", "#C9A6FF", "#7440B8", "h hh hpp hxx", "", ""),
+    ("tag", "#6BD68A", "#1C7A3B", "cs", "", "csharp"),
+    ("conversion_path", "#FFD54A", "#8A6500", "py pyi pyw", "", "python"),
+    ("smart_toy", "#62C6F2", "#0F6C94", "gd", "", "gdscript"),
+    ("dark_mode", "#8FA2FF", "#3547C4", "lua luau", "", "lua"),
+    ("bolt", "#FFE066", "#7A6200", "js cjs mjs", "", "javascript"),
+    ("code_blocks", "#5AA9FF", "#1A5FA8", "ts cts mts", "", "typescript"),
+    ("hub", "#61DAFB", "#0A6F8A", "jsx tsx", "", "javascriptreact typescriptreact"),
+    ("web", "#FF8A65", "#B83A10", "htm html xhtml", "", "html"),
+    ("palette", "#64B5F6", "#1565A8", "css less sass scss", "", "css less scss"),
+    ("webhook", "#A5A8F0", "#4B4FA8", "php", "", "php"),
+    ("directions_run", "#5CD6E8", "#05707F", "go", "", "go"),
+    ("car_gear", "#F0A07A", "#96451D", "rs", "", "rust"),
+    ("diamond", "#FF7A85", "#B01E2D", "rb", "gemfile rakefile", "ruby"),
+    ("raven", "#FF9B6B", "#B0420E", "swift", "", "swift"),
+    ("database", "#F5B8D0", "#99305C", "db sql sqlite", "", "sql"),
+    ("terminal", "#8BE28B", "#22702A", "bash bat cmd fish ps1 sh zsh", "", "bat powershell shellscript"),
+    ("data_object", "#F2D06B", "#7A5B00", "json jsonc webmanifest", "", "json jsonc"),
+    ("code_xml", "#FFB080", "#A04A12", "xaml xml", "", "xml"),
+    ("list_alt", "#F08FC0", "#A02468", "yaml yml", "", "yaml"),
+    ("settings", "#B8C0CC", "#525C6B", "cfg conf config godot ini properties toml", ".editorconfig .npmrc", "ini properties toml"),
+    ("build", "#D0B090", "#77532C", "cmake csproj gradle mk props sln slnx targets vcxproj", "cmakelists.txt makefile", "makefile"),
+    ("package_2", "#6FC3E8", "#17678C", "", "docker-compose.yml dockerfile", "dockerfile"),
+    ("merge", "#FF8F66", "#B13E12", "", ".gitattributes .gitignore .gitmodules", "ignore"),
+    ("markdown", "#8CC8FF", "#1D66A3", "md mdx", "", "markdown"),
+    ("article", "#D8D8D8", "#555555", "adoc doc docx log odt rst rtf txt", "", "plaintext"),
+    ("picture_as_pdf", "#FF7B7B", "#B32020", "pdf", "", ""),
+    ("table", "#7BD88F", "#1E7236", "csv tsv xls xlsx", "", ""),
+    ("image", "#5FD6B0", "#0C7055", "bmp gif ico jpeg jpg png psd svg tga tiff webp", "", ""),
+    ("music_note", "#FF9ED2", "#A62C74", "flac mp3 ogg wav", "", ""),
+    ("movie", "#C79BFF", "#7038B5", "avi mkv mov mp4 webm", "", ""),
+    ("folder_zip", "#E0C080", "#75570F", "7z gz jar rar tar tgz zip", "", ""),
+    ("font_download", "#E8A0A0", "#9C3A3A", "otf ttf woff woff2", "", ""),
+    ("view_in_ar", "#FFB74D", "#945200", "blend dae fbx glb gltf obj stl", "", ""),
+    ("landscape", "#9CCC65", "#466E14", "prefab scene tres tscn umap unity", "", ""),
+    ("stadia_controller", "#F5F5F5", "#1A1A1A", "uplugin uproject", "", ""),
+    ("key", "#FFCA5C", "#805600", "env key pem", ".env", ""),
+    ("lock", "#C8B080", "#6B5420", "lock", "package-lock.json", ""),
+    ("balance", "#E6D090", "#6E5A10", "", "copying license license.md license.txt", ""),
+]
+DEFAULT_FILE = ("description", "#C8C8C8", "#5C5C5C")
+FOLDER = ("folder", "#FFC861", "#8F6400")
+OPEN_FOLDER = ("folder_open", "#FFC861", "#8F6400")
 
 
 def write_json(name, data):
@@ -297,7 +312,8 @@ def main():
     for code_point, name in font.getBestCmap().items():
         code_points.setdefault(name, code_point)
 
-    used = [*PRODUCT_ICONS, *FILE_ICONS, DEFAULT_FILE, FOLDER, OPEN_FOLDER]
+    file_icons = [DEFAULT_FILE, FOLDER, OPEN_FOLDER, *FILE_ICONS]
+    used = [*PRODUCT_ICONS, *(icon[0] for icon in file_icons)]
     missing = sorted({name for name in used if name not in code_points})
     if missing:
         sys.exit(f"Error: the font has no {', '.join(missing)}")
@@ -322,23 +338,27 @@ def main():
         },
     })
 
-    def by(part):
-        return {ending: name for name, endings in FILE_ICONS.items() for ending in endings[part].split()}
+    def associations(suffix):
+        return {
+            "file": DEFAULT_FILE[0] + suffix,
+            "folder": FOLDER[0] + suffix,
+            "folderExpanded": OPEN_FOLDER[0] + suffix,
+            "rootFolder": FOLDER[0] + suffix,
+            "rootFolderExpanded": OPEN_FOLDER[0] + suffix,
+            "fileExtensions": {ending: icon[0] + suffix for icon in FILE_ICONS for ending in icon[3].split()},
+            "fileNames": {name: icon[0] + suffix for icon in FILE_ICONS for name in icon[4].split()},
+            "languageIds": {language: icon[0] + suffix for icon in FILE_ICONS for language in icon[5].split()},
+        }
 
     write_json("file-icons.json", {
         "fonts": [{**fonts[0], "size": "125%"}],
         "iconDefinitions": {
-            name: {"fontCharacter": character(name), "fontId": FONT_ID}
-            for name in dict.fromkeys([DEFAULT_FILE, FOLDER, OPEN_FOLDER, *FILE_ICONS])
+            icon[0] + suffix: {"fontCharacter": character(icon[0]), "fontColor": icon[colour], "fontId": FONT_ID}
+            for icon in file_icons
+            for suffix, colour in (("", 1), ("_light", 2))
         },
-        "file": DEFAULT_FILE,
-        "folder": FOLDER,
-        "folderExpanded": OPEN_FOLDER,
-        "rootFolder": FOLDER,
-        "rootFolderExpanded": OPEN_FOLDER,
-        "fileExtensions": by(0),
-        "fileNames": by(1),
-        "languageIds": {language: name for name, ids in LANGUAGES.items() for language in ids.split()},
+        **associations(""),
+        "light": associations("_light"),
     })
 
 
