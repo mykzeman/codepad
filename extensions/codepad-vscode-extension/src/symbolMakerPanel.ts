@@ -6,7 +6,7 @@ import {
   type RuleSetSymbolKind,
 } from "@codepad/symbol-maker";
 import { PredictionEngine } from "@codepad/onscreen-keyboard";
-import { ruleSetForLanguage } from "./ruleSets";
+import { onLanguagePacksChanged, ruleSetForLanguage } from "./ruleSets";
 import { registerSymbol } from "./symbolRegistry";
 
 const predictionEngine = new PredictionEngine();
@@ -31,6 +31,7 @@ export function registerSymbolMakerPanel(context: vscode.ExtensionContext): void
         postLanguage();
       }
     }),
+    onLanguagePacksChanged(postLanguage),
   );
 }
 

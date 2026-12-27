@@ -84,6 +84,8 @@ codepad/
     codepad-input-core/      (shared: selection/focus model, scan-order, dwell-click event bus)
     codepad-rules/           (JSON language rule sets + schema)
     codepad-unreal/          (everything for Unreal Engine: a language pack on top of the C++ rules)
+    codepad-unity/           (the same for Unity, on top of C#)
+    codepad-godot/           (the same for Godot, on top of GDScript and C#)
     codepad-onscreen-keyboard/  (code-block keyboard panel — ported concept from the old WPF app)
     codepad-symbol-maker/     (variable/function/class creation wizard + symbol registry)
     codepad-kotlin-language-server/ (Kotlin lexer, declaration parser and LSP server)

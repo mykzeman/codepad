@@ -54,3 +54,5 @@ bundle() {
 
 bundle codepad-vscode-extension codepad package.json dist/extension.js dist/kotlinServer.js icons/material-symbols.woff2
 bundle codepad-unreal codepad-unreal package.json unreal.json
+bundle codepad-unity codepad-unity package.json unity.json
+bundle codepad-godot codepad-godot package.json gdscript.json csharp.json

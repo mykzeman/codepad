@@ -14,8 +14,8 @@ here.
   bottom panel, next to the terminal: a webview view with
   QWERTY/Blocks/Math/Misc/References from `@codepad/onscreen-keyboard`, with Blocks
   built from the active file's `codepad-rules` language, following it from
-  file to file. Each language pack for that language gets a tab of its own,
-  such as Unreal for C++. Shift/Caps state
+  file to file. Each game engine for that language that the user
+  turned on gets a tab of its own, such as Unreal for C++. Shift/Caps state
   lives in the webview's own JS; clicks resolve to a normalized message
   (`insertText` / `insertSnippet` / `runCommand`) the extension host applies
   against the last-focused text editor (tracked separately, since focusing
@@ -73,8 +73,12 @@ here.
   which VSCodium doesn't know either. C, C++, C#, Java and Lua are built in;
   the manifest only adds Roblox's `.luau` files to Lua.
 - **`languagePacks.ts`** — adds what other extensions contribute for an
-  engine or library, such as [`codepad-unreal`](../codepad-unreal), to a
+  engine, such as [`codepad-unreal`](../codepad-unreal), to a
   language's rule set. That extension's README explains how to make one.
+- **`gameEnginesCommand.ts`** — "Choose Game Engines", from the Tools menu or
+  the keyboard's "Engines..." button. All engines start off, and only the ones
+  ticked here (the `codepad.gameEngines` setting) are used. Starting a new
+  workspace for an engine turns it on too.
 - **`ruleSets.ts`** — bundles the `codepad-rules` language files directly
   into the compiled extension via esbuild's JSON loader, so there's no
   runtime file path to resolve.
@@ -100,7 +104,8 @@ the end of every build. That makes it part of the app, so it's there for
 every user of the computer, in any installer or archive made from the app,
 and it can't be uninstalled by accident.
 
-The script does the same for [`codepad-unreal`](../codepad-unreal).
+The script does the same for [`codepad-unreal`](../codepad-unreal),
+[`codepad-unity`](../codepad-unity) and [`codepad-godot`](../codepad-godot).
 
 It isn't built as part of the VSCodium source tree because that tree is
 reset on every build, and its gulp tasks need bundling settings for each

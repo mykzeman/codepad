@@ -125,6 +125,10 @@
         "title": "Codepad: Add File's Symbols to Project"
       },
       {
+        "command": "codepad.chooseGameEngines",
+        "title": "Codepad: Choose Game Engines"
+      },
+      {
         "command": "codepad.newWorkspaceWizard",
         "title": "Codepad: New Workspace with Wizard"
       },
@@ -162,6 +166,21 @@
         "when": "editorTextFocus"
       }
     ],
+    "configuration": {
+      "title": "Codepad",
+      "properties": {
+        "codepad.gameEngines": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true,
+          "default": [],
+          "scope": "application",
+          "markdownDescription": "The game engines you use, such as `Unity`, `Godot` or `Unreal`. Each gets a tab on the on-screen keyboard, and its symbols and imports. **Codepad: Choose Game Engines** lists them."
+        }
+      }
+    },
     "configurationDefaults": {
       "security.workspace.trust.enabled": false,
       "files.readonlyInclude": {

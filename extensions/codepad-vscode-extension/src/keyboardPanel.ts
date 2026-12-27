@@ -11,7 +11,7 @@ import { MISC_ROWS } from "@codepad/onscreen-keyboard";
 import { REFERENCE_ROWS } from "@codepad/onscreen-keyboard";
 import { KeyboardProblems } from "./keyboardProblems";
 import { KeyboardSuggestions } from "./keyboardSuggestions";
-import { languagePacks, ruleSetForLanguage } from "./ruleSets";
+import { availableLanguagePacks, languagePacks, onLanguagePacksChanged, ruleSetForLanguage } from "./ruleSets";
 
 type PanelRows = readonly (readonly KeyDefinition[])[];
 
@@ -23,7 +23,7 @@ interface PackTab {
 }
 
 interface KeyboardMessage {
-  readonly type: "ready" | "insertText" | "insertSnippet" | "runCommand" | "acceptSuggestion" | "applyFix" | "nextProblem";
+  readonly type: "ready" | "insertText" | "insertSnippet" | "runCommand" | "acceptSuggestion" | "applyFix" | "nextProblem" | "chooseEngines";
   readonly text?: string;
   readonly template?: string;
   readonly commandId?: string;
@@ -54,6 +54,7 @@ export function registerKeyboardPanel(context: vscode.ExtensionContext): void {
         postBlocks();
       }
     }),
+    onLanguagePacksChanged(postBlocks),
     vscode.window.registerWebviewViewProvider(
       VIEW_ID,
       { resolveWebviewView: setUpKeyboardView },
@@ -81,7 +82,7 @@ function postBlocks(): void {
   void currentView?.webview.postMessage({ type: "blocks", ...blocksForTarget() });
 }
 
-function blocksForTarget(): { blocks: PanelRows; packs: readonly PackTab[]; languageLabel: string } {
+function blocksForTarget(): { blocks: PanelRows; packs: readonly PackTab[]; hasEngines: boolean; languageLabel: string } {
   const languageId = targetEditor?.document.languageId;
   const ruleSet = languageId ? ruleSetForLanguage(languageId) : undefined;
   return {
@@ -89,6 +90,7 @@ function blocksForTarget(): { blocks: PanelRows; packs: readonly PackTab[]; lang
     packs: languagePacks()
       .filter((pack) => pack.languageId === languageId)
       .map((pack) => ({ id: `pack-${pack.id}`, label: pack.displayName, rows: [blocksFromRuleSet(pack)] })),
+    hasEngines: availableLanguagePacks().some((pack) => pack.languageId === languageId),
     languageLabel: ruleSet?.displayName ?? languageId ?? "(no active file)",
   };
 }
@@ -140,6 +142,12 @@ async function handleKeyboardMessage(message: KeyboardMessage, suggestions: Keyb
     postBlocks();
     suggestions.refreshSoon();
     problems.refreshSoon();
+    return;
+  }
+
+  if (message.type === "chooseEngines") {
+    // Not awaited: keys have to keep working while the list is open.
+    void vscode.commands.executeCommand("codepad.chooseGameEngines");
     return;
   }
 
@@ -206,6 +214,7 @@ function getKeyboardHtml(
     misc: PanelRows;
     references: PanelRows;
     packs: readonly PackTab[];
+    hasEngines: boolean;
     languageLabel: string;
   },
 ): string {
@@ -223,6 +232,7 @@ function getKeyboardHtml(
   .tabs { display: flex; gap: 4px; margin-bottom: 8px; flex-wrap: wrap; }
   .tab { padding: 4px 10px; cursor: pointer; border: 1px solid var(--vscode-button-border, transparent); border-radius: 4px; background: var(--vscode-button-secondaryBackground); }
   .tab.active { background: var(--vscode-button-background); color: var(--vscode-button-foreground); }
+  .tab.choose { background: none; border: 1px dashed var(--vscode-descriptionForeground); }
   .section { display: none; }
   .section.active { display: block; }
   /* Layouts are 15 units wide, so sizing a unit from the panel keeps every key in view. Longer rows wrap. */
@@ -396,6 +406,16 @@ function getKeyboardHtml(
           sectionsEl.appendChild(section);
         }
       }
+
+      // Only for languages that games are made in here, since the tabs have little room.
+      if (data.hasEngines) {
+        const engines = document.createElement('div');
+        engines.className = 'tab choose';
+        engines.textContent = 'Engines...';
+        engines.title = 'Choose which game engines get a tab here';
+        engines.addEventListener('click', () => vscode.postMessage({ type: 'chooseEngines' }));
+        tabsEl.appendChild(engines);
+      }
     }
 
     function renderSuggestions(batch, suggestions) {
@@ -454,14 +474,15 @@ function getKeyboardHtml(
         renderProblems(message);
       } else if (message.type === 'blocks') {
         // Typing sends no new blocks, so only a change of file can move the user off a tab.
-        const packsChanged = JSON.stringify(data.packs) !== JSON.stringify(message.packs);
+        const tabsChanged = data.hasEngines !== message.hasEngines || JSON.stringify(data.packs) !== JSON.stringify(message.packs);
         data.blocks = message.blocks;
         data.packs = message.packs;
+        data.hasEngines = message.hasEngines;
         if (!sections().some(({ id }) => id === activeSection)) {
           activeSection = 'blocks';
         }
         document.getElementById('langLabel').textContent = message.languageLabel;
-        if (packsChanged || activeSection === 'blocks') {
+        if (tabsChanged || activeSection === 'blocks') {
           render();
         }
       }

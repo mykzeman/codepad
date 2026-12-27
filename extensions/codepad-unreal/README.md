@@ -1,8 +1,8 @@
 # Codepad for Unreal Engine
 
 Everything Codepad knows about Unreal Engine, in an extension of its own.
-It comes with Codepad, and people who don't use Unreal can turn it off in the
-Extensions view without losing anything else.
+It comes with Codepad but stays out of the way until someone ticks Unreal under
+Tools > Game Engines, or on the keyboard with "Engines..." in a C++ file.
 
 There's no code in it. `unreal.json` is a language pack, which the
 [main extension](../codepad-vscode-extension) (`languagePacks.ts`) adds to its
@@ -21,7 +21,11 @@ The manifest also opens `.uproject` and `.uplugin` files as JSON.
 
 ## Making a pack for another engine
 
+[`codepad-unity`](../codepad-unity) and [`codepad-godot`](../codepad-godot) are
+made the same way.
+
 Any extension can add one: a file in the shape of
 [`language-pack.schema.json`](../codepad-rules/schema/language-pack.schema.json),
 named under `contributes.codepadPacks` in its `package.json`.
-`npm run validate-rules` checks the packs in this repo.
+Packs with the same `displayName` are one engine, for engines with more than one
+language. `npm run validate-rules` checks the packs in this repo.

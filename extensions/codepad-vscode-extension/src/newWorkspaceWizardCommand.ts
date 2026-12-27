@@ -1,5 +1,5 @@
 import * as vscode from "vscode";
-import { languagePacks, ruleSetForLanguage } from "./ruleSets";
+import { availableLanguagePacks, chooseEngines, chosenEngines, ruleSetForLanguage } from "./ruleSets";
 
 export interface StarterFile {
   readonly fileName: string;
@@ -13,7 +13,7 @@ export interface Starter extends StarterFile {
   readonly label?: string;
 }
 
-/** By language, in the order the wizard lists them. An engine's own starter, from its pack, comes after its language's. */
+/** By language. Game engines have starters of their own, in their packs. */
 const STARTERS: Record<string, Starter> = {
   c: {
     fileName: "main.c",
@@ -32,21 +32,6 @@ const STARTERS: Record<string, Starter> = {
         fileName: "App.csproj",
         content:
           '<Project Sdk="Microsoft.NET.Sdk">\n\n  <PropertyGroup>\n    <OutputType>Exe</OutputType>\n    <TargetFramework>net8.0</TargetFramework>\n    <RollForward>Major</RollForward>\n  </PropertyGroup>\n\n</Project>\n',
-      },
-    ],
-  },
-  gdscript: {
-    fileName: "main.gd",
-    content: 'extends Node\n\nfunc _ready() -> void:\n\tprint("Hello, Codepad!")\n',
-    projectFiles: [
-      {
-        fileName: "project.godot",
-        content: 'config_version=5\n\n[application]\n\nconfig/name="Codepad Game"\nrun/main_scene="res://main.tscn"\n',
-      },
-      {
-        fileName: "main.tscn",
-        content:
-          '[gd_scene load_steps=2 format=3]\n\n[ext_resource type="Script" path="res://main.gd" id="1"]\n\n[node name="Main" type="Node"]\nscript = ExtResource("1")\n',
       },
     ],
   },
@@ -102,13 +87,14 @@ async function writeIfMissing(uri: vscode.Uri, content: string): Promise<void> {
  * nothing queued after that call is guaranteed to run.
  */
 async function runNewWorkspaceWizard(options: { initGit: boolean }): Promise<void> {
+  const choices: { label: string; starter: Starter; engine?: string }[] = [
+    ...Object.entries(STARTERS).map(([id, starter]) => ({ label: ruleSetForLanguage(id)?.displayName ?? id, starter })),
+    ...availableLanguagePacks().flatMap(({ displayName, starter }) =>
+      starter ? [{ label: starter.label ?? displayName, starter, engine: displayName }] : [],
+    ),
+  ];
   const languagePick = await vscode.window.showQuickPick(
-    Object.entries(STARTERS).flatMap(([id, starter]) => [
-      { label: ruleSetForLanguage(id)?.displayName ?? id, starter },
-      ...languagePacks().flatMap((pack) =>
-        pack.languageId === id && pack.starter ? [{ label: pack.starter.label ?? pack.displayName, starter: pack.starter }] : [],
-      ),
-    ]),
+    choices.sort((a, b) => a.label.localeCompare(b.label)),
     { placeHolder: "Language for the new workspace" },
   );
   if (!languagePick) {
@@ -130,6 +116,12 @@ async function runNewWorkspaceWizard(options: { initGit: boolean }): Promise<voi
   const starter = languagePick.starter;
   for (const file of [starter, ...(starter.projectFiles ?? [])]) {
     await writeIfMissing(vscode.Uri.joinPath(folderUri, file.fileName), file.content);
+  }
+
+  // Starting a game with an engine means wanting its keyboard tab.
+  const { engine } = languagePick;
+  if (engine && !chosenEngines().includes(engine)) {
+    await chooseEngines([...chosenEngines(), engine]);
   }
 
   if (options.initGit) {

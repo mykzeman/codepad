@@ -96,8 +96,10 @@ test("throws if a template references a placeholder no group/type/name covers", 
   assert.throws(() => renderDeclaration(brokenKind, { name: "x" }), /unresolved placeholder/);
 });
 
-test("every symbol kind in every rule set renders with its first choices", () => {
-  for (const fileName of [...fs.readdirSync(rulesDir).filter((f) => f.endsWith(".json")), "../codepad-unreal/unreal.json"]) {
+const packs = ["codepad-unreal/unreal.json", "codepad-unity/unity.json", "codepad-godot/gdscript.json", "codepad-godot/csharp.json"];
+
+test("every symbol kind in every rule set and engine renders with its first choices", () => {
+  for (const fileName of [...fs.readdirSync(rulesDir).filter((f) => f.endsWith(".json")), ...packs.map((pack) => `../${pack}`)]) {
     const { symbolKinds } = JSON.parse(fs.readFileSync(path.join(rulesDir, fileName), "utf8")) as { symbolKinds: RuleSetSymbolKind[] };
     for (const kind of symbolKinds) {
       const modifiers = Object.fromEntries((kind.modifiers ?? []).map((group) => [group.id, [group.options[0].id]]));
@@ -109,8 +111,8 @@ test("every symbol kind in every rule set renders with its first choices", () =>
 
 test("renders a Unity field, a C# read-only property and a Godot export", () => {
   assert.equal(
-    renderDeclaration(loadSymbolKind("csharp.json", "field"), {
-      modifiers: { attributes: ["serialize-field"], visibility: ["private"] },
+    renderDeclaration(loadSymbolKind("../codepad-unity/unity.json", "unity-field"), {
+      modifiers: { access: ["inspector"] },
       type: "float",
       name: "speed",
     }),
@@ -127,6 +129,10 @@ test("renders a Unity field, a C# read-only property and a Godot export", () => 
   assert.equal(
     renderDeclaration(loadSymbolKind("gdscript.json", "variable"), { modifiers: { annotation: ["export"] }, type: "int", name: "health" }),
     "@export var health: int",
+  );
+  assert.equal(
+    renderDeclaration(loadSymbolKind("../codepad-godot/gdscript.json", "godot-node"), { type: "Sprite2D", name: "body" }),
+    '@onready var body: Sprite2D = get_node("${1:Sprite2D}")$0',
   );
 });
 

@@ -1,0 +1,120 @@
+{
+  "$schema": "../codepad-rules/schema/language-pack.schema.json",
+  "id": "godot",
+  "displayName": "Godot",
+  "languageId": "gdscript",
+  "blocks": [
+    {
+      "id": "ready",
+      "label": "_ready",
+      "template": "func _ready() -> void:\n\t${0:pass}"
+    },
+    {
+      "id": "process",
+      "label": "_process",
+      "template": "func _process(delta: float) -> void:\n\t${0:pass}"
+    },
+    {
+      "id": "physics-process",
+      "label": "_physics_process",
+      "template": "func _physics_process(delta: float) -> void:\n\t${0:pass}"
+    },
+    {
+      "id": "input",
+      "label": "_input",
+      "template": "func _input(event: InputEvent) -> void:\n\t${0:pass}"
+    },
+    {
+      "id": "print",
+      "label": "Print",
+      "template": "print(\"${1:message}\")$0"
+    },
+    {
+      "id": "export",
+      "label": "Inspector value",
+      "template": "@export var ${1:speed}: ${2:float} = ${3:100.0}$0"
+    },
+    {
+      "id": "get-node",
+      "label": "Get node",
+      "template": "@onready var ${1:sprite}: ${2:Sprite2D} = get_node(\"${3:Sprite2D}\")$0"
+    },
+    {
+      "id": "action-pressed",
+      "label": "Action pressed",
+      "template": "if Input.is_action_just_pressed(\"${1:ui_accept}\"):\n\t${0:pass}"
+    },
+    {
+      "id": "move",
+      "label": "Move character",
+      "template": "velocity = Input.get_vector(\"ui_left\", \"ui_right\", \"ui_up\", \"ui_down\") * ${1:200.0}\nmove_and_slide()$0"
+    },
+    {
+      "id": "emit",
+      "label": "Emit signal",
+      "template": "${1:died}.emit()$0"
+    },
+    {
+      "id": "connect",
+      "label": "Connect signal",
+      "template": "${1:button}.${2:pressed}.connect(${3:_on_button_pressed})$0"
+    },
+    {
+      "id": "wait",
+      "label": "Wait",
+      "template": "await get_tree().create_timer(${1:1.0}).timeout$0"
+    },
+    {
+      "id": "spawn",
+      "label": "Spawn scene",
+      "template": "var ${1:enemy} := preload(\"res://${2:enemy.tscn}\").instantiate()\nadd_child($1)$0"
+    },
+    {
+      "id": "change-scene",
+      "label": "Change scene",
+      "template": "get_tree().change_scene_to_file(\"res://${1:main.tscn}\")$0"
+    },
+    {
+      "id": "remove",
+      "label": "Remove node",
+      "template": "queue_free()$0"
+    }
+  ],
+  "types": ["CharacterBody2D", "CharacterBody3D", "Area2D", "Area3D", "Sprite2D", "Label", "Button", "Timer"],
+  "symbolKinds": [
+    {
+      "id": "godot-script",
+      "label": "Godot script (goes at the top of the file)",
+      "types": [
+        "Node", "Node2D", "Node3D", "CharacterBody2D", "CharacterBody3D", "RigidBody2D", "RigidBody3D",
+        "Area2D", "Area3D", "Sprite2D", "Control", "Resource"
+      ],
+      "template": "class_name {name}\nextends {type}\n\n$0"
+    },
+    {
+      "id": "godot-node",
+      "label": "Node from this scene",
+      "types": [
+        "Node", "Node2D", "Node3D", "Sprite2D", "AnimatedSprite2D", "AnimationPlayer", "AudioStreamPlayer",
+        "Area2D", "Area3D", "Camera2D", "Camera3D", "CollisionShape2D", "CollisionShape3D", "Label", "Button",
+        "ProgressBar", "Timer"
+      ],
+      "template": "@onready var {name}: {type} = get_node(\"${1:{type}}\")$0"
+    }
+  ],
+  "starter": {
+    "label": "GDScript (Godot)",
+    "fileName": "main.gd",
+    "content": "extends Node\n\nfunc _ready() -> void:\n\tprint(\"Hello, Codepad!\")\n",
+    "projectFiles": [
+      {
+        "fileName": "project.godot",
+        "content": "config_version=5\n\n[application]\n\nconfig/name=\"Codepad Game\"\nrun/main_scene=\"res://main.tscn\"\n"
+      },
+      {
+        "fileName": "main.tscn",
+        "content": "[gd_scene load_steps=2 format=3]\n\n[ext_resource type=\"Script\" path=\"res://main.gd\" id=\"1\"]\n\n[node name=\"Main\" type=\"Node\"]\nscript = ExtResource(\"1\")\n"
+      }
+    ]
+  }
+}
