@@ -36,7 +36,9 @@ delete process.env.NODE_OPTIONS;
 const { _electron } = await import("playwright");
 
 const step = (text) => console.log(`${new Date().toISOString().slice(11, 19)} ${text}`);
-const isRunning = () => execFileSync("tasklist", ["/FI", "IMAGENAME eq Codepad.exe"], { encoding: "utf8" }).includes("Codepad.exe");
+const processes = () => [
+  ...execFileSync("tasklist", ["/FI", "IMAGENAME eq Codepad.exe", "/FO", "CSV", "/NH"], { encoding: "utf8" }).matchAll(/^"Codepad\.exe","(\d+)"/gim),
+].map((match) => match[1]);
 
 step(`Installing Codepad for ${home}`);
 execFileSync(setup, ["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/MERGETASKS=!runcode"], { timeout: 600_000 });
@@ -67,6 +69,7 @@ await new Promise((done) => server.listen(0, "127.0.0.1", done));
 writeFileSync(productFile, JSON.stringify({ ...product, updateUrl: `http://127.0.0.1:${server.address().port}` }));
 
 step(`Starting Codepad ${version}, with ${newer} on offer`);
+let before = [];
 const app = await _electron.launch({ executablePath: join(folder, "Codepad.exe"), args: ["--disable-gpu"], timeout: 120_000 });
 try {
   const window = await app.firstWindow({ timeout: 120_000 });
@@ -75,6 +78,8 @@ try {
     await notice.waitFor({ timeout: 480_000 });
     step("Codepad says that there is an update");
     await window.screenshot({ path: join(screenshotDir, "update.png") });
+    before = processes();
+    assert.ok(before.length > 0);
     const closed = app.waitForEvent("close", { timeout: 60_000 });
     await notice.getByRole("button", { name: "Restart Now" }).click();
     await closed;
@@ -91,12 +96,13 @@ try {
       return false; // halfway through being replaced
     }
   };
+  const restarted = () => processes().some((id) => !before.includes(id));
   const end = Date.now() + 300_000;
-  while (!(installed() && isRunning()) && Date.now() < end) {
+  while (!(installed() && restarted()) && Date.now() < end) {
     await sleep(1000);
   }
   assert.ok(installed(), "the update wasn't installed");
-  assert.ok(isRunning(), "Codepad didn't start again");
+  assert.ok(restarted(), "Codepad didn't start again");
   step("Codepad told about the update, installed it and started again.");
 } finally {
   // Whatever is left running would keep this from ending.
