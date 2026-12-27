@@ -1,0 +1,302 @@
+diff --git a/src/vs/platform/actions/common/menuService.ts b/src/vs/platform/actions/common/menuService.ts
+index c617a860..fd79baf5 100644
+--- a/src/vs/platform/actions/common/menuService.ts
++++ b/src/vs/platform/actions/common/menuService.ts
+@@ -9,7 +9,9 @@ import { DisposableStore, Disposable, IDisposable } from '../../../base/common/l
+ import { IMenu, IMenuActionOptions, IMenuChangeEvent, IMenuCreateOptions, IMenuItem, IMenuItemHide, IMenuService, isIMenuItem, isISubmenuItem, ISubmenuItem, MenuId, MenuItemAction, MenuRegistry, SubmenuItemAction } from './actions.js';
+ import { ICommandAction, ILocalizedString } from '../../action/common/action.js';
+ import { ICommandService } from '../../commands/common/commands.js';
+-import { ContextKeyExpression, IContextKeyService } from '../../contextkey/common/contextkey.js';
++import { isBuiltInAICommand } from '../../chat/common/codepadBuiltInAI.js';
++import { ChatAIDisabledSettingId } from '../../chat/common/chatSettings.js';
++import { ContextKeyExpr, ContextKeyExpression, IContextKeyService } from '../../contextkey/common/contextkey.js';
+ import { IAction, Separator, toAction } from '../../../base/common/actions.js';
+ import { IStorageService, StorageScope, StorageTarget } from '../../storage/common/storage.js';
+ import { groupAdjacentBy, removeFastWithoutKeepingOrder } from '../../../base/common/arrays.js';
+@@ -161,6 +163,17 @@ class PersistedMenuHideState implements IDisposable {
+ 	}
+ }
+ 
++const AI_DISABLED = ContextKeyExpr.has(`config.${ChatAIDisabledSettingId}`);
++
++/** Codepad: hides what is left of the built-in AI features while they are off. */
++function isBuiltInAI(item: IMenuItem | ISubmenuItem): boolean {
++	return isIMenuItem(item) && isBuiltInAICommand(item.command.id, item.command.source?.id);
++}
++
++function isVisible(item: IMenuItem | ISubmenuItem, contextKeyService: IContextKeyService): boolean {
++	return contextKeyService.contextMatchesRules(item.when) && !(isBuiltInAI(item) && contextKeyService.contextMatchesRules(AI_DISABLED));
++}
++
+ type MenuItemGroup = [string, Array<IMenuItem | ISubmenuItem>];
+ 
+ function groupMenuItems(menuItems: (IMenuItem | ISubmenuItem)[]): MenuItemGroup[] {
+@@ -178,7 +191,7 @@ function createMenuActionGroups(
+ 	keybindingService: IKeybindingService,
+ 	contextKeyService: IContextKeyService
+ ): [string, Array<MenuItemAction | SubmenuItemAction>][] {
+-	const menuItems = MenuRegistry.getMenuItems(id).filter(item => contextKeyService.contextMatchesRules(item.when));
++	const menuItems = MenuRegistry.getMenuItems(id).filter(item => isVisible(item, contextKeyService));
+ 	menuItems.sort(MenuInfo.compareMenuItems);
+ 	return createActionGroups(id, groupMenuItems(menuItems), options, hiddenStates, commandService, keybindingService, contextKeyService);
+ }
+@@ -277,6 +290,9 @@ class MenuInfoSnapshot {
+ 	private _collectContextKeysAndSubmenuIds(item: IMenuItem | ISubmenuItem): void {
+ 
+ 		MenuInfoSnapshot._fillInKbExprKeys(item.when, this._structureContextKeys);
++		if (isBuiltInAI(item)) {
++			MenuInfoSnapshot._fillInKbExprKeys(AI_DISABLED, this._structureContextKeys);
++		}
+ 
+ 		if (isIMenuItem(item)) {
+ 			// keep precondition keys for event if applicable
+@@ -323,7 +339,7 @@ class MenuInfo extends MenuInfoSnapshot {
+ 
+ 	createActionGroups(options: IMenuActionOptions | undefined): [string, Array<MenuItemAction | SubmenuItemAction>][] {
+ 		const groups = Iterable.map(this._menuGroups, ([id, items]): MenuItemGroup => [
+-			id, items.filter(item => this._contextKeyService.contextMatchesRules(item.when))
++			id, items.filter(item => isVisible(item, this._contextKeyService))
+ 		]);
+ 		return createActionGroups(this._id, groups, options, this._hiddenStates, this._commandService, this._keybindingService, this._contextKeyService);
+ 	}
+diff --git a/src/vs/platform/chat/common/codepadBuiltInAI.ts b/src/vs/platform/chat/common/codepadBuiltInAI.ts
+new file mode 100644
+index 00000000..0eab0422
+--- /dev/null
++++ b/src/vs/platform/chat/common/codepadBuiltInAI.ts
+@@ -0,0 +1,43 @@
++/*---------------------------------------------------------------------------------------------
++ *  Codepad: no AI unless someone installs it.
++ *
++ *  VSCodium turns the built-in AI features off with `chat.disableAIFeatures`, but some of their
++ *  commands, keyboard shortcuts and settings still show. These functions recognise them by name,
++ *  so that ones that a later VS Code version adds are hidden as well.
++ *--------------------------------------------------------------------------------------------*/
++
++import { ChatAIDisabledSettingId } from './chatSettings.js';
++
++const AI_WORDS = new Set(['ai', 'chat', 'chats', 'copilot', 'agent', 'agents', 'agentic', 'autopilot', 'mcp', 'llm']);
++
++// Names without any of the words above.
++const AI_COMMANDS = /LanguageModel|^planReviewFeedback\.|quickchat|\.stopReadAloud$|\.unifiedQuickAccess$|^workbench\.command\.new\.(untitled\.)?(prompt|instructions|skill|hook)|voiceTranscripts/;
++const AI_SETTINGS = /^(sessions|dictation)\.|^accessibility\.signals\.voice|^accessibility\.verbosity\.session|^notebook\.experimental\.generate$/;
++
++/** Splits `workbench.action.chat.openMCPServer` into workbench, action, chat, open, mcp and server. */
++function hasAIWord(id: string): boolean {
++	return id
++		.replace(/([a-z0-9])([A-Z])/g, '$1 $2')
++		.replace(/([A-Z])([A-Z][a-z])/g, '$1 $2')
++		.toLowerCase()
++		.replace(/user agent/g, '') // what a browser calls itself
++		.split(/[^a-z0-9]+/)
++		.some(word => AI_WORDS.has(word.replace(/\d+$/, ''))); // inlineChat2
++}
++
++/** Whether something is from the editor itself or an extension that it comes with. */
++function isBuiltIn(extensionId: string | undefined): boolean {
++	return !extensionId || extensionId.toLowerCase().startsWith('vscode.');
++}
++
++/** What an installed extension adds is never hidden, so this needs the id of the extension, if any. */
++export function isBuiltInAICommand(id: string, extensionId: string | undefined): boolean {
++	// The filters in the Extensions view are how people find an AI extension to install.
++	return isBuiltIn(extensionId) && !id.startsWith('extensions.actions.') && (AI_COMMANDS.test(id) || hasAIWord(id));
++}
++
++/** Same as {@link isBuiltInAICommand}, for settings. */
++export function isBuiltInAISetting(key: string, extensionId: string | undefined): boolean {
++	// The switch itself stays, so that people can see that AI is off.
++	return isBuiltIn(extensionId) && key !== ChatAIDisabledSettingId && (AI_SETTINGS.test(key) || hasAIWord(key));
++}
+diff --git a/src/vs/platform/windows/electron-main/windowsMainService.ts b/src/vs/platform/windows/electron-main/windowsMainService.ts
+index d5884ce2..b527a9e4 100644
+--- a/src/vs/platform/windows/electron-main/windowsMainService.ts
++++ b/src/vs/platform/windows/electron-main/windowsMainService.ts
+@@ -25,6 +25,7 @@ import { URI } from '../../../base/common/uri.js';
+ import { getNLSLanguage, getNLSMessages, localize } from '../../../nls.js';
+ import { IBackupMainService } from '../../backup/electron-main/backup.js';
+ import { IEmptyWindowBackupInfo } from '../../backup/node/backup.js';
++import { ChatAIDisabledSettingId } from '../../chat/common/chatSettings.js';
+ import { IConfigurationService } from '../../configuration/common/configuration.js';
+ import { IDialogMainService } from '../../dialogs/electron-main/dialogMainService.js';
+ import { NativeParsedArgs } from '../../environment/common/argv.js';
+@@ -296,6 +297,12 @@ export class WindowsMainService extends Disposable implements IWindowsMainServic
+ 	async openAgentsWindow(openConfig: IOpenConfiguration, folderUri?: URI, reveal?: URI | 'new', source?: AgentsWindowOpenSource, folderUriIsDefault = false, draft?: IAgentsWindowDraft, onboardingSessionResource?: URI): Promise<ICodeWindow[]> {
+ 		this.logService.trace('windowsManager#openAgentsWindow');
+ 
++		// Codepad: `--agents` and links to the agents window open the editor, unless the user turned AI on.
++		// The editor's own command for it, which only shows when AI is on, has the context API.
++		if (openConfig.context !== OpenContext.API && this.configurationService.getValue(ChatAIDisabledSettingId) !== false) {
++			return this.open({ ...openConfig, forceEmpty: !openConfig.initialStartup && !openConfig.cli?._.length });
++		}
++
+ 		const existingWindows = this.getWindows();
+ 		folderUri = await resolveAgentsWindowFolder(openConfig, folderUri, reveal === 'new' ? undefined : reveal, source, cli => this.doExtractPathsFromCLI(cli));
+ 
+diff --git a/src/vs/workbench/contrib/chat/browser/codepadAIExtensions.contribution.ts b/src/vs/workbench/contrib/chat/browser/codepadAIExtensions.contribution.ts
+new file mode 100644
+index 00000000..1b479ebb
+--- /dev/null
++++ b/src/vs/workbench/contrib/chat/browser/codepadAIExtensions.contribution.ts
+@@ -0,0 +1,75 @@
++/*---------------------------------------------------------------------------------------------
++ *  Codepad: no AI unless someone installs it.
++ *
++ *  Some AI extensions have a panel of their own, and need nothing from the editor. Others only add
++ *  a model or an assistant to the editor's own chat, which is off, so this turns it on for as long
++ *  as such an extension is installed. A value that the user gave the setting always wins.
++ *--------------------------------------------------------------------------------------------*/
++
++import { onUnexpectedError } from '../../../../base/common/errors.js';
++import { Disposable } from '../../../../base/common/lifecycle.js';
++import { localize } from '../../../../nls.js';
++import { ChatAIDisabledSettingId } from '../../../../platform/chat/common/chatSettings.js';
++import { Extensions, IConfigurationDefaults, IConfigurationRegistry } from '../../../../platform/configuration/common/configurationRegistry.js';
++import { IExtensionDescription } from '../../../../platform/extensions/common/extensions.js';
++import { Registry } from '../../../../platform/registry/common/platform.js';
++import { IWorkbenchContribution, registerWorkbenchContribution2, WorkbenchPhase } from '../../../common/contributions.js';
++import { IExtensionService } from '../../../services/extensions/common/extensions.js';
++import { ChatConfiguration } from '../common/constants.js';
++import { ILanguageModelsService } from '../common/languageModels.js';
++
++// Not `languageModelTools` or `mcpServerDefinitionProviders`: ordinary extensions, such as those for
++// Python, have them for use by an AI that is already there.
++const AI_EXTENSION_POINTS = ['chatParticipants', 'chatSessions', 'languageModelChatProviders'];
++
++function bringsAI(extension: IExtensionDescription): boolean {
++	const contributes = extension.contributes as Record<string, unknown> | undefined;
++	return !extension.isBuiltin && AI_EXTENSION_POINTS.some(point => {
++		const value = contributes?.[point];
++		return Array.isArray(value) ? value.length > 0 : !!value;
++	});
++}
++
++class CodepadAIExtensionsContribution extends Disposable implements IWorkbenchContribution {
++
++	static readonly ID = 'workbench.contrib.codepadAIExtensions';
++
++	private static readonly DEFAULTS: IConfigurationDefaults = {
++		overrides: {
++			[ChatAIDisabledSettingId]: false,
++			// This would offer GitHub Copilot, which isn't what was installed.
++			[ChatConfiguration.TitleBarSignInEnabled]: false,
++		},
++		source: { id: 'codepad.aiExtensions', displayName: localize('codepad.aiExtensions', "an installed AI extension") }
++	};
++
++	private enabled = false;
++
++	constructor(
++		@IExtensionService private readonly extensionService: IExtensionService,
++		@ILanguageModelsService private readonly languageModelsService: ILanguageModelsService,
++	) {
++		super();
++		this._register(extensionService.onDidChangeExtensions(() => this.update()));
++		extensionService.whenInstalledExtensionsRegistered().then(() => this.update());
++	}
++
++	private update(): void {
++		const enabled = this.extensionService.extensions.some(bringsAI);
++		if (enabled === this.enabled) {
++			return;
++		}
++		this.enabled = enabled;
++		const registry = Registry.as<IConfigurationRegistry>(Extensions.Configuration);
++		if (enabled) {
++			registry.registerDefaultConfigurations([CodepadAIExtensionsContribution.DEFAULTS]);
++			// Without Copilot, nothing else does this before people open the list of models, and until
++			// then every message fails with "Language model unavailable".
++			this.languageModelsService.selectLanguageModels({}).catch(onUnexpectedError);
++		} else {
++			registry.deregisterDefaultConfigurations([CodepadAIExtensionsContribution.DEFAULTS]);
++		}
++	}
++}
++
++registerWorkbenchContribution2(CodepadAIExtensionsContribution.ID, CodepadAIExtensionsContribution, WorkbenchPhase.BlockRestore);
+diff --git a/src/vs/workbench/services/preferences/browser/keybindingsEditorModel.ts b/src/vs/workbench/services/preferences/browser/keybindingsEditorModel.ts
+index d97877dc..ae6533f3 100644
+--- a/src/vs/workbench/services/preferences/browser/keybindingsEditorModel.ts
++++ b/src/vs/workbench/services/preferences/browser/keybindingsEditorModel.ts
+@@ -11,6 +11,9 @@ import { IMatch, IFilter, or, matchesCamelCase, matchesWords, matchesBaseContigu
+ import { ResolvedKeybinding, ResolvedChord } from '../../../../base/common/keybindings.js';
+ import { AriaLabelProvider, UserSettingsLabelProvider, UILabelProvider, ModifierLabels as ModLabels } from '../../../../base/common/keybindingLabels.js';
+ import { MenuRegistry } from '../../../../platform/actions/common/actions.js';
++import { ChatAIDisabledSettingId } from '../../../../platform/chat/common/chatSettings.js';
++import { isBuiltInAICommand } from '../../../../platform/chat/common/codepadBuiltInAI.js';
++import { IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
+ import { EditorModel } from '../../../common/editor/editorModel.js';
+ import { IKeybindingService } from '../../../../platform/keybinding/common/keybinding.js';
+ import { ResolvedKeybindingItem } from '../../../../platform/keybinding/common/resolvedKeybindingItem.js';
+@@ -56,6 +59,7 @@ export class KeybindingsEditorModel extends EditorModel {
+ 		os: OperatingSystem,
+ 		@IKeybindingService private readonly keybindingsService: IKeybindingService,
+ 		@IExtensionService private readonly extensionService: IExtensionService,
++		@IConfigurationService private readonly configurationService: IConfigurationService,
+ 	) {
+ 		super();
+ 		this._keybindingItems = [];
+@@ -211,8 +215,11 @@ export class KeybindingsEditorModel extends EditorModel {
+ 
+ 		this._keybindingItemsSortedByPrecedence = [];
+ 		const boundCommands: Map<string, boolean> = new Map<string, boolean>();
++		// Codepad: leave out the commands of AI features that are off, unless the user gave one a shortcut.
++		const aiDisabled = this.configurationService.getValue(ChatAIDisabledSettingId) === true;
++		const isHidden = (command: string) => aiDisabled && isBuiltInAICommand(command, MenuRegistry.getCommand(command)?.source?.id);
+ 		for (const keybinding of this.keybindingsService.getKeybindings()) {
+-			if (keybinding.command) { // Skip keybindings without commands
++			if (keybinding.command && !(keybinding.isDefault && isHidden(keybinding.command))) { // Skip keybindings without commands
+ 				this._keybindingItemsSortedByPrecedence.push(KeybindingsEditorModel.toKeybindingEntry(keybinding.command, keybinding, actionLabels, extensions));
+ 				boundCommands.set(keybinding.command, true);
+ 			}
+@@ -220,6 +227,9 @@ export class KeybindingsEditorModel extends EditorModel {
+ 
+ 		const commandsWithDefaultKeybindings = this.keybindingsService.getDefaultKeybindings().map(keybinding => keybinding.command);
+ 		for (const command of getAllUnboundCommands(boundCommands)) {
++			if (isHidden(command)) {
++				continue;
++			}
+ 			const keybindingItem = new ResolvedKeybindingItem(undefined, command, null, undefined, commandsWithDefaultKeybindings.indexOf(command) === -1, null, false);
+ 			this._keybindingItemsSortedByPrecedence.push(KeybindingsEditorModel.toKeybindingEntry(command, keybindingItem, actionLabels, extensions));
+ 		}
+diff --git a/src/vs/workbench/services/preferences/common/preferencesModels.ts b/src/vs/workbench/services/preferences/common/preferencesModels.ts
+index d7c81de2..c7ec4aed 100644
+--- a/src/vs/workbench/services/preferences/common/preferencesModels.ts
++++ b/src/vs/workbench/services/preferences/common/preferencesModels.ts
+@@ -15,6 +15,8 @@ import { ITextModel } from '../../../../editor/common/model.js';
+ import { ISingleEditOperation } from '../../../../editor/common/core/editOperation.js';
+ import { ITextEditorModel } from '../../../../editor/common/services/resolverService.js';
+ import * as nls from '../../../../nls.js';
++import { ChatAIDisabledSettingId } from '../../../../platform/chat/common/chatSettings.js';
++import { isBuiltInAISetting } from '../../../../platform/chat/common/codepadBuiltInAI.js';
+ import { ConfigurationTarget, IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
+ import { ConfigurationDefaultValueSource, ConfigurationScope, Extensions, IConfigurationNode, IConfigurationRegistry, IRegisteredConfigurationPropertySchema, OVERRIDE_PROPERTY_REGEX } from '../../../../platform/configuration/common/configurationRegistry.js';
+ import { IKeybindingService } from '../../../../platform/keybinding/common/keybinding.js';
+@@ -509,6 +511,15 @@ export class DefaultSettings extends Disposable {
+ 		const allConfigurations: IStringDictionary<IRegisteredConfigurationPropertySchema> = { ...registry.getConfigurationProperties() };
+ 		const excludedConfigurations = registry.getExcludedConfigurationProperties();
+ 
++		// Codepad: the settings of AI features that are off would only get in the way.
++		if (this.configurationService.getValue(ChatAIDisabledSettingId) === true) {
++			for (const [key, property] of Object.entries(allConfigurations)) {
++				if (isBuiltInAISetting(key, isString(property.source) ? property.source : property.source?.id)) {
++					delete allConfigurations[key];
++				}
++			}
++		}
++
+ 		for (const policyKey of this.configurationService.keys().policy ?? []) {
+ 			const policyConfiguration = excludedConfigurations[policyKey];
+ 			if (policyConfiguration) {
+diff --git a/src/vs/workbench/workbench.common.main.ts b/src/vs/workbench/workbench.common.main.ts
+index 199aca70..cb70df02 100644
+--- a/src/vs/workbench/workbench.common.main.ts
++++ b/src/vs/workbench/workbench.common.main.ts
+@@ -227,6 +227,7 @@ import './contrib/speech/browser/speech.contribution.js';
+ // Chat
+ import './contrib/chat/browser/chat.shared.contribution.js';
+ import './contrib/chat/browser/chat.contribution.js';
++import './contrib/chat/browser/codepadAIExtensions.contribution.js';
+ import './contrib/chat/browser/agentSessions/agentHost/agentHost.contribution.js';
+ import './contrib/chat/browser/remoteAgentHost/remoteAgentHost.contribution.js';
+ import './contrib/chat/browser/chat.view.contribution.js';
