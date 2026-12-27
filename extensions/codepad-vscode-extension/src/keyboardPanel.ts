@@ -56,7 +56,7 @@ export function registerKeyboardPanel(context: vscode.ExtensionContext): void {
     }),
     vscode.window.registerWebviewViewProvider(
       VIEW_ID,
-      { resolveWebviewView: setUpKeyboardView },
+      { resolveWebviewView: (view) => setUpKeyboardView(view, context.globalState) },
       { webviewOptions: { retainContextWhenHidden: true } },
     ),
   );
@@ -94,13 +94,14 @@ function blocksForTarget(): { blocks: PanelRows; math: PanelRows; packs: readonl
   };
 }
 
-function setUpKeyboardView(view: vscode.WebviewView): void {
+function setUpKeyboardView(view: vscode.WebviewView, storage: vscode.Memento): void {
   currentView = view;
   view.webview.options = { enableScripts: true };
 
   const suggestions = new KeyboardSuggestions(
     () => targetEditor,
     (list) => void view.webview.postMessage({ type: "suggestions", ...list }),
+    storage,
   );
 
   const problems = new KeyboardProblems(

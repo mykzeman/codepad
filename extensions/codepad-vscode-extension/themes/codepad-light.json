@@ -247,43 +247,43 @@
     "scrollbarSlider.activeBackground": "#0000008C",
     "chat.slashCommandForeground": "#000000",
     "chat.slashCommandBackground": "#FFFFFF",
-    "editorBracketHighlight.foreground1": "#1A1A1A",
-    "editorBracketHighlight.foreground2": "#555555",
-    "editorBracketHighlight.foreground3": "#1A1A1A",
-    "editorBracketHighlight.foreground4": "#555555",
-    "editorBracketHighlight.foreground5": "#1A1A1A",
-    "editorBracketHighlight.foreground6": "#555555",
-    "symbolIcon.arrayForeground": "#1A1A1A",
-    "symbolIcon.booleanForeground": "#1A1A1A",
-    "symbolIcon.classForeground": "#1A1A1A",
-    "symbolIcon.colorForeground": "#1A1A1A",
-    "symbolIcon.constantForeground": "#1A1A1A",
-    "symbolIcon.constructorForeground": "#1A1A1A",
-    "symbolIcon.enumeratorForeground": "#1A1A1A",
-    "symbolIcon.enumeratorMemberForeground": "#1A1A1A",
-    "symbolIcon.eventForeground": "#1A1A1A",
-    "symbolIcon.fieldForeground": "#1A1A1A",
+    "editorBracketHighlight.foreground1": "#7B2CBF",
+    "editorBracketHighlight.foreground2": "#0B5CAD",
+    "editorBracketHighlight.foreground3": "#7A5B00",
+    "editorBracketHighlight.foreground4": "#7B2CBF",
+    "editorBracketHighlight.foreground5": "#0B5CAD",
+    "editorBracketHighlight.foreground6": "#7A5B00",
+    "symbolIcon.arrayForeground": "#7A5B00",
+    "symbolIcon.booleanForeground": "#A04A00",
+    "symbolIcon.classForeground": "#7A5B00",
+    "symbolIcon.colorForeground": "#B0185C",
+    "symbolIcon.constantForeground": "#A04A00",
+    "symbolIcon.constructorForeground": "#0B5CAD",
+    "symbolIcon.enumeratorForeground": "#7A5B00",
+    "symbolIcon.enumeratorMemberForeground": "#A04A00",
+    "symbolIcon.eventForeground": "#B0185C",
+    "symbolIcon.fieldForeground": "#00696B",
     "symbolIcon.fileForeground": "#1A1A1A",
     "symbolIcon.folderForeground": "#1A1A1A",
-    "symbolIcon.functionForeground": "#1A1A1A",
-    "symbolIcon.interfaceForeground": "#1A1A1A",
-    "symbolIcon.keyForeground": "#1A1A1A",
-    "symbolIcon.keywordForeground": "#1A1A1A",
-    "symbolIcon.methodForeground": "#1A1A1A",
-    "symbolIcon.moduleForeground": "#1A1A1A",
-    "symbolIcon.namespaceForeground": "#1A1A1A",
-    "symbolIcon.nullForeground": "#1A1A1A",
-    "symbolIcon.numberForeground": "#1A1A1A",
-    "symbolIcon.objectForeground": "#1A1A1A",
-    "symbolIcon.operatorForeground": "#1A1A1A",
-    "symbolIcon.packageForeground": "#1A1A1A",
-    "symbolIcon.propertyForeground": "#1A1A1A",
+    "symbolIcon.functionForeground": "#0B5CAD",
+    "symbolIcon.interfaceForeground": "#7A5B00",
+    "symbolIcon.keyForeground": "#00696B",
+    "symbolIcon.keywordForeground": "#7B2CBF",
+    "symbolIcon.methodForeground": "#0B5CAD",
+    "symbolIcon.moduleForeground": "#7A5B00",
+    "symbolIcon.namespaceForeground": "#7A5B00",
+    "symbolIcon.nullForeground": "#A04A00",
+    "symbolIcon.numberForeground": "#A04A00",
+    "symbolIcon.objectForeground": "#7A5B00",
+    "symbolIcon.operatorForeground": "#404040",
+    "symbolIcon.packageForeground": "#7A5B00",
+    "symbolIcon.propertyForeground": "#00696B",
     "symbolIcon.referenceForeground": "#1A1A1A",
     "symbolIcon.snippetForeground": "#1A1A1A",
-    "symbolIcon.stringForeground": "#1A1A1A",
-    "symbolIcon.structForeground": "#1A1A1A",
-    "symbolIcon.typeParameterForeground": "#1A1A1A",
-    "symbolIcon.unitForeground": "#1A1A1A",
+    "symbolIcon.stringForeground": "#1B6E2C",
+    "symbolIcon.structForeground": "#7A5B00",
+    "symbolIcon.typeParameterForeground": "#7A5B00",
+    "symbolIcon.unitForeground": "#A04A00",
     "symbolIcon.variableForeground": "#1A1A1A"
   },
   "tokenColors": [
@@ -293,7 +293,7 @@
         "punctuation.definition.comment"
       ],
       "settings": {
-        "foreground": "#6B6B6B",
+        "foreground": "#686868",
         "fontStyle": "italic"
       }
     },
@@ -306,8 +306,7 @@
         "variable.language"
       ],
       "settings": {
-        "foreground": "#000000",
-        "fontStyle": "bold"
+        "foreground": "#7B2CBF"
       }
     },
     {
@@ -316,7 +315,7 @@
         "punctuation"
       ],
       "settings": {
-        "foreground": "#1A1A1A"
+        "foreground": "#404040"
       }
     },
     {
@@ -325,7 +324,7 @@
         "string.regexp"
       ],
       "settings": {
-        "foreground": "#5C5C5C"
+        "foreground": "#1B6E2C"
       }
     },
     {
@@ -336,7 +335,7 @@
         "support.constant"
       ],
       "settings": {
-        "foreground": "#404040"
+        "foreground": "#A04A00"
       }
     },
     {
@@ -345,7 +344,7 @@
         "support.function"
       ],
       "settings": {
-        "foreground": "#000000"
+        "foreground": "#0B5CAD"
       }
     },
     {
@@ -359,8 +358,7 @@
         "entity.name.namespace"
       ],
       "settings": {
-        "foreground": "#1A1A1A",
-        "fontStyle": "italic"
+        "foreground": "#7A5B00"
       }
     },
     {
@@ -380,8 +378,7 @@
         "keyword.control.directive"
       ],
       "settings": {
-        "foreground": "#000000",
-        "fontStyle": "bold"
+        "foreground": "#B0185C"
       }
     },
     {
@@ -393,8 +390,7 @@
         "punctuation.definition.annotation"
       ],
       "settings": {
-        "foreground": "#1A1A1A",
-        "fontStyle": "italic"
+        "foreground": "#00696B"
       }
     },
     {
@@ -402,7 +398,7 @@
         "markup.heading"
       ],
       "settings": {
-        "foreground": "#000000",
+        "foreground": "#7B2CBF",
         "fontStyle": "bold"
       }
     },
@@ -411,7 +407,7 @@
         "markup.bold"
       ],
       "settings": {
-        "foreground": "#000000",
+        "foreground": "#1A1A1A",
         "fontStyle": "bold"
       }
     },
@@ -420,7 +416,7 @@
         "markup.italic"
       ],
       "settings": {
-        "foreground": "#000000",
+        "foreground": "#1A1A1A",
         "fontStyle": "italic"
       }
     },
@@ -429,7 +425,7 @@
         "markup.inline.raw"
       ],
       "settings": {
-        "foreground": "#5C5C5C"
+        "foreground": "#1B6E2C"
       }
     },
     {
