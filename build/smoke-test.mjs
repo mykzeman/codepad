@@ -85,10 +85,19 @@ try {
   }
   await engines.locator(".monaco-list-row", { hasText: "Unreal" }).click();
   await engines.getByRole("button", { name: "OK" }).click();
+  // C++ has no language server here, so this one is predicted.
+  for (const key of ["w", "h", "i"]) {
+    await keyboard.getByRole("button", { name: key, exact: true }).first().click();
+  }
+  // Each key refreshes the suggestions, and a click on one from before the last refresh does nothing.
+  await window.locator(".monaco-editor .view-line", { hasText: /^whi$/ }).first().waitFor();
+  await window.waitForTimeout(1_000);
+  await keyboard.locator("button.suggestion", { hasText: /^while$/ }).click();
+  await window.locator(".monaco-editor .view-line", { hasText: /^while$/ }).first().waitFor();
   await keyboard.getByText("Unreal", { exact: true }).click();
   await keyboard.getByRole("button", { name: "Log", exact: true }).click();
   await window.locator(".monaco-editor .view-line", { hasText: "UE_LOG" }).first().waitFor();
-  console.log("Codepad started, and the on-screen keyboard, Kotlin support and game engines work.");
+  console.log("Codepad started, and the on-screen keyboard, Kotlin support, word prediction and game engines work.");
 } finally {
   await window.screenshot({ path: join(screenshotDir, "codepad.png") });
   await app.close();

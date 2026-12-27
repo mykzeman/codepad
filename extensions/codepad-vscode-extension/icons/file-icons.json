@@ -16,82 +16,462 @@
   "iconDefinitions": {
     "description": {
       "fontCharacter": "\\e873",
+      "fontColor": "#C8C8C8",
+      "fontId": "material-symbols"
+    },
+    "description_light": {
+      "fontCharacter": "\\e873",
+      "fontColor": "#5C5C5C",
       "fontId": "material-symbols"
     },
     "folder": {
       "fontCharacter": "\\e2c7",
+      "fontColor": "#FFC861",
+      "fontId": "material-symbols"
+    },
+    "folder_light": {
+      "fontCharacter": "\\e2c7",
+      "fontColor": "#8F6400",
       "fontId": "material-symbols"
     },
     "folder_open": {
       "fontCharacter": "\\e2c8",
+      "fontColor": "#FFC861",
       "fontId": "material-symbols"
     },
-    "code": {
-      "fontCharacter": "\\e86f",
+    "folder_open_light": {
+      "fontCharacter": "\\e2c8",
+      "fontColor": "#8F6400",
       "fontId": "material-symbols"
     },
-    "html": {
-      "fontCharacter": "\\eb7e",
+    "android": {
+      "fontCharacter": "\\e859",
+      "fontColor": "#B48CFF",
       "fontId": "material-symbols"
     },
-    "css": {
-      "fontCharacter": "\\eb93",
+    "android_light": {
+      "fontCharacter": "\\e859",
+      "fontColor": "#6B3FD4",
       "fontId": "material-symbols"
     },
-    "data_object": {
-      "fontCharacter": "\\ead3",
+    "coffee": {
+      "fontCharacter": "\\efef",
+      "fontColor": "#FF9A57",
       "fontId": "material-symbols"
     },
-    "article": {
-      "fontCharacter": "\\ef42",
+    "coffee_light": {
+      "fontCharacter": "\\efef",
+      "fontColor": "#B34700",
       "fontId": "material-symbols"
     },
-    "settings": {
-      "fontCharacter": "\\e8b8",
+    "memory": {
+      "fontCharacter": "\\e322",
+      "fontColor": "#7FB2FF",
       "fontId": "material-symbols"
     },
-    "terminal": {
-      "fontCharacter": "\\eb8e",
-      "fontId": "material-symbols"
-    },
-    "image": {
-      "fontCharacter": "\\e251",
-      "fontId": "material-symbols"
-    },
-    "music_note": {
-      "fontCharacter": "\\e3a1",
-      "fontId": "material-symbols"
-    },
-    "movie": {
-      "fontCharacter": "\\e02c",
-      "fontId": "material-symbols"
-    },
-    "folder_zip": {
-      "fontCharacter": "\\eb2c",
-      "fontId": "material-symbols"
-    },
-    "picture_as_pdf": {
-      "fontCharacter": "\\e415",
-      "fontId": "material-symbols"
-    },
-    "table": {
-      "fontCharacter": "\\f191",
+    "memory_light": {
+      "fontCharacter": "\\e322",
+      "fontColor": "#1F5FBF",
       "fontId": "material-symbols"
     },
     "deployed_code": {
       "fontCharacter": "\\f720",
+      "fontColor": "#4F9BFF",
+      "fontId": "material-symbols"
+    },
+    "deployed_code_light": {
+      "fontCharacter": "\\f720",
+      "fontColor": "#0B4FA8",
+      "fontId": "material-symbols"
+    },
+    "developer_guide": {
+      "fontCharacter": "\\e99e",
+      "fontColor": "#C9A6FF",
+      "fontId": "material-symbols"
+    },
+    "developer_guide_light": {
+      "fontCharacter": "\\e99e",
+      "fontColor": "#7440B8",
+      "fontId": "material-symbols"
+    },
+    "tag": {
+      "fontCharacter": "\\e9ef",
+      "fontColor": "#6BD68A",
+      "fontId": "material-symbols"
+    },
+    "tag_light": {
+      "fontCharacter": "\\e9ef",
+      "fontColor": "#1C7A3B",
+      "fontId": "material-symbols"
+    },
+    "conversion_path": {
+      "fontCharacter": "\\f0c1",
+      "fontColor": "#FFD54A",
+      "fontId": "material-symbols"
+    },
+    "conversion_path_light": {
+      "fontCharacter": "\\f0c1",
+      "fontColor": "#8A6500",
+      "fontId": "material-symbols"
+    },
+    "smart_toy": {
+      "fontCharacter": "\\f06c",
+      "fontColor": "#62C6F2",
+      "fontId": "material-symbols"
+    },
+    "smart_toy_light": {
+      "fontCharacter": "\\f06c",
+      "fontColor": "#0F6C94",
+      "fontId": "material-symbols"
+    },
+    "dark_mode": {
+      "fontCharacter": "\\e51c",
+      "fontColor": "#8FA2FF",
+      "fontId": "material-symbols"
+    },
+    "dark_mode_light": {
+      "fontCharacter": "\\e51c",
+      "fontColor": "#3547C4",
+      "fontId": "material-symbols"
+    },
+    "bolt": {
+      "fontCharacter": "\\ea0b",
+      "fontColor": "#FFE066",
+      "fontId": "material-symbols"
+    },
+    "bolt_light": {
+      "fontCharacter": "\\ea0b",
+      "fontColor": "#7A6200",
+      "fontId": "material-symbols"
+    },
+    "code_blocks": {
+      "fontCharacter": "\\f84d",
+      "fontColor": "#5AA9FF",
+      "fontId": "material-symbols"
+    },
+    "code_blocks_light": {
+      "fontCharacter": "\\f84d",
+      "fontColor": "#1A5FA8",
+      "fontId": "material-symbols"
+    },
+    "hub": {
+      "fontCharacter": "\\e9f4",
+      "fontColor": "#61DAFB",
+      "fontId": "material-symbols"
+    },
+    "hub_light": {
+      "fontCharacter": "\\e9f4",
+      "fontColor": "#0A6F8A",
+      "fontId": "material-symbols"
+    },
+    "web": {
+      "fontCharacter": "\\e051",
+      "fontColor": "#FF8A65",
+      "fontId": "material-symbols"
+    },
+    "web_light": {
+      "fontCharacter": "\\e051",
+      "fontColor": "#B83A10",
+      "fontId": "material-symbols"
+    },
+    "palette": {
+      "fontCharacter": "\\e3b7",
+      "fontColor": "#64B5F6",
+      "fontId": "material-symbols"
+    },
+    "palette_light": {
+      "fontCharacter": "\\e3b7",
+      "fontColor": "#1565A8",
+      "fontId": "material-symbols"
+    },
+    "webhook": {
+      "fontCharacter": "\\eb92",
+      "fontColor": "#A5A8F0",
+      "fontId": "material-symbols"
+    },
+    "webhook_light": {
+      "fontCharacter": "\\eb92",
+      "fontColor": "#4B4FA8",
+      "fontId": "material-symbols"
+    },
+    "directions_run": {
+      "fontCharacter": "\\e566",
+      "fontColor": "#5CD6E8",
+      "fontId": "material-symbols"
+    },
+    "directions_run_light": {
+      "fontCharacter": "\\e566",
+      "fontColor": "#05707F",
+      "fontId": "material-symbols"
+    },
+    "car_gear": {
+      "fontCharacter": "\\f337",
+      "fontColor": "#F0A07A",
+      "fontId": "material-symbols"
+    },
+    "car_gear_light": {
+      "fontCharacter": "\\f337",
+      "fontColor": "#96451D",
+      "fontId": "material-symbols"
+    },
+    "diamond": {
+      "fontCharacter": "\\ead5",
+      "fontColor": "#FF7A85",
+      "fontId": "material-symbols"
+    },
+    "diamond_light": {
+      "fontCharacter": "\\ead5",
+      "fontColor": "#B01E2D",
+      "fontId": "material-symbols"
+    },
+    "raven": {
+      "fontCharacter": "\\f555",
+      "fontColor": "#FF9B6B",
+      "fontId": "material-symbols"
+    },
+    "raven_light": {
+      "fontCharacter": "\\f555",
+      "fontColor": "#B0420E",
+      "fontId": "material-symbols"
+    },
+    "database": {
+      "fontCharacter": "\\f20e",
+      "fontColor": "#F5B8D0",
+      "fontId": "material-symbols"
+    },
+    "database_light": {
+      "fontCharacter": "\\f20e",
+      "fontColor": "#99305C",
+      "fontId": "material-symbols"
+    },
+    "terminal": {
+      "fontCharacter": "\\eb8e",
+      "fontColor": "#8BE28B",
+      "fontId": "material-symbols"
+    },
+    "terminal_light": {
+      "fontCharacter": "\\eb8e",
+      "fontColor": "#22702A",
+      "fontId": "material-symbols"
+    },
+    "data_object": {
+      "fontCharacter": "\\ead3",
+      "fontColor": "#F2D06B",
+      "fontId": "material-symbols"
+    },
+    "data_object_light": {
+      "fontCharacter": "\\ead3",
+      "fontColor": "#7A5B00",
+      "fontId": "material-symbols"
+    },
+    "code_xml": {
+      "fontCharacter": "\\fff8b",
+      "fontColor": "#FFB080",
+      "fontId": "material-symbols"
+    },
+    "code_xml_light": {
+      "fontCharacter": "\\fff8b",
+      "fontColor": "#A04A12",
+      "fontId": "material-symbols"
+    },
+    "list_alt": {
+      "fontCharacter": "\\e0ee",
+      "fontColor": "#F08FC0",
+      "fontId": "material-symbols"
+    },
+    "list_alt_light": {
+      "fontCharacter": "\\e0ee",
+      "fontColor": "#A02468",
+      "fontId": "material-symbols"
+    },
+    "settings": {
+      "fontCharacter": "\\e8b8",
+      "fontColor": "#B8C0CC",
+      "fontId": "material-symbols"
+    },
+    "settings_light": {
+      "fontCharacter": "\\e8b8",
+      "fontColor": "#525C6B",
+      "fontId": "material-symbols"
+    },
+    "build": {
+      "fontCharacter": "\\e869",
+      "fontColor": "#D0B090",
+      "fontId": "material-symbols"
+    },
+    "build_light": {
+      "fontCharacter": "\\e869",
+      "fontColor": "#77532C",
+      "fontId": "material-symbols"
+    },
+    "package_2": {
+      "fontCharacter": "\\f569",
+      "fontColor": "#6FC3E8",
+      "fontId": "material-symbols"
+    },
+    "package_2_light": {
+      "fontCharacter": "\\f569",
+      "fontColor": "#17678C",
+      "fontId": "material-symbols"
+    },
+    "merge": {
+      "fontCharacter": "\\eb98",
+      "fontColor": "#FF8F66",
+      "fontId": "material-symbols"
+    },
+    "merge_light": {
+      "fontCharacter": "\\eb98",
+      "fontColor": "#B13E12",
+      "fontId": "material-symbols"
+    },
+    "markdown": {
+      "fontCharacter": "\\f552",
+      "fontColor": "#8CC8FF",
+      "fontId": "material-symbols"
+    },
+    "markdown_light": {
+      "fontCharacter": "\\f552",
+      "fontColor": "#1D66A3",
+      "fontId": "material-symbols"
+    },
+    "article": {
+      "fontCharacter": "\\ef42",
+      "fontColor": "#D8D8D8",
+      "fontId": "material-symbols"
+    },
+    "article_light": {
+      "fontCharacter": "\\ef42",
+      "fontColor": "#555555",
+      "fontId": "material-symbols"
+    },
+    "picture_as_pdf": {
+      "fontCharacter": "\\e415",
+      "fontColor": "#FF7B7B",
+      "fontId": "material-symbols"
+    },
+    "picture_as_pdf_light": {
+      "fontCharacter": "\\e415",
+      "fontColor": "#B32020",
+      "fontId": "material-symbols"
+    },
+    "table": {
+      "fontCharacter": "\\f191",
+      "fontColor": "#7BD88F",
+      "fontId": "material-symbols"
+    },
+    "table_light": {
+      "fontCharacter": "\\f191",
+      "fontColor": "#1E7236",
+      "fontId": "material-symbols"
+    },
+    "image": {
+      "fontCharacter": "\\e251",
+      "fontColor": "#5FD6B0",
+      "fontId": "material-symbols"
+    },
+    "image_light": {
+      "fontCharacter": "\\e251",
+      "fontColor": "#0C7055",
+      "fontId": "material-symbols"
+    },
+    "music_note": {
+      "fontCharacter": "\\e3a1",
+      "fontColor": "#FF9ED2",
+      "fontId": "material-symbols"
+    },
+    "music_note_light": {
+      "fontCharacter": "\\e3a1",
+      "fontColor": "#A62C74",
+      "fontId": "material-symbols"
+    },
+    "movie": {
+      "fontCharacter": "\\e02c",
+      "fontColor": "#C79BFF",
+      "fontId": "material-symbols"
+    },
+    "movie_light": {
+      "fontCharacter": "\\e02c",
+      "fontColor": "#7038B5",
+      "fontId": "material-symbols"
+    },
+    "folder_zip": {
+      "fontCharacter": "\\eb2c",
+      "fontColor": "#E0C080",
+      "fontId": "material-symbols"
+    },
+    "folder_zip_light": {
+      "fontCharacter": "\\eb2c",
+      "fontColor": "#75570F",
       "fontId": "material-symbols"
     },
     "font_download": {
       "fontCharacter": "\\e167",
+      "fontColor": "#E8A0A0",
+      "fontId": "material-symbols"
+    },
+    "font_download_light": {
+      "fontCharacter": "\\e167",
+      "fontColor": "#9C3A3A",
+      "fontId": "material-symbols"
+    },
+    "view_in_ar": {
+      "fontCharacter": "\\e9fe",
+      "fontColor": "#FFB74D",
+      "fontId": "material-symbols"
+    },
+    "view_in_ar_light": {
+      "fontCharacter": "\\e9fe",
+      "fontColor": "#945200",
+      "fontId": "material-symbols"
+    },
+    "landscape": {
+      "fontCharacter": "\\e3f7",
+      "fontColor": "#9CCC65",
+      "fontId": "material-symbols"
+    },
+    "landscape_light": {
+      "fontCharacter": "\\e3f7",
+      "fontColor": "#466E14",
+      "fontId": "material-symbols"
+    },
+    "stadia_controller": {
+      "fontCharacter": "\\f135",
+      "fontColor": "#F5F5F5",
+      "fontId": "material-symbols"
+    },
+    "stadia_controller_light": {
+      "fontCharacter": "\\f135",
+      "fontColor": "#1A1A1A",
       "fontId": "material-symbols"
     },
     "key": {
       "fontCharacter": "\\e73c",
+      "fontColor": "#FFCA5C",
+      "fontId": "material-symbols"
+    },
+    "key_light": {
+      "fontCharacter": "\\e73c",
+      "fontColor": "#805600",
+      "fontId": "material-symbols"
+    },
+    "lock": {
+      "fontCharacter": "\\e88d",
+      "fontColor": "#C8B080",
+      "fontId": "material-symbols"
+    },
+    "lock_light": {
+      "fontCharacter": "\\e88d",
+      "fontColor": "#6B5420",
       "fontId": "material-symbols"
     },
     "balance": {
       "fontCharacter": "\\eaf6",
+      "fontColor": "#E6D090",
+      "fontId": "material-symbols"
+    },
+    "balance_light": {
+      "fontCharacter": "\\eaf6",
+      "fontColor": "#6E5A10",
       "fontId": "material-symbols"
     }
   },
@@ -101,87 +481,47 @@
   "rootFolder": "folder",
   "rootFolderExpanded": "folder_open",
   "fileExtensions": {
-    "c": "code",
-    "cc": "code",
-    "cpp": "code",
-    "cs": "code",
-    "cxx": "code",
-    "dart": "code",
-    "fs": "code",
-    "gd": "code",
-    "go": "code",
-    "groovy": "code",
-    "h": "code",
-    "hh": "code",
-    "hpp": "code",
-    "hxx": "code",
-    "java": "code",
-    "js": "code",
-    "jsx": "code",
-    "kt": "code",
-    "kts": "code",
-    "lua": "code",
-    "luau": "code",
-    "m": "code",
-    "mjs": "code",
-    "cjs": "code",
-    "php": "code",
-    "pl": "code",
-    "py": "code",
-    "r": "code",
-    "rb": "code",
-    "rs": "code",
-    "scala": "code",
-    "sql": "code",
-    "swift": "code",
-    "ts": "code",
-    "tsx": "code",
-    "vb": "code",
-    "vue": "code",
-    "zig": "code",
-    "htm": "html",
-    "html": "html",
-    "xhtml": "html",
-    "xml": "html",
-    "xaml": "html",
-    "svg": "html",
-    "css": "css",
-    "less": "css",
-    "sass": "css",
-    "scss": "css",
-    "json": "data_object",
-    "jsonc": "data_object",
-    "uproject": "data_object",
-    "uplugin": "data_object",
-    "webmanifest": "data_object",
-    "adoc": "article",
-    "doc": "article",
-    "docx": "article",
-    "md": "article",
-    "mdx": "article",
-    "rst": "article",
-    "rtf": "article",
-    "txt": "article",
-    "cfg": "settings",
-    "conf": "settings",
-    "config": "settings",
-    "csproj": "settings",
-    "editorconfig": "settings",
-    "gradle": "settings",
-    "godot": "settings",
-    "ini": "settings",
-    "lock": "settings",
-    "properties": "settings",
-    "props": "settings",
-    "sln": "settings",
-    "slnx": "settings",
-    "targets": "settings",
-    "toml": "settings",
-    "tscn": "settings",
-    "tres": "settings",
-    "vcxproj": "settings",
-    "yaml": "settings",
-    "yml": "settings",
+    "kt": "android",
+    "kts": "android",
+    "java": "coffee",
+    "c": "memory",
+    "cc": "deployed_code",
+    "cpp": "deployed_code",
+    "cxx": "deployed_code",
+    "h": "developer_guide",
+    "hh": "developer_guide",
+    "hpp": "developer_guide",
+    "hxx": "developer_guide",
+    "cs": "tag",
+    "py": "conversion_path",
+    "pyi": "conversion_path",
+    "pyw": "conversion_path",
+    "gd": "smart_toy",
+    "lua": "dark_mode",
+    "luau": "dark_mode",
+    "js": "bolt",
+    "cjs": "bolt",
+    "mjs": "bolt",
+    "ts": "code_blocks",
+    "cts": "code_blocks",
+    "mts": "code_blocks",
+    "jsx": "hub",
+    "tsx": "hub",
+    "htm": "web",
+    "html": "web",
+    "xhtml": "web",
+    "css": "palette",
+    "less": "palette",
+    "sass": "palette",
+    "scss": "palette",
+    "php": "webhook",
+    "go": "directions_run",
+    "rs": "car_gear",
+    "rb": "diamond",
+    "swift": "raven",
+    "db": "database",
+    "sql": "database",
+    "sqlite": "database",
     "bash": "terminal",
     "bat": "terminal",
     "cmd": "terminal",
@@ -189,6 +529,44 @@
     "ps1": "terminal",
     "sh": "terminal",
     "zsh": "terminal",
+    "json": "data_object",
+    "jsonc": "data_object",
+    "webmanifest": "data_object",
+    "xaml": "code_xml",
+    "xml": "code_xml",
+    "yaml": "list_alt",
+    "yml": "list_alt",
+    "cfg": "settings",
+    "conf": "settings",
+    "config": "settings",
+    "godot": "settings",
+    "ini": "settings",
+    "properties": "settings",
+    "toml": "settings",
+    "cmake": "build",
+    "csproj": "build",
+    "gradle": "build",
+    "mk": "build",
+    "props": "build",
+    "sln": "build",
+    "slnx": "build",
+    "targets": "build",
+    "vcxproj": "build",
+    "md": "markdown",
+    "mdx": "markdown",
+    "adoc": "article",
+    "doc": "article",
+    "docx": "article",
+    "log": "article",
+    "odt": "article",
+    "rst": "article",
+    "rtf": "article",
+    "txt": "article",
+    "pdf": "picture_as_pdf",
+    "csv": "table",
+    "tsv": "table",
+    "xls": "table",
+    "xlsx": "table",
     "bmp": "image",
     "gif": "image",
     "ico": "image",
@@ -196,6 +574,7 @@
     "jpg": "image",
     "png": "image",
     "psd": "image",
+    "svg": "image",
     "tga": "image",
     "tiff": "image",
     "webp": "image",
@@ -215,75 +594,289 @@
     "tar": "folder_zip",
     "tgz": "folder_zip",
     "zip": "folder_zip",
-    "pdf": "picture_as_pdf",
-    "csv": "table",
-    "tsv": "table",
-    "xls": "table",
-    "xlsx": "table",
-    "blend": "deployed_code",
-    "fbx": "deployed_code",
-    "glb": "deployed_code",
-    "gltf": "deployed_code",
-    "obj": "deployed_code",
-    "stl": "deployed_code",
-    "umap": "deployed_code",
-    "uasset": "deployed_code",
     "otf": "font_download",
     "ttf": "font_download",
     "woff": "font_download",
     "woff2": "font_download",
+    "blend": "view_in_ar",
+    "dae": "view_in_ar",
+    "fbx": "view_in_ar",
+    "glb": "view_in_ar",
+    "gltf": "view_in_ar",
+    "obj": "view_in_ar",
+    "stl": "view_in_ar",
+    "prefab": "landscape",
+    "scene": "landscape",
+    "tres": "landscape",
+    "tscn": "landscape",
+    "umap": "landscape",
+    "unity": "landscape",
+    "uplugin": "stadia_controller",
+    "uproject": "stadia_controller",
     "env": "key",
+    "key": "key",
     "pem": "key",
-    "key": "key"
+    "lock": "lock"
   },
   "fileNames": {
-    "makefile": "settings",
-    "cmakelists.txt": "settings",
-    "dockerfile": "settings",
-    ".gitignore": "settings",
-    ".gitattributes": "settings",
+    "gemfile": "diamond",
+    "rakefile": "diamond",
     ".editorconfig": "settings",
     ".npmrc": "settings",
+    "cmakelists.txt": "build",
+    "makefile": "build",
+    "docker-compose.yml": "package_2",
+    "dockerfile": "package_2",
+    ".gitattributes": "merge",
+    ".gitignore": "merge",
+    ".gitmodules": "merge",
     ".env": "key",
+    "package-lock.json": "lock",
+    "copying": "balance",
     "license": "balance",
     "license.md": "balance",
     "license.txt": "balance"
   },
   "languageIds": {
-    "c": "code",
-    "cpp": "code",
-    "csharp": "code",
-    "gdscript": "code",
-    "go": "code",
-    "java": "code",
-    "javascript": "code",
-    "javascriptreact": "code",
-    "kotlin": "code",
-    "lua": "code",
-    "php": "code",
-    "python": "code",
-    "ruby": "code",
-    "rust": "code",
-    "swift": "code",
-    "typescript": "code",
-    "typescriptreact": "code",
-    "html": "html",
-    "xml": "html",
-    "css": "css",
-    "less": "css",
-    "scss": "css",
-    "json": "data_object",
-    "jsonc": "data_object",
-    "markdown": "article",
-    "plaintext": "article",
-    "dockerfile": "settings",
-    "ini": "settings",
-    "makefile": "settings",
-    "properties": "settings",
-    "toml": "settings",
-    "yaml": "settings",
+    "kotlin": "android",
+    "java": "coffee",
+    "c": "memory",
+    "cpp": "deployed_code",
+    "csharp": "tag",
+    "python": "conversion_path",
+    "gdscript": "smart_toy",
+    "lua": "dark_mode",
+    "javascript": "bolt",
+    "typescript": "code_blocks",
+    "javascriptreact": "hub",
+    "typescriptreact": "hub",
+    "html": "web",
+    "css": "palette",
+    "less": "palette",
+    "scss": "palette",
+    "php": "webhook",
+    "go": "directions_run",
+    "rust": "car_gear",
+    "ruby": "diamond",
+    "swift": "raven",
+    "sql": "database",
     "bat": "terminal",
     "powershell": "terminal",
-    "shellscript": "terminal"
+    "shellscript": "terminal",
+    "json": "data_object",
+    "jsonc": "data_object",
+    "xml": "code_xml",
+    "yaml": "list_alt",
+    "ini": "settings",
+    "properties": "settings",
+    "toml": "settings",
+    "makefile": "build",
+    "dockerfile": "package_2",
+    "ignore": "merge",
+    "markdown": "markdown",
+    "plaintext": "article"
+  },
+  "light": {
+    "file": "description_light",
+    "folder": "folder_light",
+    "folderExpanded": "folder_open_light",
+    "rootFolder": "folder_light",
+    "rootFolderExpanded": "folder_open_light",
+    "fileExtensions": {
+      "kt": "android_light",
+      "kts": "android_light",
+      "java": "coffee_light",
+      "c": "memory_light",
+      "cc": "deployed_code_light",
+      "cpp": "deployed_code_light",
+      "cxx": "deployed_code_light",
+      "h": "developer_guide_light",
+      "hh": "developer_guide_light",
+      "hpp": "developer_guide_light",
+      "hxx": "developer_guide_light",
+      "cs": "tag_light",
+      "py": "conversion_path_light",
+      "pyi": "conversion_path_light",
+      "pyw": "conversion_path_light",
+      "gd": "smart_toy_light",
+      "lua": "dark_mode_light",
+      "luau": "dark_mode_light",
+      "js": "bolt_light",
+      "cjs": "bolt_light",
+      "mjs": "bolt_light",
+      "ts": "code_blocks_light",
+      "cts": "code_blocks_light",
+      "mts": "code_blocks_light",
+      "jsx": "hub_light",
+      "tsx": "hub_light",
+      "htm": "web_light",
+      "html": "web_light",
+      "xhtml": "web_light",
+      "css": "palette_light",
+      "less": "palette_light",
+      "sass": "palette_light",
+      "scss": "palette_light",
+      "php": "webhook_light",
+      "go": "directions_run_light",
+      "rs": "car_gear_light",
+      "rb": "diamond_light",
+      "swift": "raven_light",
+      "db": "database_light",
+      "sql": "database_light",
+      "sqlite": "database_light",
+      "bash": "terminal_light",
+      "bat": "terminal_light",
+      "cmd": "terminal_light",
+      "fish": "terminal_light",
+      "ps1": "terminal_light",
+      "sh": "terminal_light",
+      "zsh": "terminal_light",
+      "json": "data_object_light",
+      "jsonc": "data_object_light",
+      "webmanifest": "data_object_light",
+      "xaml": "code_xml_light",
+      "xml": "code_xml_light",
+      "yaml": "list_alt_light",
+      "yml": "list_alt_light",
+      "cfg": "settings_light",
+      "conf": "settings_light",
+      "config": "settings_light",
+      "godot": "settings_light",
+      "ini": "settings_light",
+      "properties": "settings_light",
+      "toml": "settings_light",
+      "cmake": "build_light",
+      "csproj": "build_light",
+      "gradle": "build_light",
+      "mk": "build_light",
+      "props": "build_light",
+      "sln": "build_light",
+      "slnx": "build_light",
+      "targets": "build_light",
+      "vcxproj": "build_light",
+      "md": "markdown_light",
+      "mdx": "markdown_light",
+      "adoc": "article_light",
+      "doc": "article_light",
+      "docx": "article_light",
+      "log": "article_light",
+      "odt": "article_light",
+      "rst": "article_light",
+      "rtf": "article_light",
+      "txt": "article_light",
+      "pdf": "picture_as_pdf_light",
+      "csv": "table_light",
+      "tsv": "table_light",
+      "xls": "table_light",
+      "xlsx": "table_light",
+      "bmp": "image_light",
+      "gif": "image_light",
+      "ico": "image_light",
+      "jpeg": "image_light",
+      "jpg": "image_light",
+      "png": "image_light",
+      "psd": "image_light",
+      "svg": "image_light",
+      "tga": "image_light",
+      "tiff": "image_light",
+      "webp": "image_light",
+      "flac": "music_note_light",
+      "mp3": "music_note_light",
+      "ogg": "music_note_light",
+      "wav": "music_note_light",
+      "avi": "movie_light",
+      "mkv": "movie_light",
+      "mov": "movie_light",
+      "mp4": "movie_light",
+      "webm": "movie_light",
+      "7z": "folder_zip_light",
+      "gz": "folder_zip_light",
+      "jar": "folder_zip_light",
+      "rar": "folder_zip_light",
+      "tar": "folder_zip_light",
+      "tgz": "folder_zip_light",
+      "zip": "folder_zip_light",
+      "otf": "font_download_light",
+      "ttf": "font_download_light",
+      "woff": "font_download_light",
+      "woff2": "font_download_light",
+      "blend": "view_in_ar_light",
+      "dae": "view_in_ar_light",
+      "fbx": "view_in_ar_light",
+      "glb": "view_in_ar_light",
+      "gltf": "view_in_ar_light",
+      "obj": "view_in_ar_light",
+      "stl": "view_in_ar_light",
+      "prefab": "landscape_light",
+      "scene": "landscape_light",
+      "tres": "landscape_light",
+      "tscn": "landscape_light",
+      "umap": "landscape_light",
+      "unity": "landscape_light",
+      "uplugin": "stadia_controller_light",
+      "uproject": "stadia_controller_light",
+      "env": "key_light",
+      "key": "key_light",
+      "pem": "key_light",
+      "lock": "lock_light"
+    },
+    "fileNames": {
+      "gemfile": "diamond_light",
+      "rakefile": "diamond_light",
+      ".editorconfig": "settings_light",
+      ".npmrc": "settings_light",
+      "cmakelists.txt": "build_light",
+      "makefile": "build_light",
+      "docker-compose.yml": "package_2_light",
+      "dockerfile": "package_2_light",
+      ".gitattributes": "merge_light",
+      ".gitignore": "merge_light",
+      ".gitmodules": "merge_light",
+      ".env": "key_light",
+      "package-lock.json": "lock_light",
+      "copying": "balance_light",
+      "license": "balance_light",
+      "license.md": "balance_light",
+      "license.txt": "balance_light"
+    },
+    "languageIds": {
+      "kotlin": "android_light",
+      "java": "coffee_light",
+      "c": "memory_light",
+      "cpp": "deployed_code_light",
+      "csharp": "tag_light",
+      "python": "conversion_path_light",
+      "gdscript": "smart_toy_light",
+      "lua": "dark_mode_light",
+      "javascript": "bolt_light",
+      "typescript": "code_blocks_light",
+      "javascriptreact": "hub_light",
+      "typescriptreact": "hub_light",
+      "html": "web_light",
+      "css": "palette_light",
+      "less": "palette_light",
+      "scss": "palette_light",
+      "php": "webhook_light",
+      "go": "directions_run_light",
+      "rust": "car_gear_light",
+      "ruby": "diamond_light",
+      "swift": "raven_light",
+      "sql": "database_light",
+      "bat": "terminal_light",
+      "powershell": "terminal_light",
+      "shellscript": "terminal_light",
+      "json": "data_object_light",
+      "jsonc": "data_object_light",
+      "xml": "code_xml_light",
+      "yaml": "list_alt_light",
+      "ini": "settings_light",
+      "properties": "settings_light",
+      "toml": "settings_light",
+      "makefile": "build_light",
+      "dockerfile": "package_2_light",
+      "ignore": "merge_light",
+      "markdown": "markdown_light",
+      "plaintext": "article_light"
+    }
   }
 }
