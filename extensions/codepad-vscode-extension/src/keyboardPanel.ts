@@ -166,8 +166,8 @@ async function handleKeyboardMessage(message: KeyboardMessage, suggestions: Keyb
       }
       break;
     case "acceptSuggestion":
-      if (message.batch !== undefined && message.index !== undefined) {
-        await suggestions.accept(message.batch, message.index);
+      if (message.batch !== undefined && message.text !== undefined) {
+        await suggestions.accept(message.batch, message.text);
       }
       break;
     case "applyFix":
@@ -408,12 +408,12 @@ function getKeyboardHtml(
         hint.textContent = 'Suggestions show up here as you type.';
         container.appendChild(hint);
       }
-      suggestions.forEach(({ label, detail }, index) => {
+      suggestions.forEach(({ label, detail }) => {
         const btn = document.createElement('button');
         btn.className = 'suggestion';
         btn.textContent = label;
         btn.title = detail ? label + ' - ' + detail : label;
-        btn.addEventListener('click', () => vscode.postMessage({ type: 'acceptSuggestion', batch, index }));
+        btn.addEventListener('click', () => vscode.postMessage({ type: 'acceptSuggestion', batch, text: label }));
         container.appendChild(btn);
       });
     }

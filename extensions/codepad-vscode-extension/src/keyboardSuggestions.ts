@@ -27,6 +27,7 @@ interface Candidate extends SuggestionCandidate {
 }
 
 interface Offer {
+  readonly batch: number;
   readonly editor: vscode.TextEditor;
   readonly version: number;
   readonly position: vscode.Position;
@@ -45,6 +46,7 @@ export class KeyboardSuggestions implements vscode.Disposable {
   private timer: NodeJS.Timeout | undefined;
   private batch = 0;
   private offer: Offer | undefined;
+  private acceptedBatch: number | undefined;
   private learned: LearnedWords;
   private saveTimer: NodeJS.Timeout | undefined;
 
@@ -112,7 +114,7 @@ export class KeyboardSuggestions implements vscode.Disposable {
 
   private async refresh(): Promise<void> {
     const batch = ++this.batch;
-    const offer = await this.findOffer();
+    const offer = await this.findOffer(batch);
     if (batch !== this.batch) {
       return; // The cursor has moved on since.
     }
@@ -123,7 +125,7 @@ export class KeyboardSuggestions implements vscode.Disposable {
     });
   }
 
-  private async findOffer(): Promise<Offer | undefined> {
+  private async findOffer(batch: number): Promise<Offer | undefined> {
     const editor = this.targetEditor();
     if (!editor || editor.document.isClosed || editor.selections.length !== 1 || !editor.selection.isEmpty) {
       return undefined;
@@ -136,7 +138,7 @@ export class KeyboardSuggestions implements vscode.Disposable {
     const predicted = afterDot ? [] : predictedCandidates(document, before, this.learned);
     if (!afterDot && !/[\p{L}\p{N}_$]$/u.test(before)) {
       // Between words. The popup stays closed there, so there's nothing to ask for.
-      return { editor, version, position, candidates: predicted };
+      return { batch, editor, version, position, candidates: predicted };
     }
     try {
       const list = await vscode.commands.executeCommand<vscode.CompletionList | undefined>(
@@ -146,22 +148,32 @@ export class KeyboardSuggestions implements vscode.Disposable {
         afterDot ? "." : undefined,
       );
       const candidates = (list?.items ?? []).map((item) => toCandidate(item, document, position));
-      return { editor, version, position, candidates: pickSuggestions([...candidates, ...predicted], MAX_SUGGESTIONS) };
+      return { batch, editor, version, position, candidates: pickSuggestions([...candidates, ...predicted], MAX_SUGGESTIONS) };
     } catch (error) {
       // Typing must keep working without suggestions.
       console.error("Codepad: reading suggestions failed", error);
-      return { editor, version, position, candidates: predicted };
+      return { batch, editor, version, position, candidates: predicted };
     }
   }
 
-  async accept(batch: number, index: number): Promise<void> {
+  async accept(batch: number, label: string): Promise<void> {
+    if (batch === this.acceptedBatch) {
+      return; // A second click must not insert it twice.
+    }
+    if (this.offer?.batch !== batch || !isCurrent(this.offer)) {
+      // The text or the list changed under the button. Look again, since the
+      // user still wants that word if it still fits.
+      clearTimeout(this.timer);
+      await this.refresh();
+    }
     const { offer } = this;
-    const candidate = offer?.candidates[index];
-    if (!offer || !candidate || batch !== this.batch || !isCurrent(offer)) {
-      this.refreshSoon(); // The text changed under the button, so its range no longer fits.
+    const candidate = offer?.candidates.find((other) => other.label === label);
+    if (!offer || !candidate || !isCurrent(offer)) {
+      this.refreshSoon();
       return;
     }
-    this.offer = undefined; // A second click must not insert it twice.
+    this.acceptedBatch = batch;
+    this.offer = undefined;
 
     const { editor } = offer;
     const { item, typed } = candidate;
