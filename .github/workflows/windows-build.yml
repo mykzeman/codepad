@@ -138,6 +138,11 @@ jobs:
           cp build/smoke-test.mjs "${RUNNER_TEMP}/try/"
           node "${RUNNER_TEMP}/try/smoke-test.mjs" "${LOCALAPPDATA}/Programs/Codepad/Codepad.exe" "${RUNNER_TEMP}/screenshots"
 
+      - name: Check that it has no AI unless someone installs it
+        run: |
+          cp build/no-ai-test.mjs "${RUNNER_TEMP}/try/"
+          node "${RUNNER_TEMP}/try/no-ai-test.mjs" "${LOCALAPPDATA}/Programs/Codepad/Codepad.exe" "${RUNNER_TEMP}/screenshots"
+
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         if: always()
         with:
