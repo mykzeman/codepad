@@ -303,6 +303,7 @@
         "storage",
         "keyword.control",
         "keyword.operator.new",
+        "keyword.operator.logical.python",
         "variable.language"
       ],
       "settings": {
