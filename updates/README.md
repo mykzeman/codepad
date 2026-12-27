@@ -15,12 +15,19 @@ installing Codepad on Windows:
 | `msi` | `Codepad-x64-<version>.msi` |
 | `archive` | the `.zip` |
 
-## Offering an update
+## How an update gets here
 
-1. Publish a [release](https://github.com/mykzeman/codepad/releases) with the
-   new files attached.
-2. Fill in the matching `latest.json` and merge it to `master`. Only do this
-   once the download works, because people's copies act on it by themselves.
+[`windows-build.yml`](../.github/workflows/windows-build.yml) does it all when
+something that changes the app is merged to `master`. It builds Codepad, and
+if it installs, works and updates itself on clean Windows machines, it runs
+[`publish-release.sh`](../build/publish-release.sh). That publishes a
+[release](https://github.com/mykzeman/codepad/releases) and fills in
+`user/latest.json`. If anything fails, nothing is released. The other files
+stay `{}`, since only the installer for one user is made.
+
+Codepad looks here half a minute after it starts and then every hour. It
+downloads a new version by itself, and says when it is ready and only needs a
+restart.
 
 ```json
 {
@@ -34,6 +41,11 @@ installing Codepad on Windows:
 ```
 
 An update is only offered if `productVersion` is higher than the installed
-version, and 120 hours after `timestamp`. That wait is the
-`update.minReleaseAge` setting, which leaves time to withdraw a bad release.
-Without a `timestamp`, the update is never offered.
+version. People can ask for a wait, in hours after `timestamp`, with the
+`update.minReleaseAge` setting.
+
+## Withdrawing a bad release
+
+Put `{}` back in `user/latest.json` on `master`. Nobody is offered it from
+then on. Whoever already has it gets the next release, which is always
+numbered higher.

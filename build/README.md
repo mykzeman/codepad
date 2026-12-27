@@ -136,15 +136,21 @@ remote-extension-host builds (`vscode-reh-win32-x64/`,
 ### On GitHub
 
 [`windows-build.yml`](../.github/workflows/windows-build.yml) does all of
-this on GitHub's computers, for pull requests that change the app and
-whenever it is started from the Actions tab. It then installs Codepad on a
-clean Windows machine and runs [`smoke-test.mjs`](smoke-test.mjs) on it. The
-installer is under "Artifacts" on the run's page. It doesn't publish
-anything.
+this on GitHub's computers, for pull requests that change the app, for
+`master`, and whenever it is started from the Actions tab. It then tries the
+installer on clean Windows machines: [`smoke-test.mjs`](smoke-test.mjs) uses
+Codepad, and [`update-test.mjs`](update-test.mjs) has it update itself. The
+installer is under "Artifacts" on the run's page.
 
-It uses the VSCodium version in `VSCODIUM_COMMIT`, since the patches may not
-fit a newer one. To move to a newer version, change that and fix whichever
-patches no longer apply.
+On `master`, a build that passes is released and offered to everyone who has
+Codepad: see [`updates/`](../updates). Releases are numbered by
+[`next-version.sh`](next-version.sh).
+
+It uses the VSCodium version in [`vscodium.json`](vscodium.json).
+[`vscodium-update.yml`](../.github/workflows/vscodium-update.yml) looks for a
+newer VSCodium release every day. If Codepad builds and works on it, that is
+released and written to `vscodium.json`. If not, usually because a patch no
+longer fits, Codepad stays where it is and an issue says so.
 
 **Don't `cd` into the vendored checkout and leave your shell sitting
 there.** Windows refuses to delete a directory that any process has as its
@@ -185,6 +191,9 @@ copy.
 - `patches/user/04-no-update-notes.patch` removes VSCodium's announcements
   from the welcome page and stops VS Code's release notes opening after an
   update.
+- `patches/user/06-update-notice.patch` says when an update is ready, without
+  VSCodium's wait of 120 hours, and shows notices at the top right, clear of
+  the on-screen keyboard and the button that opens it.
 - `patches/user/05-codepad-identity.patch` sets the default themes and
   layout, the credits, and the names in the installer and issue reporter.
 - The themes, the icons and the credits page are in

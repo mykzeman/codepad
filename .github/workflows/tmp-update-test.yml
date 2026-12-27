@@ -1,0 +1,52 @@
+# Temporary: tries update-test.mjs on an installer that was built before.
+name: Try the update test
+on: pull_request
+permissions:
+  actions: read
+  contents: read
+jobs:
+  try-update:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: Codepad-installer
+          path: installer
+          run-id: 52030675119
+          github-token: ${{ github.token }}
+
+      - shell: bash
+        run: |
+          sed -i 's/String(Date.now())/String(Date.now() - 9e8)/; s/notice.getByRole(.*).click()/notice.click()/; s/".notification-list-item", { hasText: "A new version of Codepad is ready" }/".update-indicator.prominent"/' build/update-test.mjs
+          grep -n "notice\|9e8" build/update-test.mjs
+
+      # GitHub's machines run everything as administrator, and Codepad doesn't
+      # update itself then. So this runs as an ordinary user.
+      - name: Update Codepad as an ordinary user
+        shell: pwsh
+        run: |
+          $folder = 'C:\codepad-update'
+          npm install --no-save --no-package-lock --ignore-scripts --prefix $folder playwright@1.56.1
+          Copy-Item build/update-test.mjs $folder
+          Copy-Item installer/*.exe "$folder\setup.exe"
+          $password = ConvertTo-SecureString "Aa1!$(New-Guid)" -AsPlainText -Force
+          New-LocalUser tester -Password $password | Out-Null
+          Add-LocalGroupMember Users tester
+          icacls $folder /grant 'tester:(OI)(CI)F' /T /Q
+          $process = Start-Process (Get-Command node).Source -ArgumentList "$folder\update-test.mjs", "$folder\setup.exe", "$folder\screenshots" -WorkingDirectory $folder -Credential ([pscredential]::new('tester', $password)) -LoadUserProfile -RedirectStandardOutput "$folder\out.txt" -RedirectStandardError "$folder\err.txt" -PassThru
+          $finished = $process.WaitForExit(1200000)
+          Get-Content "$folder\out.txt", "$folder\err.txt"
+          if (-not $finished) { throw 'The test did not finish.' }
+          if ($process.ExitCode -ne 0) { throw 'The update did not work.' }
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always()
+        with:
+          name: update-screenshot
+          path: C:\codepad-update\screenshots
+
