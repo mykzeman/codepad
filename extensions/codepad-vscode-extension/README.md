@@ -70,7 +70,7 @@ here.
   TextMate grammar so it works with every theme and before the language
   server has started. Tested in `test/` with the engine VS Code uses.
 - **`syntaxes/gdscript.tmLanguage.json`** — the same for Godot's GDScript,
-  which VSCodium doesn't know either. C, C++, C#, Java and Lua are built in;
+  which VSCodium doesn't know either. C, C++, C#, Java, Lua and Python are built in;
   the manifest only adds Roblox's `.luau` files to Lua.
 - **`languagePacks.ts`** — adds what other extensions contribute for an
   engine or library, such as [`codepad-unreal`](../codepad-unreal), to a

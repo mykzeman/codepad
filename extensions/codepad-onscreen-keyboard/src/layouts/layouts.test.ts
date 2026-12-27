@@ -1,7 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import * as fs from "node:fs";
+import * as path from "node:path";
 import { QWERTY_ROWS, QWERTY_NAV_ROWS, QWERTY_ARROW_ROWS } from "./qwerty";
-import { OPERATOR_ROWS } from "./mathLogic";
+import { OPERATOR_ROWS, operatorRows } from "./mathLogic";
 import { MISC_ROWS } from "./misc";
 import { REFERENCE_ROWS } from "./references";
 import type { KeyDefinition } from "../keyDefinition";
@@ -45,6 +47,20 @@ test("OPERATOR_ROWS are all literal keys with unique ids", () => {
   for (const key of keys) {
     assert.equal(key.kind, "literal");
   }
+});
+
+test("operatorRows() swaps in a language's own operators and adds the rest", () => {
+  assert.deepEqual(operatorRows(), OPERATOR_ROWS);
+
+  const rules = path.join(__dirname, "..", "..", "..", "codepad-rules", "python.json");
+  const rows = operatorRows(JSON.parse(fs.readFileSync(rules, "utf8")));
+  const keys = flatten(rows);
+  assertUniqueIds(keys, "Python's operators");
+  const texts = keys.map((key) => (key.kind === "literal" ? key.text : undefined));
+  assert.ok(texts.includes(" and ") && texts.includes("**") && texts.includes("=="));
+  assert.ok(!texts.includes("&&") && !texts.includes("||") && !texts.includes("!"));
+  assert.equal(keys.find((key) => key.kind !== "spacer" && key.id === "and")?.id, "and");
+  assert.ok(rows.every((row) => row.length <= 5));
 });
 
 for (const [name, rows] of Object.entries({ MISC_ROWS, REFERENCE_ROWS })) {

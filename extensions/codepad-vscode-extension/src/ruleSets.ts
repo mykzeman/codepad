@@ -9,12 +9,13 @@ import gdscriptRules from "../../codepad-rules/gdscript.json";
 import javaRules from "../../codepad-rules/java.json";
 import kotlinRules from "../../codepad-rules/kotlin.json";
 import luaRules from "../../codepad-rules/lua.json";
-import type { RuleSetWithBlocks } from "@codepad/onscreen-keyboard";
+import pythonRules from "../../codepad-rules/python.json";
+import type { RuleSetWithBlocks, RuleSetWithOperators } from "@codepad/onscreen-keyboard";
 import type { RuleSetSymbolKind } from "@codepad/symbol-maker";
 import type { RuleSetImports } from "@codepad/module-reference";
 
 /** The full shape of one codepad-rules language file, as bundled at build time via esbuild's JSON loader. */
-export interface RuleSet extends RuleSetWithBlocks {
+export interface RuleSet extends RuleSetWithBlocks, RuleSetWithOperators {
   readonly languageId: string;
   readonly displayName: string;
   readonly symbolKinds: readonly RuleSetSymbolKind[];
@@ -29,6 +30,7 @@ const RULE_SETS: Record<string, RuleSet> = {
   java: javaRules as RuleSet,
   kotlin: kotlinRules as RuleSet,
   lua: luaRules as RuleSet,
+  python: pythonRules as RuleSet,
 };
 
 let packs: readonly LanguagePack[] | undefined;

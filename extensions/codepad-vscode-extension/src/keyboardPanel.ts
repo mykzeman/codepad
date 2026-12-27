@@ -6,7 +6,7 @@ import {
   blocksFromRuleSet,
   type KeyDefinition,
 } from "@codepad/onscreen-keyboard";
-import { OPERATOR_ROWS } from "@codepad/onscreen-keyboard";
+import { operatorRows } from "@codepad/onscreen-keyboard";
 import { MISC_ROWS } from "@codepad/onscreen-keyboard";
 import { REFERENCE_ROWS } from "@codepad/onscreen-keyboard";
 import { KeyboardProblems } from "./keyboardProblems";
@@ -81,11 +81,12 @@ function postBlocks(): void {
   void currentView?.webview.postMessage({ type: "blocks", ...blocksForTarget() });
 }
 
-function blocksForTarget(): { blocks: PanelRows; packs: readonly PackTab[]; languageLabel: string } {
+function blocksForTarget(): { blocks: PanelRows; math: PanelRows; packs: readonly PackTab[]; languageLabel: string } {
   const languageId = targetEditor?.document.languageId;
   const ruleSet = languageId ? ruleSetForLanguage(languageId) : undefined;
   return {
     blocks: ruleSet ? [blocksFromRuleSet(ruleSet)] : [],
+    math: operatorRows(ruleSet),
     packs: languagePacks()
       .filter((pack) => pack.languageId === languageId)
       .map((pack) => ({ id: `pack-${pack.id}`, label: pack.displayName, rows: [blocksFromRuleSet(pack)] })),
@@ -128,7 +129,6 @@ function setUpKeyboardView(view: vscode.WebviewView): void {
     qwerty: QWERTY_ROWS,
     qwertyNav: QWERTY_NAV_ROWS,
     qwertyArrows: QWERTY_ARROW_ROWS,
-    math: OPERATOR_ROWS,
     misc: MISC_ROWS,
     references: REFERENCE_ROWS,
     ...blocksForTarget(),
@@ -152,11 +152,16 @@ async function handleKeyboardMessage(message: KeyboardMessage, suggestions: Keyb
   switch (message.type) {
     case "insertText":
       if (message.text) {
+        const replaces = editor.selections.some((selection) => !selection.isEmpty);
         await editor.edit((editBuilder) => {
           for (const selection of editor.selections) {
             editBuilder.replace(selection, message.text!);
           }
         });
+        if (replaces) {
+          // What replaces a selection stays selected, so the next key would replace it again.
+          editor.selections = editor.selections.map(({ end }) => new vscode.Selection(end, end));
+        }
       }
       break;
     case "insertSnippet":
@@ -181,10 +186,20 @@ async function handleKeyboardMessage(message: KeyboardMessage, suggestions: Keyb
       if (message.commandId) {
         // Editor commands act on whatever has focus, which is this panel after a click.
         await vscode.window.showTextDocument(editor.document, editor.viewColumn ?? vscode.ViewColumn.One);
+        if (message.commandId === "tab" && (await goToNextBlank(editor))) {
+          break;
+        }
         await vscode.commands.executeCommand(message.commandId, ...(message.commandArgs ?? []));
       }
       break;
   }
+}
+
+/** Goes to the next part of a block that's to be filled in, as the Tab key does. Returns whether there was one. */
+async function goToNextBlank(editor: vscode.TextEditor): Promise<boolean> {
+  const before = editor.selection;
+  await vscode.commands.executeCommand("jumpToNextSnippetPlaceholder"); // Does nothing outside a block.
+  return !editor.selection.isEqual(before);
 }
 
 function getNonce(): string {
@@ -259,7 +274,7 @@ function getKeyboardHtml(
     .section.qwerty > div { flex: none; }
     .qwerty .row { --unit: min((100cqw - 8px) / 21, 64px); }
     .nav { margin-top: 0; }
-    button.key { height: clamp(28px, (100vh - 54px) / 5 - 3px, 64px); }
+    button.key { height: clamp(28px, (100vh - 54px) / var(--rows) - 3px, 64px); }
   }
 </style>
 </head>
@@ -341,6 +356,7 @@ function getKeyboardHtml(
 
     function renderRows(rows) {
       const container = document.createElement('div');
+      container.style.setProperty('--rows', Math.max(5, rows.length));
       for (const row of rows) {
         const rowEl = document.createElement('div');
         rowEl.className = row.reduce((units, key) => units + key.width, 0) > 15 ? 'row wrap' : 'row';
@@ -456,12 +472,13 @@ function getKeyboardHtml(
         // Typing sends no new blocks, so only a change of file can move the user off a tab.
         const packsChanged = JSON.stringify(data.packs) !== JSON.stringify(message.packs);
         data.blocks = message.blocks;
+        data.math = message.math;
         data.packs = message.packs;
         if (!sections().some(({ id }) => id === activeSection)) {
           activeSection = 'blocks';
         }
         document.getElementById('langLabel').textContent = message.languageLabel;
-        if (packsChanged || activeSection === 'blocks') {
+        if (packsChanged || activeSection === 'blocks' || activeSection === 'math') {
           render();
         }
       }

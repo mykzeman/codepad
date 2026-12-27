@@ -322,9 +322,69 @@ local after = 1`;
   assert.deepEqual(flat(scanSymbols(source, "lua")), ["Type Point", "Variable size", "Variable name", "Variable after"]);
 });
 
+test("Python: classes, functions, module variables and fields set on self, but no locals", () => {
+  const source = `#!/usr/bin/env python3
+"""def fake(): pass"""
+import os
+from enum import Enum
+MAX_SPEED = 10
+name, (skipped) = "a", 1
+first, second = 1, 2
+count: int = 0
+later: str
+count += 1
+name.upper = 1
+items = {
+    "a": 1,
+}
+type Pair = tuple[int, int]
+@decorator(x=1)
+async def load(
+    path,  # fake = 1
+    mode="r",
+) -> str:
+    hidden = 1
+    self.hidden = 2
+class State(Enum):
+    IDLE = 1
+    RUN = "run"
+class Hero(Base, metaclass=Meta):
+    """hidden = 1"""
+    lives: int = 3
+    def __init__(self, x):
+        self.x = x
+        self.y: float = 0
+        self.a, self.b = 1, 2
+        if self.x == 1:
+            self.x = 2
+        local = self.x
+    @property
+    def health(self): return 1
+    @health.setter
+    def health(self, value):
+        self.items[0] = value
+    class Inner:
+        deep = 1
+    def jump(self):
+        def nested(): pass
+if first: second = 1
+else: first = 2
+try:
+    hidden = 1
+finally: pass
+if __name__ == "__main__":
+    hidden = 1`;
+  assert.deepEqual(flat(scanSymbols(source, "python")), [
+    "Constant MAX_SPEED", "Variable first", "Variable second", "Variable count", "Variable later", "Variable items", "Type Pair",
+    "Function load", "Enum State", "EnumMember State.IDLE", "EnumMember State.RUN",
+    "Class Hero", "Field Hero.lives", "Constructor Hero.__init__", "Field Hero.x", "Field Hero.y", "Field Hero.a", "Field Hero.b",
+    "Method Hero.health", "Class Hero.Inner", "Field Hero.Inner.deep", "Method Hero.jump",
+  ]);
+});
+
 test("unfinished code doesn't hang or throw in any language", () => {
   const source = "namespace N { template <class T> class A : B<int> { public: [X] int x{1}; enum E { P, Q }; void f<T>( { local a = [[ function x.y( @export var z = \"\"\"";
-  for (const language of ["c", "cpp", "csharp", "java", "gdscript", "lua"] as const) {
+  for (const language of ["c", "cpp", "csharp", "java", "gdscript", "lua", "python"] as const) {
     for (let i = 0; i <= source.length; i++) {
       scanSymbols(source.slice(0, i), language);
       scanSymbols(source.slice(i), language);

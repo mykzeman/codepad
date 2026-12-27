@@ -20,4 +20,9 @@ export const MISC_ROWS: readonly (readonly KeyDefinition[])[] = [
     commandKey("selectLine", "Select Line", "expandLineSelection", undefined, 5),
     commandKey("selectWord", "Select Word", "cursorWordRightSelect", undefined, 5),
   ],
+  // The Tab key replaces what's selected, so moving Python code in or out of a block needs these.
+  [
+    commandKey("indent", "Indent", "editor.action.indentLines", undefined, 5),
+    commandKey("outdent", "Outdent", "editor.action.outdentLines", undefined, 5),
+  ],
 ];

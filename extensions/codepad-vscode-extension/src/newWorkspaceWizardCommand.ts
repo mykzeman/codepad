@@ -63,6 +63,10 @@ const STARTERS: Record<string, Starter> = {
     fileName: "main.lua",
     content: 'print("Hello, Codepad!")\n',
   },
+  python: {
+    fileName: "main.py",
+    content: 'def main():\n    print("Hello, Codepad!")\n\n\nif __name__ == "__main__":\n    main()\n',
+  },
 };
 
 interface GitExtensionApi {

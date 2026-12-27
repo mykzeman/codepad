@@ -23,6 +23,7 @@ Decisions locked in (2026-07-10):
 | Platform | Windows only for v1 |
 | MVP languages | C, Java, Kotlin (brace/C-family syntax) |
 | Game development languages | C# (Unity), C++ (Unreal), GDScript (Godot), Lua (LÖVE, Roblox) |
+| Other languages | Python |
 | Symbol naming | Wizard + on-screen keyboard's predictive word list, not free typing |
 | Module reference editor | Stdlib + installed project dependencies (Maven/Gradle, vcpkg/conan) |
 | Language-specific behavior | Defined in JSON rule-set files, not hardcoded per-language logic |
@@ -60,6 +61,7 @@ extensions/codepad-rules/
   java.json
   kotlin.json
   lua.json
+  python.json
 ```
 
 Each file defines, for its language: block snippet templates (with a caret
