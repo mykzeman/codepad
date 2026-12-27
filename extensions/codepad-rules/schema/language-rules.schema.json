@@ -31,6 +31,19 @@
       "type": "array",
       "items": { "$ref": "#/$defs/blockSnippet" }
     },
+    "operators": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "text"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string" },
+          "text": { "type": "string", "description": "What the key types, including any spaces. The key's label leaves those out." }
+        }
+      },
+      "description": "Keys for the keyboard's Math / Logic panel. One with the id of a standard key, such as \"and\" for \"&&\", takes its place, and the others are added after them."
+    },
     "symbolKinds": {
       "type": "array",
       "items": { "$ref": "#/$defs/symbolKind" }
@@ -121,7 +134,8 @@
           "description": "e.g. \"#include <{path}>\" or \"import {path};\". Must contain a {path} placeholder. {name}, for languages that assign a module to a variable, is replaced by the path's last part."
         },
         "insertPosition": {
-          "enum": ["top-of-file", "after-existing-imports"]
+          "enum": ["top-of-file", "after-existing-imports", "after-docstring"],
+          "description": "Where a file's first import goes. \"after-docstring\" is for Python, and reads the file by Python's rules."
         },
         "stdlib": {
           "type": "array",

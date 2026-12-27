@@ -1,0 +1,245 @@
+{
+  "$schema": "./schema/language-rules.schema.json",
+  "languageId": "python",
+  "displayName": "Python",
+  "fileExtensions": [".py", ".pyw", ".pyi"],
+  "indentation": "indentation",
+  "blocks": [
+    {
+      "id": "if",
+      "label": "if",
+      "template": "if ${1:condition}:\n\t${0:pass}"
+    },
+    {
+      "id": "if-else",
+      "label": "if / else",
+      "template": "if ${1:condition}:\n\t${2:pass}\nelse:\n\t${0:pass}"
+    },
+    {
+      "id": "if-elif-else",
+      "label": "if / elif / else",
+      "template": "if ${1:condition}:\n\t${2:pass}\nelif ${3:condition}:\n\t${4:pass}\nelse:\n\t${0:pass}"
+    },
+    {
+      "id": "for",
+      "label": "for",
+      "template": "for ${1:i} in range(${2:count}):\n\t${0:pass}"
+    },
+    {
+      "id": "for-each",
+      "label": "for-each",
+      "template": "for ${1:item} in ${2:items}:\n\t${0:pass}"
+    },
+    {
+      "id": "for-enumerate",
+      "label": "for + index",
+      "template": "for ${1:index}, ${2:item} in enumerate(${3:items}):\n\t${0:pass}"
+    },
+    {
+      "id": "while",
+      "label": "while",
+      "template": "while ${1:condition}:\n\t${0:pass}"
+    },
+    {
+      "id": "match",
+      "label": "match",
+      "template": "match ${1:value}:\n\tcase ${2:1}:\n\t\t${3:pass}\n\tcase _:\n\t\t${0:pass}"
+    },
+    {
+      "id": "def",
+      "label": "def",
+      "template": "def ${1:name}(${2:}):\n\t${0:pass}"
+    },
+    {
+      "id": "return",
+      "label": "return",
+      "template": "return ${0:value}"
+    },
+    {
+      "id": "class",
+      "label": "class",
+      "template": "class ${1:Name}:\n\tdef __init__(self${2:}):\n\t\t${0:pass}"
+    },
+    {
+      "id": "method",
+      "label": "method",
+      "template": "def ${1:name}(self${2:}):\n\t${0:pass}"
+    },
+    {
+      "id": "try-except",
+      "label": "try / except",
+      "template": "try:\n\t${1:pass}\nexcept ${2:Exception} as ${3:error}:\n\t${0:pass}"
+    },
+    {
+      "id": "with-open",
+      "label": "with open",
+      "template": "with open(${1:\"file.txt\"}, encoding=\"utf-8\") as ${2:file}:\n\t${0:pass}"
+    },
+    {
+      "id": "list-comprehension",
+      "label": "list from loop",
+      "template": "[${1:item} for ${2:item} in ${3:items}]$0"
+    },
+    {
+      "id": "lambda",
+      "label": "lambda",
+      "template": "lambda ${1:x}: ${0:x}"
+    },
+    {
+      "id": "print",
+      "label": "print",
+      "template": "print(${1:})$0"
+    },
+    {
+      "id": "f-string",
+      "label": "f-string",
+      "template": "f\"${1:text} {${2:name}}\"$0"
+    },
+    {
+      "id": "input",
+      "label": "input",
+      "template": "${1:answer} = input(${2:\"Question? \"})$0"
+    },
+    {
+      "id": "main",
+      "label": "main",
+      "template": "def main():\n\t${0:pass}\n\n\nif __name__ == \"__main__\":\n\tmain()"
+    }
+  ],
+  "operators": [
+    { "id": "and", "text": " and " },
+    { "id": "or", "text": " or " },
+    { "id": "not", "text": "not " },
+    { "id": "in", "text": " in " },
+    { "id": "is", "text": " is " },
+    { "id": "power", "text": "**" },
+    { "id": "floorDivide", "text": "//" },
+    { "id": "arrow", "text": " -> " },
+    { "id": "colon", "text": ":" },
+    { "id": "decorator", "text": "@" },
+    { "id": "true", "text": "True" },
+    { "id": "false", "text": "False" },
+    { "id": "none", "text": "None" },
+    { "id": "self", "text": "self" }
+  ],
+  "symbolKinds": [
+    {
+      "id": "variable",
+      "label": "Variable",
+      "types": ["int", "float", "str", "bool", "list", "dict", "set", "tuple", "bytes", "object"],
+      "template": "{name}: {type} = $0"
+    },
+    {
+      "id": "function",
+      "label": "Function",
+      "modifiers": [
+        {
+          "id": "qualifiers",
+          "label": "Qualifiers",
+          "multiple": true,
+          "options": [
+            { "id": "async", "label": "async", "text": "async " }
+          ]
+        }
+      ],
+      "types": ["None", "int", "float", "str", "bool", "list", "dict", "set", "tuple", "bytes", "object"],
+      "template": "{qualifiers}def {name}($1) -> {type}:\n\t${0:pass}"
+    },
+    {
+      "id": "class",
+      "label": "Class",
+      "template": "class {name}:\n\tdef __init__(self$1):\n\t\t${0:pass}"
+    },
+    {
+      "id": "method",
+      "label": "Method",
+      "modifiers": [
+        {
+          "id": "qualifiers",
+          "label": "Qualifiers",
+          "multiple": true,
+          "options": [
+            { "id": "async", "label": "async", "text": "async " }
+          ]
+        }
+      ],
+      "types": ["None", "int", "float", "str", "bool", "list", "dict", "set", "tuple", "bytes", "object"],
+      "template": "{qualifiers}def {name}(self$1) -> {type}:\n\t${0:pass}"
+    },
+    {
+      "id": "static-method",
+      "label": "Static method",
+      "types": ["None", "int", "float", "str", "bool", "list", "dict", "set", "tuple", "bytes", "object"],
+      "template": "@staticmethod\ndef {name}($1) -> {type}:\n\t${0:pass}"
+    },
+    {
+      "id": "property",
+      "label": "Property",
+      "types": ["int", "float", "str", "bool", "list", "dict", "set", "tuple", "bytes", "object"],
+      "template": "@property\ndef {name}(self) -> {type}:\n\t${0:pass}"
+    },
+    {
+      "id": "field",
+      "label": "Field (inside a method)",
+      "types": ["int", "float", "str", "bool", "list", "dict", "set", "tuple", "bytes", "object"],
+      "template": "self.{name}: {type} = $0"
+    },
+    {
+      "id": "dataclass",
+      "label": "Data class (import dataclass)",
+      "template": "@dataclass\nclass {name}:\n\t${1:field}: ${0:int}"
+    },
+    {
+      "id": "enum",
+      "label": "Enum (import Enum)",
+      "template": "class {name}(Enum):\n\t${1:FIRST} = ${0:1}"
+    }
+  ],
+  "imports": {
+    "statementTemplate": "import {path}",
+    "insertPosition": "after-docstring",
+    "stdlib": [
+      { "path": "math", "label": "Math", "description": "sqrt, floor, sin, pi" },
+      { "path": "random", "label": "Random", "description": "randint, choice, shuffle" },
+      { "path": "time", "label": "Time", "description": "sleep, and measuring how long things take" },
+      { "path": "datetime", "label": "Dates and times", "description": "Today's date, and adding or comparing dates" },
+      { "path": "os", "label": "Operating system", "description": "Environment variables, folders" },
+      { "path": "sys", "label": "System", "description": "Command-line arguments, exit" },
+      { "path": "Path", "label": "Path (pathlib)", "description": "Files and folders", "statementTemplate": "from pathlib import {path}" },
+      { "path": "json", "label": "JSON", "description": "Read and write JSON" },
+      { "path": "csv", "label": "CSV", "description": "Read and write spreadsheets saved as CSV" },
+      { "path": "re", "label": "Regular expressions", "description": "Search and replace text by pattern" },
+      { "path": "string", "label": "String constants", "description": "ascii_letters, digits, punctuation" },
+      { "path": "statistics", "label": "Statistics", "description": "mean, median, stdev" },
+      { "path": "decimal", "label": "Decimal", "description": "Exact decimal numbers, such as for money" },
+      { "path": "fractions", "label": "Fractions", "description": "Exact fractions" },
+      { "path": "Counter", "label": "Counter (collections)", "description": "Count how often things occur", "statementTemplate": "from collections import {path}" },
+      { "path": "defaultdict", "label": "defaultdict (collections)", "description": "A dict with a default for missing keys", "statementTemplate": "from collections import {path}" },
+      { "path": "deque", "label": "deque (collections)", "description": "A list that's fast at both ends", "statementTemplate": "from collections import {path}" },
+      { "path": "dataclass", "label": "dataclass", "description": "Classes that mainly hold data", "statementTemplate": "from dataclasses import {path}" },
+      { "path": "Enum", "label": "Enum", "description": "A fixed set of named values", "statementTemplate": "from enum import {path}" },
+      { "path": "Any", "label": "Any (typing)", "description": "A type hint for any type", "statementTemplate": "from typing import {path}" },
+      { "path": "Callable", "label": "Callable (typing)", "description": "A type hint for functions", "statementTemplate": "from collections.abc import {path}" },
+      { "path": "ABC, abstractmethod", "label": "Abstract classes", "description": "ABC, abstractmethod", "statementTemplate": "from abc import {path}" },
+      { "path": "itertools", "label": "itertools", "description": "combinations, permutations, chain" },
+      { "path": "functools", "label": "functools", "description": "cache, partial, reduce" },
+      { "path": "copy", "label": "Copy", "description": "copy, deepcopy" },
+      { "path": "shutil", "label": "Shell utilities", "description": "Copy, move and delete files and folders" },
+      { "path": "subprocess", "label": "Subprocess", "description": "Run other programs" },
+      { "path": "argparse", "label": "Command-line options", "description": "Read the options a script is started with" },
+      { "path": "logging", "label": "Logging", "description": "Messages with levels, for finding problems" },
+      { "path": "asyncio", "label": "asyncio", "description": "Run async functions" },
+      { "path": "threading", "label": "Threading", "description": "Run code at the same time" },
+      { "path": "urllib.request", "label": "Web requests", "description": "Download from the web" },
+      { "path": "sqlite3", "label": "SQLite", "description": "A database in one file" },
+      { "path": "tkinter as tk", "label": "Tkinter", "description": "Windows, buttons and text boxes" },
+      { "path": "turtle", "label": "Turtle", "description": "Draw with a turtle" },
+      { "path": "unittest", "label": "Unit tests", "description": "Test your code" },
+      { "path": "pygame", "label": "Pygame (install first)", "description": "2D games" },
+      { "path": "requests", "label": "Requests (install first)", "description": "Easier web requests" },
+      { "path": "numpy as np", "label": "NumPy (install first)", "description": "Fast number arrays" },
+      { "path": "pandas as pd", "label": "pandas (install first)", "description": "Tables of data" },
+      { "path": "matplotlib.pyplot as plt", "label": "Matplotlib (install first)", "description": "Charts" }
+    ]
+  }
+}

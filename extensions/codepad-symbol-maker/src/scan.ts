@@ -1,13 +1,14 @@
 import type { FileSymbol } from "./references";
 import { scanGdscript } from "./scanGdscript";
 import { scanLua } from "./scanLua";
+import { scanPython } from "./scanPython";
 
 /** The C-family languages, which share one scanner. */
 type BraceLanguage = "c" | "cpp" | "csharp" | "java";
 
-export type ScannableLanguage = BraceLanguage | "gdscript" | "lua";
+export type ScannableLanguage = BraceLanguage | "gdscript" | "lua" | "python";
 
-const SCANNABLE: readonly string[] = ["c", "cpp", "csharp", "java", "gdscript", "lua"] satisfies ScannableLanguage[];
+const SCANNABLE: readonly string[] = ["c", "cpp", "csharp", "java", "gdscript", "lua", "python"] satisfies ScannableLanguage[];
 
 export function isScannableLanguage(languageId: string): languageId is ScannableLanguage {
   return SCANNABLE.includes(languageId);
@@ -26,6 +27,8 @@ export function scanSymbols(text: string, language: ScannableLanguage): FileSymb
       return scanGdscript(text);
     case "lua":
       return scanLua(text);
+    case "python":
+      return scanPython(text);
     default:
       return scanBraces(text, language);
   }

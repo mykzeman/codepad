@@ -112,6 +112,14 @@ function validateRuleSet(fileName, data) {
 
   validateBlocks(data.blocks, errors);
   validateSymbolKinds(data.symbolKinds, errors);
+  if (!Array.isArray(data.operators ?? [])) {
+    fail(errors, "operators must be an array if present");
+  } else {
+    (data.operators ?? []).forEach((operator, i) => {
+      if (!isNonEmptyString(operator.id)) fail(errors, `operators[${i}].id must be a non-empty string`);
+      if (!isNonEmptyString(operator.text)) fail(errors, `operators[${i}].text must be a non-empty string`);
+    });
+  }
 
   if (typeof data.imports !== "object" || data.imports === null) {
     fail(errors, "imports must be an object");
@@ -120,8 +128,8 @@ function validateRuleSet(fileName, data) {
     if (!isNonEmptyString(imp.statementTemplate) || !imp.statementTemplate.includes("{path}")) {
       fail(errors, 'imports.statementTemplate must be a non-empty string containing "{path}"');
     }
-    if (imp.insertPosition !== "top-of-file" && imp.insertPosition !== "after-existing-imports") {
-      fail(errors, 'imports.insertPosition must be "top-of-file" or "after-existing-imports"');
+    if (!["top-of-file", "after-existing-imports", "after-docstring"].includes(imp.insertPosition)) {
+      fail(errors, 'imports.insertPosition must be "top-of-file", "after-existing-imports" or "after-docstring"');
     }
     if (!Array.isArray(imp.stdlib)) {
       fail(errors, "imports.stdlib must be an array");

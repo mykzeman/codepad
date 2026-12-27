@@ -88,6 +88,11 @@
           "id": "codepadKeyboard",
           "title": "Keyboard",
           "icon": "$(keyboard)"
+        },
+        {
+          "id": "codepadConsole",
+          "title": "Console",
+          "icon": "$(terminal)"
         }
       ]
     },
@@ -97,7 +102,8 @@
           "id": "codepad.keyboard",
           "name": "Keyboard",
           "type": "webview",
-          "icon": "$(keyboard)"
+          "icon": "$(keyboard)",
+          "initialSize": 30
         }
       ]
     },
@@ -123,6 +129,10 @@
       {
         "command": "codepad.collectFileSymbols",
         "title": "Codepad: Add File's Symbols to Project"
+      },
+      {
+        "command": "codepad.chooseGameEngines",
+        "title": "Codepad: Choose Game Engines"
       },
       {
         "command": "codepad.newWorkspaceWizard",
@@ -162,6 +172,21 @@
         "when": "editorTextFocus"
       }
     ],
+    "configuration": {
+      "title": "Codepad",
+      "properties": {
+        "codepad.gameEngines": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true,
+          "default": [],
+          "scope": "application",
+          "markdownDescription": "The game engines you use, such as `Unity`, `Godot` or `Unreal`. Each gets a tab on the on-screen keyboard, and its symbols and imports. **Codepad: Choose Game Engines** lists them."
+        }
+      }
+    },
     "configurationDefaults": {
       "security.workspace.trust.enabled": false,
       "files.readonlyInclude": {

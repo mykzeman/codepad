@@ -11,6 +11,6 @@ export interface RuleSetImportEntry {
 export interface RuleSetImports {
   /** e.g. "#include <{path}>" or "import {path};" — must contain a "{path}" placeholder. */
   readonly statementTemplate: string;
-  readonly insertPosition: "top-of-file" | "after-existing-imports";
+  readonly insertPosition: "top-of-file" | "after-existing-imports" | "after-docstring";
   readonly stdlib: readonly RuleSetImportEntry[];
 }

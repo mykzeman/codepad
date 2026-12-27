@@ -38,14 +38,33 @@ export function readLanguagePacks(extensions: readonly PackSource[], readFile: (
   return packs;
 }
 
+/** An engine that the user can turn on. */
+export interface Engine {
+  readonly name: string;
+  readonly languageIds: readonly string[];
+}
+
+/** An engine with a pack for each of its languages is still one choice, so packs go together by their name. */
+export function enginesOf(packs: readonly LanguagePack[]): Engine[] {
+  const names = [...new Set(packs.map((pack) => pack.displayName))].sort((a, b) => a.localeCompare(b));
+  return names.map((name) => ({ name, languageIds: packs.filter((pack) => pack.displayName === name).map((pack) => pack.languageId) }));
+}
+
+/** The packs of the engines that the user turned on. */
+export function packsInUse(packs: readonly LanguagePack[], engines: readonly string[]): LanguagePack[] {
+  return packs.filter((pack) => engines.includes(pack.displayName));
+}
+
 /** The language's rule set plus what its packs add. Their blocks stay out of it, since they get keyboard tabs of their own. */
 export function withLanguagePacks(ruleSet: RuleSet, packs: readonly LanguagePack[]): RuleSet {
   const own = packs.filter((pack) => pack.languageId === ruleSet.languageId);
   const types = own.flatMap((pack) => pack.types ?? []);
+  // Two engines for one language can share names, such as Vector2.
+  const withTypes = (known: readonly string[]) => [...new Set([...known, ...types])];
   return {
     ...ruleSet,
     symbolKinds: [
-      ...ruleSet.symbolKinds.map((kind) => (kind.types ? { ...kind, types: [...kind.types, ...types] } : kind)),
+      ...ruleSet.symbolKinds.map((kind) => (kind.types ? { ...kind, types: withTypes(kind.types) } : kind)),
       ...own.flatMap((pack) => (pack.symbolKinds ?? []).map((kind) => ({ ...kind, group: pack.displayName }))),
     ],
     imports: { ...ruleSet.imports, stdlib: [...ruleSet.imports.stdlib, ...own.flatMap((pack) => pack.imports ?? [])] },

@@ -1,3 +1,4 @@
+import { pythonInsertLine } from "./pythonInsertLine";
 import type { RuleSetImports } from "./ruleSetTypes";
 
 /**
@@ -37,6 +38,10 @@ export function parseImportPath(rules: RuleSetImports, line: string): string | u
  * without any, after whatever has to stay above them.
  */
 export function importInsertLine(rules: RuleSetImports, lines: readonly string[]): number {
+  if (rules.insertPosition === "after-docstring") {
+    return pythonInsertLine(lines);
+  }
+
   // Unreal's build fails unless a header's generated include is the last one.
   const generated = lines.findIndex((text) => /^\s*#\s*include\s+"[^"]*\.generated\.h"/.test(text));
   if (generated >= 0) {

@@ -1,0 +1,161 @@
+{
+  "$schema": "../codepad-rules/schema/language-pack.schema.json",
+  "id": "unity",
+  "displayName": "Unity",
+  "languageId": "csharp",
+  "blocks": [
+    {
+      "id": "script",
+      "label": "Script file",
+      "template": "using UnityEngine;\n\npublic class ${TM_FILENAME_BASE} : MonoBehaviour\n{\n    $0\n}"
+    },
+    {
+      "id": "awake",
+      "label": "Awake",
+      "template": "private void Awake()\n{\n    $0\n}"
+    },
+    {
+      "id": "start",
+      "label": "Start",
+      "template": "private void Start()\n{\n    $0\n}"
+    },
+    {
+      "id": "update",
+      "label": "Update",
+      "template": "private void Update()\n{\n    $0\n}"
+    },
+    {
+      "id": "fixed-update",
+      "label": "FixedUpdate",
+      "template": "private void FixedUpdate()\n{\n    $0\n}"
+    },
+    {
+      "id": "trigger",
+      "label": "Trigger enter",
+      "template": "private void OnTriggerEnter(Collider other)\n{\n    $0\n}"
+    },
+    {
+      "id": "trigger-2d",
+      "label": "Trigger enter 2D",
+      "template": "private void OnTriggerEnter2D(Collider2D other)\n{\n    $0\n}"
+    },
+    {
+      "id": "collision",
+      "label": "Collision enter",
+      "template": "private void OnCollisionEnter(Collision collision)\n{\n    $0\n}"
+    },
+    {
+      "id": "collision-2d",
+      "label": "Collision 2D",
+      "template": "private void OnCollisionEnter2D(Collision2D collision)\n{\n    $0\n}"
+    },
+    {
+      "id": "log",
+      "label": "Log",
+      "template": "Debug.${1|Log,LogWarning,LogError|}(\"${2:message}\");$0"
+    },
+    {
+      "id": "serialized-field",
+      "label": "Inspector field",
+      "template": "[SerializeField] private ${1:float} ${2:speed};$0"
+    },
+    {
+      "id": "get-component",
+      "label": "Get component",
+      "template": "if (${1:other}.TryGetComponent(out ${2:Rigidbody} ${3:body}))\n{\n    $0\n}"
+    },
+    {
+      "id": "spawn",
+      "label": "Spawn prefab",
+      "template": "Instantiate(${1:prefab}, ${2:transform.position}, ${3:Quaternion.identity});$0"
+    },
+    {
+      "id": "destroy",
+      "label": "Destroy",
+      "template": "Destroy(${1:gameObject});$0"
+    },
+    {
+      "id": "move",
+      "label": "Move",
+      "template": "transform.Translate(${1:Vector3.forward} * (${2:speed} * Time.deltaTime));$0"
+    },
+    {
+      "id": "key-pressed",
+      "label": "Key pressed",
+      "template": "if (UnityEngine.InputSystem.Keyboard.current.${1:spaceKey}.wasPressedThisFrame)\n{\n    $0\n}"
+    },
+    {
+      "id": "coroutine",
+      "label": "Coroutine",
+      "template": "private System.Collections.IEnumerator ${1:Routine}()\n{\n    $0\n    yield return new WaitForSeconds(${2:1f});\n}"
+    },
+    {
+      "id": "start-coroutine",
+      "label": "Run coroutine",
+      "template": "StartCoroutine(${1:Routine}());$0"
+    }
+  ],
+  "types": ["Vector2", "Vector3", "Quaternion", "Color", "GameObject", "Transform", "Rigidbody", "Rigidbody2D"],
+  "symbolKinds": [
+    {
+      "id": "unity-script",
+      "label": "Unity script (name it like its file)",
+      "types": ["MonoBehaviour", "ScriptableObject"],
+      "template": "public class {name} : {type}\n{\n    $0\n}"
+    },
+    {
+      "id": "unity-field",
+      "label": "Unity field",
+      "modifiers": [
+        {
+          "id": "access",
+          "label": "Who can use it",
+          "multiple": false,
+          "options": [
+            { "id": "inspector", "label": "Inspector can change it, other scripts can't", "text": "[SerializeField] private" },
+            { "id": "public", "label": "Inspector and other scripts can change it", "text": "public" },
+            { "id": "private", "label": "Only this script", "text": "private" }
+          ]
+        }
+      ],
+      "types": [
+        "int", "float", "bool", "string", "Vector2", "Vector3", "Quaternion", "Color", "GameObject",
+        "Transform", "Rigidbody", "Rigidbody2D", "Collider", "Collider2D", "Animator", "AudioSource",
+        "AudioClip", "Camera", "Material", "Sprite", "SpriteRenderer", "LayerMask"
+      ],
+      "template": "{access} {type} {name};"
+    },
+    {
+      "id": "unity-coroutine",
+      "label": "Unity coroutine",
+      "template": "private System.Collections.IEnumerator {name}()\n{\n    $0\n    yield return null;\n}"
+    }
+  ],
+  "imports": [
+    { "path": "UnityEngine", "label": "Unity engine", "description": "MonoBehaviour, GameObject, Transform, Vector3" },
+    { "path": "UnityEngine.UI", "label": "Unity UI", "description": "Button, Image, Slider" },
+    { "path": "UnityEngine.UIElements", "label": "Unity UI Toolkit", "description": "UIDocument, VisualElement" },
+    { "path": "UnityEngine.SceneManagement", "label": "Unity scenes", "description": "SceneManager, LoadScene" },
+    { "path": "UnityEngine.InputSystem", "label": "Unity Input System", "description": "InputAction, Keyboard, Gamepad" },
+    { "path": "UnityEngine.Events", "label": "Unity events", "description": "UnityEvent" },
+    { "path": "UnityEngine.AI", "label": "Unity navigation", "description": "NavMeshAgent, NavMesh" },
+    { "path": "UnityEngine.Audio", "label": "Unity audio mixing", "description": "AudioMixer, AudioMixerGroup" },
+    { "path": "TMPro", "label": "Unity TextMesh Pro", "description": "TMP_Text, TextMeshProUGUI" },
+    { "path": "UnityEditor", "label": "Unity editor scripting", "description": "Editor, EditorWindow, MenuItem" }
+  ],
+  "starter": {
+    "label": "C# (Unity)",
+    "fileName": "Assets/HelloGame.cs",
+    "content": "using UnityEngine;\n\npublic class HelloGame : MonoBehaviour\n{\n    // Adds this script to whichever scene is played, so there's nothing to set up first.\n    [RuntimeInitializeOnLoadMethod]\n    private static void AddToScene()\n    {\n        new GameObject(\"HelloGame\").AddComponent<HelloGame>();\n    }\n\n    private void Start()\n    {\n        Debug.Log(\"Hello, Codepad!\");\n    }\n}\n",
+    "projectFiles": [
+      {
+        "fileName": "ProjectSettings/ProjectVersion.txt",
+        "content": "m_EditorVersion: 6000.3.0f1\n"
+      },
+      {
+        "fileName": ".gitignore",
+        "content": "/Library/\n/Temp/\n/Obj/\n/Build/\n/Builds/\n/Logs/\n/UserSettings/\n.vs/\n*.csproj\n*.sln\n*.slnx\n"
+      }
+    ]
+  }
+}

@@ -1,7 +1,7 @@
 import type { FileSymbol } from "./references";
 
-
-const LITERAL_OR_COMMENT = /#[^\n]*|"""[\s\S]*?"""|'''[\s\S]*?'''|"(?:\\[\s\S]|[^"\\\n])*"|'(?:\\[\s\S]|[^'\\\n])*'/g;
+/** Python writes these the same way. */
+export const LITERAL_OR_COMMENT = /#[^\n]*|"""[\s\S]*?"""|'''[\s\S]*?'''|"(?:\\[\s\S]|[^"\\\n])*"|'(?:\\[\s\S]|[^'\\\n])*'/g;
 /** @export var ..., @export_range(0, 10) var ... */
 const ANNOTATIONS = /^(?:@\w+[ \t]*(?:\((?:[^()]|\([^()]*\))*\))?[ \t]*)+/;
 const DECLARATION = /^(?:static[ \t]+)?(class_name|class|func|var|const|signal|enum)\b[ \t]*([\p{L}_][\p{L}\p{N}_]*)?(.*)/u;
@@ -61,7 +61,7 @@ export function scanGdscript(text: string): FileSymbol[] {
 }
 
 /** Splits code into lines, keeping what's split over several by brackets or a backslash in one. */
-function joinedLines(code: string): string[] {
+export function joinedLines(code: string): string[] {
   let depth = 0;
   let joined = "";
   for (const char of code.replace(/\\\r?\n/g, " ").replace(/\r/g, "")) {

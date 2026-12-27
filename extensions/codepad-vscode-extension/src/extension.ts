@@ -6,12 +6,11 @@ import { collectFileSymbolsCommand } from "./collectSymbolsCommand";
 import { insertSymbolReferenceCommand } from "./symbolReferenceCommand";
 import { startKotlinLanguageClient, stopKotlinLanguageClient } from "./kotlinLanguageClient";
 import { insertModuleImportCommand } from "./moduleReferenceCommand";
-import { watchLanguagePacks } from "./ruleSets";
+import { chooseGameEnginesCommand } from "./gameEnginesCommand";
 import { newWorkspaceWithGitAndWizardCommand, newWorkspaceWizardCommand } from "./newWorkspaceWizardCommand";
 
 export function activate(context: vscode.ExtensionContext): void {
   loadSymbolRegistry(context);
-  watchLanguagePacks(context);
   registerKeyboardPanel(context);
   registerSymbolMakerPanel(context);
   startKotlinLanguageClient(context);
@@ -22,6 +21,7 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand("codepad.insertModuleImport", () => void insertModuleImportCommand()),
     vscode.commands.registerCommand("codepad.insertSymbolReference", () => void insertSymbolReferenceCommand()),
     vscode.commands.registerCommand("codepad.collectFileSymbols", () => void collectFileSymbolsCommand()),
+    vscode.commands.registerCommand("codepad.chooseGameEngines", () => void chooseGameEnginesCommand()),
     vscode.commands.registerCommand("codepad.newWorkspaceWizard", () => void newWorkspaceWizardCommand()),
     vscode.commands.registerCommand("codepad.newWorkspaceWithGitAndWizard", () => void newWorkspaceWithGitAndWizardCommand()),
     vscode.commands.registerCommand("codepad.showCredits", () =>
