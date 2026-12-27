@@ -139,7 +139,9 @@ remote-extension-host builds (`vscode-reh-win32-x64/`,
 this on GitHub's computers, for pull requests that change the app, for
 `master`, and whenever it is started from the Actions tab. It then tries the
 installer on clean Windows machines: [`smoke-test.mjs`](smoke-test.mjs) uses
-Codepad, and [`update-test.mjs`](update-test.mjs) has it update itself. The
+Codepad, [`no-ai-test.mjs`](no-ai-test.mjs) checks that it shows no AI unless
+an AI extension is installed, and that one then works, and
+[`update-test.mjs`](update-test.mjs) has it update itself. The
 installer is under "Artifacts" on the run's page.
 
 On `master`, a build that passes is released and offered to everyone who has
@@ -194,6 +196,11 @@ copy.
 - `patches/user/06-update-notice.patch` says when an update is ready, without
   VSCodium's wait of 120 hours, and shows notices at the top right, clear of
   the on-screen keyboard and the button that opens it.
+- `patches/user/07-no-built-in-ai.patch` hides what VSCodium leaves of the
+  built-in AI features: their commands, shortcuts, settings and separate
+  "agents" window. They come back by themselves while an extension that adds a
+  chat model or assistant is installed. It goes by names
+  (`codepadBuiltInAI.ts`), so most of what a newer version adds is hidden too.
 - `patches/user/05-codepad-identity.patch` sets the default themes and
   layout, the credits, and the names in the installer and issue reporter.
 - The themes, the icons and the credits page are in
