@@ -110,6 +110,8 @@ async function withCodepad(name, args, check) {
     await window.locator(".monaco-editor .view-line").first().waitFor();
     // Extensions, and what they add, come in after the window.
     await window.waitForTimeout(8_000);
+    // Closes the popup now, if it is there: doing it later would also close what is being tested.
+    await window.locator(".monaco-editor .view-line").first().click();
     await check(window);
   } finally {
     await window.screenshot({ path: join(screenshotDir, `${name}.png`) });
