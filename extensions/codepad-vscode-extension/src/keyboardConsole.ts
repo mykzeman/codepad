@@ -12,11 +12,10 @@ const POSITION_KEY = "codepad.console.terminalPosition";
 
 type TerminalPosition = "above" | "beside";
 
-/** What the webview shows. `batch` says which list a clicked button came from. */
+/** What the webview shows. */
 export interface ConsoleState {
   readonly terminal: string | undefined;
   readonly position: TerminalPosition;
-  readonly batch: number;
   readonly commands: readonly string[];
 }
 
@@ -25,8 +24,6 @@ export interface ConsoleMessage {
   readonly text?: string;
   readonly ctrl?: boolean;
   readonly commandId?: string;
-  readonly batch?: number;
-  readonly index?: number;
 }
 
 /**
@@ -44,7 +41,6 @@ export class KeyboardConsole implements vscode.Disposable {
   private readonly busy = new Set<vscode.Terminal>();
   private recent: readonly string[] = [];
   private project: readonly string[] = [];
-  private batch = 0;
   private offered: readonly string[] = [];
 
   constructor(
@@ -101,10 +97,11 @@ export class KeyboardConsole implements vscode.Disposable {
         }
         break;
       case "consoleAccept": {
-        const command = message.batch === this.batch ? this.offered[message.index ?? -1] : undefined;
+        const { text = "" } = message;
         const typed = this.currentLine();
-        if (command !== undefined && typed !== undefined) {
-          this.type(command.slice(typed.length));
+        // The line may have changed since the button was drawn.
+        if (typed !== undefined && this.offered.includes(text)) {
+          this.type(text.slice(typed.length));
         }
         break;
       }
@@ -152,7 +149,6 @@ export class KeyboardConsole implements vscode.Disposable {
     this.show({
       terminal: this.terminal?.name,
       position: this.position(),
-      batch: ++this.batch,
       commands: this.offered,
     });
   }

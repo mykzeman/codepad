@@ -72,7 +72,7 @@ export function registerKeyboardPanel(context: vscode.ExtensionContext): void {
     }),
     vscode.window.registerWebviewViewProvider(
       VIEW_ID,
-      { resolveWebviewView: (view) => setUpKeyboardView(view, terminalConsole) },
+      { resolveWebviewView: (view) => setUpKeyboardView(view, context.globalState, terminalConsole) },
       { webviewOptions: { retainContextWhenHidden: true } },
     ),
   );
@@ -109,13 +109,14 @@ function blocksForTarget(): { blocks: PanelRows; packs: readonly PackTab[]; lang
   };
 }
 
-function setUpKeyboardView(view: vscode.WebviewView, terminalConsole: KeyboardConsole): void {
+function setUpKeyboardView(view: vscode.WebviewView, storage: vscode.Memento, terminalConsole: KeyboardConsole): void {
   currentView = view;
   view.webview.options = { enableScripts: true };
 
   const suggestions = new KeyboardSuggestions(
     () => targetEditor,
     (list) => void view.webview.postMessage({ type: "suggestions", ...list }),
+    storage,
   );
 
   const problems = new KeyboardProblems(
@@ -205,8 +206,8 @@ async function handleKeyboardMessage(message: KeyboardMessage, suggestions: Keyb
       }
       break;
     case "acceptSuggestion":
-      if (message.batch !== undefined && message.index !== undefined) {
-        await suggestions.accept(message.batch, message.index);
+      if (message.batch !== undefined && message.text !== undefined) {
+        await suggestions.accept(message.batch, message.text);
       }
       break;
     case "applyFix":
@@ -498,12 +499,12 @@ function getKeyboardHtml(
         hint.textContent = 'Suggestions show up here as you type.';
         container.appendChild(hint);
       }
-      suggestions.forEach(({ label, detail }, index) => {
+      suggestions.forEach(({ label, detail }) => {
         const btn = document.createElement('button');
         btn.className = 'suggestion';
         btn.textContent = label;
         btn.title = detail ? label + ' - ' + detail : label;
-        btn.addEventListener('click', () => vscode.postMessage({ type: acceptType, batch, index }));
+        btn.addEventListener('click', () => vscode.postMessage({ type: acceptType, batch, text: label }));
         container.appendChild(btn);
       });
     }
@@ -534,10 +535,10 @@ function getKeyboardHtml(
       container.appendChild(actions);
     }
 
-    function renderConsole({ terminal, position, batch, commands }) {
+    function renderConsole({ terminal, position, commands }) {
       document.getElementById('consoleLabel').textContent = terminal === undefined ? 'No terminal open' : 'Typing into: ' + (terminal || 'terminal');
       document.getElementById('consoleMove').textContent = position === 'above' ? 'Put terminal beside keys' : 'Put terminal above keys';
-      renderSuggestions(batch, commands.map((label) => ({ label })), 'commands', 'consoleAccept');
+      renderSuggestions(0, commands.map((label) => ({ label })), 'commands', 'consoleAccept');
     }
     document.getElementById('consoleMove').addEventListener('click', () => vscode.postMessage({ type: 'consoleMove' }));
     document.getElementById('consoleNew').addEventListener('click', () => vscode.postMessage({ type: 'consoleNew' }));

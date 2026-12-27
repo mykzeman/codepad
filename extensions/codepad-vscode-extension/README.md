@@ -35,7 +35,11 @@ here.
   its suggestion popup only for real keystrokes, not for text an extension
   inserts, so the panel asks for the same completions
   (`vscode.executeCompletionItemProvider`) and shows the best six as
-  buttons. Works for any language. Edits a server only
+  buttons. Works for any language. Places left over go to predicted words
+  (`predictWords()`): the language's keywords, English in comments and strings,
+  words the user typed before, and after a space, what usually comes next.
+  Learned words stay in the app's own storage on the user's computer, and files
+  of unknown types, which may hold passwords, aren't learned from. Edits a server only
   supplies when an item is resolved (some auto-imports) aren't applied.
 - **`symbolMakerPanel.ts`** — `codepad.newSymbol` opens a webview form built
   from the active language's `symbolKinds`: kind, modifiers and type are
@@ -68,8 +72,8 @@ here.
   would ever match an open file.
 - **`themes/`** and **`CREDITS.md`** — Codepad Dark and Codepad Light, the
   app's default themes, and the page that Help > Credits opens. The themes are
-  black, white and grey like the logo; only errors, warnings and the like have
-  colour, and code is told apart by brightness, bold and italics.
+  black, white and grey like the logo; colour is
+  for code (keywords are purple), file icons, errors and warnings.
 - **`icons/`** — the app's and the Explorer's icons, from Google's Material
   Symbols. [`build/generate-ui-icons.py`](../../build/generate-ui-icons.py)
   makes everything in it except the licence.

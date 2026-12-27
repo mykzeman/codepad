@@ -1,8 +1,20 @@
 import * as vscode from "vscode";
-import { pickSuggestions, type SuggestionCandidate } from "@codepad/onscreen-keyboard";
+import {
+  learnWord,
+  pickSuggestions,
+  predictWords,
+  wordBefore,
+  type LearnedWords,
+  type SuggestionCandidate,
+} from "@codepad/onscreen-keyboard";
+import { ruleSetForLanguage } from "./ruleSets";
 
 const MAX_SUGGESTIONS = 6;
 const REFRESH_DELAY_MS = 100;
+/** Reading more of a file than this on every key would be slow. */
+const MAX_TEXT_LENGTH = 200_000;
+const LEARNED_KEY = "codepad.learnedWords";
+const SAVE_DELAY_MS = 5_000;
 
 /** What the webview shows. `batch` says which list a clicked button came from. */
 export interface SuggestionList {
@@ -15,6 +27,7 @@ interface Candidate extends SuggestionCandidate {
 }
 
 interface Offer {
+  readonly batch: number;
   readonly editor: vscode.TextEditor;
   readonly version: number;
   readonly position: vscode.Position;
@@ -24,18 +37,25 @@ interface Offer {
 /**
  * Autocomplete for the on-screen keyboard. VS Code only opens its own popup
  * for real keystrokes, never for text an extension inserts, so the keyboard
- * asks for the same completions itself and shows them as buttons.
+ * asks for the same completions itself and shows them as buttons. Predicted
+ * words fill the places left: keywords, words in comments and what the user
+ * typed before, which is remembered on this computer only.
  */
 export class KeyboardSuggestions implements vscode.Disposable {
   private readonly subscriptions: vscode.Disposable[];
   private timer: NodeJS.Timeout | undefined;
   private batch = 0;
   private offer: Offer | undefined;
+  private acceptedBatch: number | undefined;
+  private learned: LearnedWords;
+  private saveTimer: NodeJS.Timeout | undefined;
 
   constructor(
     private readonly targetEditor: () => vscode.TextEditor | undefined,
     private readonly show: (list: SuggestionList) => void,
+    private readonly storage: vscode.Memento,
   ) {
+    this.learned = storage.get<LearnedWords>(LEARNED_KEY) ?? { words: {}, pairs: {} };
     this.subscriptions = [
       vscode.window.onDidChangeActiveTextEditor(() => this.refreshSoon()),
       vscode.window.onDidChangeTextEditorSelection(({ textEditor }) => {
@@ -43,8 +63,10 @@ export class KeyboardSuggestions implements vscode.Disposable {
           this.refreshSoon();
         }
       }),
-      vscode.workspace.onDidChangeTextDocument(({ document }) => {
+      vscode.workspace.onDidChangeTextDocument((event) => {
+        const { document } = event;
         if (document === this.targetEditor()?.document) {
+          this.learnFrom(event);
           this.refreshSoon();
         }
       }),
@@ -54,6 +76,9 @@ export class KeyboardSuggestions implements vscode.Disposable {
 
   dispose(): void {
     clearTimeout(this.timer);
+    if (this.saveTimer) {
+      this.save();
+    }
     this.batch++; // Drops a request still under way.
     vscode.Disposable.from(...this.subscriptions).dispose();
   }
@@ -63,9 +88,33 @@ export class KeyboardSuggestions implements vscode.Disposable {
     this.timer = setTimeout(() => void this.refresh(), REFRESH_DELAY_MS);
   }
 
+  /** Learns a word once it's finished, by a space, a bracket or the like after it. */
+  private learnFrom({ document, contentChanges, reason }: vscode.TextDocumentChangeEvent): void {
+    const [change] = contentChanges;
+    if (reason !== undefined || contentChanges.length !== 1 || !change.range.isEmpty || !/^[^\p{L}\p{N}_$]+$/u.test(change.text)) {
+      return;
+    }
+    // Other files, such as .env, may hold passwords.
+    if (!ruleSetForLanguage(document.languageId) && !["markdown", "plaintext"].includes(document.languageId)) {
+      return;
+    }
+    const { line, character } = change.range.start;
+    const learned = learnWord(this.learned, document.lineAt(line).text.slice(0, character));
+    if (learned !== this.learned) {
+      this.learned = learned;
+      this.saveTimer ??= setTimeout(() => this.save(), SAVE_DELAY_MS);
+    }
+  }
+
+  private save(): void {
+    clearTimeout(this.saveTimer);
+    this.saveTimer = undefined;
+    void this.storage.update(LEARNED_KEY, this.learned);
+  }
+
   private async refresh(): Promise<void> {
     const batch = ++this.batch;
-    const offer = await this.findOffer();
+    const offer = await this.findOffer(batch);
     if (batch !== this.batch) {
       return; // The cursor has moved on since.
     }
@@ -76,7 +125,7 @@ export class KeyboardSuggestions implements vscode.Disposable {
     });
   }
 
-  private async findOffer(): Promise<Offer | undefined> {
+  private async findOffer(batch: number): Promise<Offer | undefined> {
     const editor = this.targetEditor();
     if (!editor || editor.document.isClosed || editor.selections.length !== 1 || !editor.selection.isEmpty) {
       return undefined;
@@ -86,8 +135,10 @@ export class KeyboardSuggestions implements vscode.Disposable {
     const position = editor.selection.active;
     const before = document.lineAt(position).text.slice(0, position.character);
     const afterDot = before.endsWith(".");
+    const predicted = afterDot ? [] : predictedCandidates(document, before, this.learned);
     if (!afterDot && !/[\p{L}\p{N}_$]$/u.test(before)) {
-      return undefined; // Between words, as with the popup.
+      // Between words. The popup stays closed there, so there's nothing to ask for.
+      return { batch, editor, version, position, candidates: predicted };
     }
     try {
       const list = await vscode.commands.executeCommand<vscode.CompletionList | undefined>(
@@ -97,22 +148,32 @@ export class KeyboardSuggestions implements vscode.Disposable {
         afterDot ? "." : undefined,
       );
       const candidates = (list?.items ?? []).map((item) => toCandidate(item, document, position));
-      return { editor, version, position, candidates: pickSuggestions(candidates, MAX_SUGGESTIONS) };
+      return { batch, editor, version, position, candidates: pickSuggestions([...candidates, ...predicted], MAX_SUGGESTIONS) };
     } catch (error) {
       // Typing must keep working without suggestions.
       console.error("Codepad: reading suggestions failed", error);
-      return undefined;
+      return { batch, editor, version, position, candidates: predicted };
     }
   }
 
-  async accept(batch: number, index: number): Promise<void> {
+  async accept(batch: number, label: string): Promise<void> {
+    if (batch === this.acceptedBatch) {
+      return; // A second click must not insert it twice.
+    }
+    if (this.offer?.batch !== batch || !isCurrent(this.offer)) {
+      // The text or the list changed under the button. Look again, since the
+      // user still wants that word if it still fits.
+      clearTimeout(this.timer);
+      await this.refresh();
+    }
     const { offer } = this;
-    const candidate = offer?.candidates[index];
-    if (!offer || !candidate || batch !== this.batch || !isCurrent(offer)) {
-      this.refreshSoon(); // The text changed under the button, so its range no longer fits.
+    const candidate = offer?.candidates.find((other) => other.label === label);
+    if (!offer || !candidate || !isCurrent(offer)) {
+      this.refreshSoon();
       return;
     }
-    this.offer = undefined; // A second click must not insert it twice.
+    this.acceptedBatch = batch;
+    this.offer = undefined;
 
     const { editor } = offer;
     const { item, typed } = candidate;
@@ -145,6 +206,19 @@ function isCurrent({ editor, version, position }: Offer): boolean {
     editor.selection.isEmpty &&
     editor.selection.active.isEqual(position)
   );
+}
+
+function predictedCandidates(document: vscode.TextDocument, before: string, learned: LearnedWords): Candidate[] {
+  const text = document.getText(new vscode.Range(new vscode.Position(0, 0), document.positionAt(MAX_TEXT_LENGTH)));
+  const words = predictWords({ languageId: document.languageId, before, text, learned, limit: MAX_SUGGESTIONS });
+  return words.map((label, index) => ({
+    item: new vscode.CompletionItem(label, vscode.CompletionItemKind.Text),
+    label,
+    sortText: `\uffff${index}`, // Behind what a language server knows.
+    insertText: label,
+    typed: wordBefore(before),
+    isPlainWord: true,
+  }));
 }
 
 function toCandidate(item: vscode.CompletionItem, document: vscode.TextDocument, position: vscode.Position): Candidate {

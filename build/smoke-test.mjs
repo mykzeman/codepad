@@ -76,6 +76,13 @@ try {
   // The Unreal blocks come from an extension of their own.
   assert.equal(await keyboard.getByText("Unreal", { exact: true }).count(), 0);
   await window.locator(".explorer-folders-view .monaco-list-row", { hasText: "Hero.cpp" }).click();
+  await keyboard.getByText("Unreal", { exact: true }).waitFor();
+  // C++ has no language server here, so this one is predicted.
+  for (const key of ["w", "h", "i"]) {
+    await keyboard.getByRole("button", { name: key, exact: true }).first().click();
+  }
+  await keyboard.locator("button.suggestion", { hasText: /^while$/ }).click();
+  await window.locator(".monaco-editor .view-line", { hasText: /^while$/ }).first().waitFor();
   await keyboard.getByText("Unreal", { exact: true }).click();
   await keyboard.getByRole("button", { name: "Log", exact: true }).click();
   await window.locator(".monaco-editor .view-line", { hasText: "UE_LOG" }).first().waitFor();
@@ -86,7 +93,7 @@ try {
   const terminal = window.locator(".editor-instance .terminal-wrapper");
   await terminal.first().waitFor();
   await keyboard.locator("button.suggestion", { hasText: /^ls$/ }).first().waitFor();
-  console.log("Codepad started, and the on-screen keyboard, Kotlin support, Unreal blocks and console work.");
+  console.log("Codepad started, and the on-screen keyboard, Kotlin support, word prediction, Unreal blocks and console work.");
 } finally {
   await window.screenshot({ path: join(screenshotDir, "codepad.png") });
   await app.close();
