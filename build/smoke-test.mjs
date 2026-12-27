@@ -89,9 +89,6 @@ try {
   for (const key of ["w", "h", "i"]) {
     await keyboard.getByRole("button", { name: key, exact: true }).first().click();
   }
-  // Each key refreshes the suggestions, and a click on one from before the last refresh does nothing.
-  await window.locator(".monaco-editor .view-line", { hasText: /^whi$/ }).first().waitFor();
-  await window.waitForTimeout(1_000);
   await keyboard.locator("button.suggestion", { hasText: /^while$/ }).click();
   await window.locator(".monaco-editor .view-line", { hasText: /^while$/ }).first().waitFor();
   await keyboard.getByText("Unreal", { exact: true }).click();
