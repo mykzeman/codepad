@@ -1,8 +1,23 @@
 import * as vscode from "vscode";
 import { referenceCandidates } from "@codepad/symbol-maker";
-import { fileSymbolsOrScan } from "./fileSymbols";
+import { fileSymbolsOrScan, readSymbols } from "./fileSymbols";
 import { currentTextEditor } from "./symbolMakerPanel";
 import { collectFileSymbols } from "./symbolRegistry";
+
+/** Keeps the project's list up to date with every file that's saved, so new symbols can be used in other files. */
+export function collectSavedSymbols(context: vscode.ExtensionContext): void {
+  context.subscriptions.push(
+    vscode.workspace.onDidSaveTextDocument((document) => {
+      const symbols = vscode.workspace.getWorkspaceFolder(document.uri) && readSymbols(document.getText(), document.languageId);
+      if (symbols) {
+        collectFileSymbols(
+          document,
+          referenceCandidates(symbols, []).map(({ name, kind, detail }) => ({ name, kindId: kind, type: detail })),
+        );
+      }
+    }),
+  );
+}
 
 /** Adds every symbol the open file declares to the project's list, so other files can reference them. */
 export async function collectFileSymbolsCommand(): Promise<void> {

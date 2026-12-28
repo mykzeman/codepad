@@ -1,0 +1,33 @@
+{
+  "name": "codepad-godot",
+  "displayName": "Codepad for Godot",
+  "description": "Godot code blocks, symbols and a starter project for Codepad, in GDScript and C#.",
+  "version": "0.0.1",
+  "license": "CC-BY-NC-SA-4.0",
+  "publisher": "codepad",
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mykzeman/codepad.git"
+  },
+  "engines": {
+    "vscode": "^1.125.0"
+  },
+  "categories": ["Snippets", "Other"],
+  "contributes": {
+    "codepadPacks": [
+      {
+        "path": "./gdscript.json"
+      },
+      {
+        "path": "./csharp.json"
+      }
+    ],
+    "languages": [
+      {
+        "id": "ini",
+        "extensions": [".godot", ".tscn", ".tres", ".gdextension"]
+      }
+    ]
+  }
+}

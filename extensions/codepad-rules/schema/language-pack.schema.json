@@ -9,7 +9,7 @@
   "properties": {
     "$schema": { "type": "string" },
     "id": { "type": "string", "description": "Unique among packs, e.g. \"unreal\"." },
-    "displayName": { "type": "string", "description": "The keyboard tab's and the symbol maker group's name." },
+    "displayName": { "type": "string", "description": "The engine's name: on the keyboard tab, on the symbol maker group and in the list where the user turns it on. An engine's packs for different languages share it." },
     "languageId": { "type": "string", "description": "The language it adds to, which must have a rule set." },
     "blocks": {
       "type": "array",

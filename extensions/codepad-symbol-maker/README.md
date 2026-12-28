@@ -22,10 +22,18 @@ without retyping" feature, split into five pieces:
   languages without a language server and symbols the server doesn't report.
   `collectFile()` records everything found in a file, replacing what was
   collected from it before.
-- **`scan.ts`** — `scanSymbols()` finds what a C, C++, C#, Java, GDScript or
-  Lua file declares when there's no language server to ask. It skips function
-  bodies, so locals and parameters aren't listed. `scanGdscript.ts` and
-  `scanLua.ts` hold the two languages that don't use braces.
+- **`scan.ts`** — `scanSymbols()` finds what a C, C++, C#, Java, GDScript,
+  Lua or Python file declares when there's no language server to ask. It skips function
+  bodies, so locals and parameters aren't listed. `scanGdscript.ts`,
+  `scanLua.ts` and `scanPython.ts` hold the languages that don't use braces.
+- **`projectSymbols.ts`** — the list of every symbol in the project:
+  `listProjectSymbols()` flattens what was found in a file,
+  `searchProjectSymbols()` searches the result, and `locateName()` finds a
+  symbol again in a file that was edited since.
+- **`autoDeclare.ts`** — `declarationFor()` says what to fill in after a
+  keyword such as `var `, from the rule set's `autoDeclare`, and
+  `filledInToRemove()` how much of that to take away again as the user types
+  it themselves.
 - **`references.ts`** — `referenceCandidates()` builds the list the
   reference picker shows: names in scope at the cursor, then the open
   file's language server symbols, then registry entries they don't cover.
@@ -34,10 +42,9 @@ Naming itself isn't implemented in this package — per the plan, it reuses
 [`@codepad/onscreen-keyboard`](../codepad-onscreen-keyboard)'s
 `PredictionEngine` so the "name" wizard step never requires free typing.
 
-## Not yet built
+## Where the rest is
 
-References to symbols in other files, beyond ones the wizard created or
-that were collected from a file. The wizard and picker UI live in
+The wizard and picker UI live in
 [`codepad-vscode-extension`](../codepad-vscode-extension).
 
 ## Development

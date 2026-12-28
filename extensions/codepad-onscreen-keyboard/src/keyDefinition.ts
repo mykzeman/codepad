@@ -12,7 +12,7 @@
  * Character key actually inserts.
  */
 
-export type KeyKind = "character" | "literal" | "command" | "snippet" | "spacer" | "shift" | "capsLock";
+export type KeyKind = "character" | "literal" | "command" | "snippet" | "spacer" | "shift" | "capsLock" | "ctrl";
 
 interface KeyDefinitionCommon {
   readonly id: string;
@@ -60,7 +60,12 @@ export interface CapsLockKey extends KeyDefinitionCommon {
   readonly kind: "capsLock";
 }
 
-export type KeyDefinition = CharacterKey | LiteralKey | CommandKey | SnippetKey | SpacerKey | ShiftKey | CapsLockKey;
+/** Turns the next character key into a control character. Only the console has a use for those. */
+export interface CtrlKey extends KeyDefinitionCommon {
+  readonly kind: "ctrl";
+}
+
+export type KeyDefinition = CharacterKey | LiteralKey | CommandKey | SnippetKey | SpacerKey | ShiftKey | CapsLockKey | CtrlKey;
 
 const DEFAULT_WIDTH = 1;
 
@@ -70,6 +75,11 @@ export function charKey(id: string, text: string, shiftText?: string, width = DE
 
 export function literalKey(id: string, text: string, width = DEFAULT_WIDTH): LiteralKey {
   return { kind: "literal", id, label: text, text, width };
+}
+
+/** A key whose text can't be its label, such as the character a terminal takes as Escape. */
+export function sequenceKey(id: string, label: string, text: string, width = DEFAULT_WIDTH): LiteralKey {
+  return { kind: "literal", id, label, text, width };
 }
 
 export function commandKey(
@@ -96,6 +106,10 @@ export function shiftKey(id: string, label = "Shift", width = DEFAULT_WIDTH): Sh
 
 export function capsLockKey(id: string, label = "Caps", width = DEFAULT_WIDTH): CapsLockKey {
   return { kind: "capsLock", id, label, width };
+}
+
+export function ctrlKey(id: string, label = "Ctrl", width = DEFAULT_WIDTH): CtrlKey {
+  return { kind: "ctrl", id, label, width };
 }
 
 /**

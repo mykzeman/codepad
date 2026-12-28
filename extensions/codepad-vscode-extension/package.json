@@ -84,21 +84,42 @@
       }
     ],
     "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "codepadSymbols",
+          "title": "Symbols",
+          "icon": "$(symbol-class)"
+        }
+      ],
       "panel": [
         {
           "id": "codepadKeyboard",
           "title": "Keyboard",
           "icon": "$(keyboard)"
+        },
+        {
+          "id": "codepadConsole",
+          "title": "Console",
+          "icon": "$(terminal)"
         }
       ]
     },
     "views": {
+      "codepadSymbols": [
+        {
+          "id": "codepad.symbols",
+          "name": "All Symbols",
+          "type": "webview",
+          "icon": "$(symbol-class)"
+        }
+      ],
       "codepadKeyboard": [
         {
           "id": "codepad.keyboard",
           "name": "Keyboard",
           "type": "webview",
-          "icon": "$(keyboard)"
+          "icon": "$(keyboard)",
+          "initialSize": 30
         }
       ]
     },
@@ -124,6 +145,14 @@
       {
         "command": "codepad.collectFileSymbols",
         "title": "Codepad: Add File's Symbols to Project"
+      },
+      {
+        "command": "codepad.chooseGameEngines",
+        "title": "Codepad: Choose Game Engines"
+      },
+      {
+        "command": "codepad.analyseSymbols",
+        "title": "Codepad: Analyse All Symbols in Project"
       },
       {
         "command": "codepad.newWorkspaceWizard",
@@ -163,6 +192,27 @@
         "when": "editorTextFocus"
       }
     ],
+    "configuration": {
+      "title": "Codepad",
+      "properties": {
+        "codepad.gameEngines": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true,
+          "default": [],
+          "scope": "application",
+          "markdownDescription": "The game engines you use, such as `Unity`, `Godot` or `Unreal`. Each gets a tab on the on-screen keyboard, and its symbols and imports. **Codepad: Choose Game Engines** lists them."
+        },
+        "codepad.createSymbolsWhileTyping": {
+          "type": "boolean",
+          "default": true,
+          "scope": "language-overridable",
+          "markdownDescription": "Fill in a new variable, function, class and so on when you type its keyword and a space. For example, `var ` becomes `var name = `, with the name ready to type over."
+        }
+      }
+    },
     "configurationDefaults": {
       "security.workspace.trust.enabled": false,
       "files.readonlyInclude": {

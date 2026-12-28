@@ -72,11 +72,22 @@ try {
   await window.locator(".monaco-editor .view-line", { hasText: /^\s*val$/ }).first().waitFor();
   // Only the Kotlin language server knows what can follow.
   await keyboard.locator("button.suggestion").first().waitFor();
+  // A keyword and a space fill in the rest.
+  await keyboard.locator('button.key[title="space"]').click();
+  await window.locator(".monaco-editor .view-line", { hasText: /^\s*val\sname\s=/ }).first().waitFor();
 
-  // The Unreal blocks come from an extension of their own.
+  // Game engines are extensions of their own, which stay out of the way until the user picks them.
   assert.equal(await keyboard.getByText("Unreal", { exact: true }).count(), 0);
   await window.locator(".explorer-folders-view .monaco-list-row", { hasText: "Hero.cpp" }).click();
-  await keyboard.getByText("Unreal", { exact: true }).waitFor();
+  await keyboard.locator("#langLabel", { hasText: "C++" }).waitFor();
+  assert.equal(await keyboard.getByText("Unreal", { exact: true }).count(), 0);
+  await keyboard.getByText("Engines...", { exact: true }).click();
+  const engines = window.locator(".quick-input-widget");
+  for (const engine of ["Godot", "Unity", "Unreal"]) {
+    await engines.locator(".monaco-list-row", { hasText: engine }).waitFor();
+  }
+  await engines.locator(".monaco-list-row", { hasText: "Unreal" }).click();
+  await engines.getByRole("button", { name: "OK" }).click();
   // C++ has no language server here, so this one is predicted.
   for (const key of ["w", "h", "i"]) {
     await keyboard.getByRole("button", { name: key, exact: true }).first().click();
@@ -86,7 +97,29 @@ try {
   await keyboard.getByText("Unreal", { exact: true }).click();
   await keyboard.getByRole("button", { name: "Log", exact: true }).click();
   await window.locator(".monaco-editor .view-line", { hasText: "UE_LOG" }).first().waitFor();
-  console.log("Codepad started, and the on-screen keyboard, Kotlin support, word prediction and Unreal blocks work.");
+
+  // Every symbol in the project, found with one button.
+  await window.locator('.activitybar [aria-label*="Symbols"]').first().click();
+  let symbols;
+  for (let tries = 0; !symbols && tries < 60; tries++) {
+    for (const frame of window.frames()) {
+      if ((await frame.locator("#analyse").count().catch(() => 0)) > 0) {
+        symbols = frame;
+      }
+    }
+    await window.waitForTimeout(500);
+  }
+  assert.ok(symbols, "the symbols list didn't open");
+  await symbols.locator("#analyse").click();
+  await symbols.locator(".row", { hasText: "main" }).first().waitFor();
+
+  // The console's keys go to a real terminal, which has to be in view.
+  await keyboard.getByText("Console", { exact: true }).click();
+  await keyboard.getByText("Typing into").waitFor();
+  const terminal = window.locator(".editor-instance .terminal-wrapper");
+  await terminal.first().waitFor();
+  await keyboard.locator("button.suggestion", { hasText: /^ls$/ }).first().waitFor();
+  console.log("Codepad started, and the on-screen keyboard, Kotlin support, word prediction, game engines, console and the symbols list work.");
 } finally {
   await window.screenshot({ path: join(screenshotDir, "codepad.png") });
   await app.close();

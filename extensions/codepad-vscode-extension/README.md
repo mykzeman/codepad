@@ -14,13 +14,20 @@ here.
   bottom panel, next to the terminal: a webview view with
   QWERTY/Blocks/Math/Misc/References from `@codepad/onscreen-keyboard`, with Blocks
   built from the active file's `codepad-rules` language, following it from
-  file to file. Each language pack for that language gets a tab of its own,
-  such as Unreal for C++. Shift/Caps state
+  file to file. Each game engine for that language that the user
+  turned on gets a tab of its own, such as Unreal for C++. Shift/Caps state
   lives in the webview's own JS; clicks resolve to a normalized message
   (`insertText` / `insertSnippet` / `runCommand`) the extension host applies
   against the last-focused text editor (tracked separately, since focusing
   the webview clears `vscode.window.activeTextEditor`). Commands go to
   whatever has focus, so `runCommand` focuses that editor first.
+- **`keyboardConsole.ts`** — the keyboard's Console tab, which types into the
+  terminal. The bottom panel shows one tab at a time, so opening it moves the
+  terminal to a tab beside the code, above the keyboard. A button puts it next
+  to the keys in the panel instead, and that choice is kept. Command buttons
+  come from the project's files and from what was run before, as reported by
+  the shell, so passwords typed into programs aren't among them. A button only
+  fills a command in; Enter runs it.
 - **`keyboardProblems.ts`** — what's wrong on the line with the cursor, for
   that panel, with buttons for the quick fixes and for going to the next
   problem. Works for any language that reports problems.
@@ -30,7 +37,7 @@ here.
   (`vscode.executeCompletionItemProvider`) and shows the best six as
   buttons. Works for any language. Places left over go to predicted words
   (`predictWords()`): the language's keywords, English in comments and strings,
-  words the user typed before, and after a space, what usually comes next.
+  words the user typed before, the project's symbols, and after a space, what usually comes next.
   Learned words stay in the app's own storage on the user's computer, and files
   of unknown types, which may hold passwords, aren't learned from. Edits a server only
   supplies when an item is resolved (some auto-imports) aren't applied.
@@ -50,6 +57,18 @@ here.
   reference them. Running it again on a file replaces what it found there
   before. `fileSymbols.ts` gets them from the language server, or from
   `scanSymbols()` for languages with none installed.
+  `collectSavedSymbols()` does the same for every file that's saved.
+- **`symbolsView.ts`** — the Symbols sidebar. `codepad.analyseSymbols`, or its
+  button, lists every function, class and variable in the open project, to
+  search and jump to. The search has letters to click, as the on-screen
+  keyboard can only type into files. `projectAnalysis.ts` finds the symbols:
+  it reads the languages Codepad knows itself, unless a language server for
+  them answers, and asks the server for all others. What it finds also goes to
+  the project's list, for Insert a name and the keyboard's suggestions.
+- **`autoDeclare.ts`** — typing a keyword and a space at the start of a line,
+  such as `var `, fills in the rest of the declaration with its name selected,
+  on any keyboard. Typing on by hand replaces what was filled in. Turned off
+  with `codepad.createSymbolsWhileTyping`.
 - **`symbolRegistry.ts`** — the project's symbol list, saved in the
   workspace's own storage so it's still there after a restart.
 - **`moduleReferenceCommand.ts`** — `codepad.insertModuleImport` searches
@@ -74,11 +93,15 @@ here.
   TextMate grammar so it works with every theme and before the language
   server has started. Tested in `test/` with the engine VS Code uses.
 - **`syntaxes/gdscript.tmLanguage.json`** — the same for Godot's GDScript,
-  which VSCodium doesn't know either. C, C++, C#, Java and Lua are built in;
+  which VSCodium doesn't know either. C, C++, C#, Java, Lua and Python are built in;
   the manifest only adds Roblox's `.luau` files to Lua.
 - **`languagePacks.ts`** — adds what other extensions contribute for an
-  engine or library, such as [`codepad-unreal`](../codepad-unreal), to a
+  engine, such as [`codepad-unreal`](../codepad-unreal), to a
   language's rule set. That extension's README explains how to make one.
+- **`gameEnginesCommand.ts`** — "Choose Game Engines", from the Tools menu or
+  the keyboard's "Engines..." button. All engines start off, and only the ones
+  ticked here (the `codepad.gameEngines` setting) are used. Starting a new
+  workspace for an engine turns it on too.
 - **`ruleSets.ts`** — bundles the `codepad-rules` language files directly
   into the compiled extension via esbuild's JSON loader, so there's no
   runtime file path to resolve.
@@ -104,7 +127,8 @@ the end of every build. That makes it part of the app, so it's there for
 every user of the computer, in any installer or archive made from the app,
 and it can't be uninstalled by accident.
 
-The script does the same for [`codepad-unreal`](../codepad-unreal).
+The script does the same for [`codepad-unreal`](../codepad-unreal),
+[`codepad-unity`](../codepad-unity) and [`codepad-godot`](../codepad-godot).
 
 It isn't built as part of the VSCodium source tree because that tree is
 reset on every build, and its gulp tasks need bundling settings for each

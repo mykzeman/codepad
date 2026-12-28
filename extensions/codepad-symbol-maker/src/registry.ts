@@ -26,6 +26,11 @@ export type NewSymbol = Omit<RegisteredSymbol, "id" | "createdAt">;
 
 export type CollectedSymbol = Pick<NewSymbol, "name" | "kindId" | "type">;
 
+export interface CollectedFile extends Pick<NewSymbol, "scope" | "languageId"> {
+  readonly symbols: readonly CollectedSymbol[];
+  readonly text: string;
+}
+
 export interface SymbolQuery {
   readonly languageId?: string;
   readonly kindId?: string;
@@ -66,14 +71,22 @@ export class SymbolRegistry {
    * which aren't collected.
    */
   collectFile(file: Pick<NewSymbol, "scope" | "languageId">, symbols: readonly CollectedSymbol[], text: string): void {
-    const collectedNames = new Set(symbols.map((s) => s.name));
+    this.collectFiles([{ ...file, symbols, text }]);
+  }
+
+  /** collectFile() for many files at once. */
+  collectFiles(files: readonly CollectedFile[]): void {
+    const byScope = new Map(files.map((file) => [file.scope, { text: file.text, names: new Set(file.symbols.map((s) => s.name)) }]));
     const createdAt = this.now();
-    this.symbols = [
-      ...this.symbols.filter(
-        (s) => s.scope !== file.scope || (s.declaration !== undefined && !collectedNames.has(s.name) && text.includes(s.name)),
-      ),
-      ...symbols.map(({ name, kindId, type }) => ({ name, kindId, type, ...file, id: generateId(), createdAt })),
-    ];
+    this.symbols = this.symbols.filter((s) => {
+      const file = byScope.get(s.scope);
+      return !file || (s.declaration !== undefined && !file.names.has(s.name) && file.text.includes(s.name));
+    });
+    for (const { scope, languageId, symbols } of files) {
+      for (const { name, kindId, type } of symbols) {
+        this.symbols.push({ name, kindId, type, scope, languageId, id: generateId(), createdAt });
+      }
+    }
   }
 
   all(): readonly RegisteredSymbol[] {
