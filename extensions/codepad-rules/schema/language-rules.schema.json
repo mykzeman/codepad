@@ -48,9 +48,44 @@
       "type": "array",
       "items": { "$ref": "#/$defs/symbolKind" }
     },
+    "autoDeclare": { "$ref": "#/$defs/autoDeclare" },
     "imports": { "$ref": "#/$defs/importRules" }
   },
   "$defs": {
+    "autoDeclare": {
+      "type": "object",
+      "required": ["declarations"],
+      "additionalProperties": false,
+      "description": "What gets filled in when a line consists of modifiers, one of these keywords and a space.",
+      "properties": {
+        "modifiers": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Words that can come before any of the keywords, such as \"private\"."
+        },
+        "declarations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["keywords", "template"],
+            "additionalProperties": false,
+            "properties": {
+              "keywords": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+              "template": {
+                "type": "string",
+                "pattern": "^\\$\\{1:",
+                "description": "Snippet that follows the keyword and its space. It starts with the name, as ${1:name}."
+              },
+              "memberTemplate": {
+                "type": "string",
+                "pattern": "^\\$\\{1:",
+                "description": "Used instead of template directly inside a class, for languages that go by indentation."
+              }
+            }
+          }
+        }
+      }
+    },
     "blockSnippet": {
       "type": "object",
       "required": ["id", "label", "template"],

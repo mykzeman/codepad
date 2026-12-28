@@ -30,7 +30,7 @@ here.
   (`vscode.executeCompletionItemProvider`) and shows the best six as
   buttons. Works for any language. Places left over go to predicted words
   (`predictWords()`): the language's keywords, English in comments and strings,
-  words the user typed before, and after a space, what usually comes next.
+  words the user typed before, the project's symbols, and after a space, what usually comes next.
   Learned words stay in the app's own storage on the user's computer, and files
   of unknown types, which may hold passwords, aren't learned from. Edits a server only
   supplies when an item is resolved (some auto-imports) aren't applied.
@@ -50,6 +50,18 @@ here.
   reference them. Running it again on a file replaces what it found there
   before. `fileSymbols.ts` gets them from the language server, or from
   `scanSymbols()` for languages with none installed.
+  `collectSavedSymbols()` does the same for every file that's saved.
+- **`symbolsView.ts`** — the Symbols sidebar. `codepad.analyseSymbols`, or its
+  button, lists every function, class and variable in the open project, to
+  search and jump to. The search has letters to click, as the on-screen
+  keyboard can only type into files. `projectAnalysis.ts` finds the symbols:
+  it reads the languages Codepad knows itself, unless a language server for
+  them answers, and asks the server for all others. What it finds also goes to
+  the project's list, for Insert a name and the keyboard's suggestions.
+- **`autoDeclare.ts`** — typing a keyword and a space at the start of a line,
+  such as `var `, fills in the rest of the declaration with its name selected,
+  on any keyboard. Typing on by hand replaces what was filled in. Turned off
+  with `codepad.createSymbolsWhileTyping`.
 - **`symbolRegistry.ts`** — the project's symbol list, saved in the
   workspace's own storage so it's still there after a restart.
 - **`moduleReferenceCommand.ts`** — `codepad.insertModuleImport` searches

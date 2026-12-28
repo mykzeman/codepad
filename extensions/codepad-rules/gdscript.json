@@ -139,6 +139,17 @@
       "template": "class_name {name}"
     }
   ],
+  "autoDeclare": {
+    "modifiers": ["static", "@export", "@onready"],
+    "declarations": [
+      { "keywords": ["var", "const"], "template": "${1:name} = $0" },
+      { "keywords": ["func"], "template": "${1:name}($2):\n\t$0" },
+      { "keywords": ["class"], "template": "${1:Name}:\n\t$0" },
+      { "keywords": ["enum"], "template": "${1:Name} { $0 }" },
+      { "keywords": ["signal"], "template": "${1:name}$0" },
+      { "keywords": ["class_name"], "template": "${1:Name}$0" }
+    ]
+  },
   "imports": {
     "statementTemplate": "const {name} = preload(\"{path}\")",
     "insertPosition": "after-existing-imports",

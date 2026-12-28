@@ -81,3 +81,16 @@ test("a registry restored from all() has the same symbols", () => {
   const restored = new SymbolRegistry(fakeClock(), JSON.parse(JSON.stringify(registry.all())));
   assert.deepEqual(restored.search({ languageId: "c" }).map((s) => s.name), ["run"]);
 });
+
+test("collectFiles() records many files, and an empty one clears what a deleted file had", () => {
+  const registry = new SymbolRegistry(fakeClock());
+  const file = (scope: string, ...names: string[]) => ({
+    scope,
+    languageId: "c",
+    text: names.join(" "),
+    symbols: names.map((name) => ({ name, kindId: "Function" })),
+  });
+  registry.collectFiles([file("a.c", "one", "two"), file("b.c", "three")]);
+  registry.collectFiles([file("a.c", "one"), file("b.c")]);
+  assert.deepEqual(registry.all().map((s) => s.name), ["one"]);
+});

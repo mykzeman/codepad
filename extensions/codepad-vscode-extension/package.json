@@ -83,6 +83,13 @@
       }
     ],
     "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "codepadSymbols",
+          "title": "Symbols",
+          "icon": "$(symbol-class)"
+        }
+      ],
       "panel": [
         {
           "id": "codepadKeyboard",
@@ -92,6 +99,14 @@
       ]
     },
     "views": {
+      "codepadSymbols": [
+        {
+          "id": "codepad.symbols",
+          "name": "All Symbols",
+          "type": "webview",
+          "icon": "$(symbol-class)"
+        }
+      ],
       "codepadKeyboard": [
         {
           "id": "codepad.keyboard",
@@ -123,6 +138,10 @@
       {
         "command": "codepad.collectFileSymbols",
         "title": "Codepad: Add File's Symbols to Project"
+      },
+      {
+        "command": "codepad.analyseSymbols",
+        "title": "Codepad: Analyse All Symbols in Project"
       },
       {
         "command": "codepad.newWorkspaceWizard",
@@ -162,6 +181,17 @@
         "when": "editorTextFocus"
       }
     ],
+    "configuration": {
+      "title": "Codepad",
+      "properties": {
+        "codepad.createSymbolsWhileTyping": {
+          "type": "boolean",
+          "default": true,
+          "scope": "language-overridable",
+          "markdownDescription": "Fill in a new variable, function, class and so on when you type its keyword and a space. For example, `var ` becomes `var name = `, with the name ready to type over."
+        }
+      }
+    },
     "configurationDefaults": {
       "security.workspace.trust.enabled": false,
       "files.readonlyInclude": {

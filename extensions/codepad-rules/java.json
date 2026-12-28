@@ -156,6 +156,16 @@
       "template": "{visibility}{qualifiers}class {name} {\n    $0\n}"
     }
   ],
+  "autoDeclare": {
+    "modifiers": ["public", "private", "protected", "static", "final", "abstract", "synchronized"],
+    "declarations": [
+      { "keywords": ["int", "long", "short", "byte", "float", "double", "char", "boolean", "String"], "template": "${1:name};$0" },
+      { "keywords": ["var"], "template": "${1:name} = $0;" },
+      { "keywords": ["void"], "template": "${1:name}($2) {\n    $0\n}" },
+      { "keywords": ["class", "interface", "enum"], "template": "${1:Name} {\n    $0\n}" },
+      { "keywords": ["record"], "template": "${1:Name}($2) {\n    $0\n}" }
+    ]
+  },
   "imports": {
     "statementTemplate": "import {path};",
     "insertPosition": "after-existing-imports",

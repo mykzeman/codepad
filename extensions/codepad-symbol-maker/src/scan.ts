@@ -1,4 +1,5 @@
 import type { FileSymbol } from "./references";
+import { blanked, countBreaks, tokenize } from "./lines";
 import { scanGdscript } from "./scanGdscript";
 import { scanLua } from "./scanLua";
 import { scanPython } from "./scanPython";
@@ -37,9 +38,13 @@ export function scanSymbols(text: string, language: ScannableLanguage): FileSymb
 /** A bracketed group is one item, so commas and semicolons inside it can't be mistaken for separators. */
 interface Item {
   readonly text: string;
+  readonly line: number;
   /** For "(" and "[": the tokens between the brackets. */
   readonly inner?: readonly string[];
 }
+
+/** A name and where it is. */
+type Named = Pick<FileSymbol, "name" | "line">;
 
 const IDENTIFIER = /^[\p{L}_$][\p{L}\p{N}_$]*$/u;
 const TOKEN = /[\p{L}_$][\p{L}\p{N}_$]*|\d[\w.]*|::|\S/gu;
@@ -68,16 +73,20 @@ function scanBraces(text: string, language: BraceLanguage): FileSymbol[] {
   let code = withoutCommentsAndLiterals(text, language);
   const macros: FileSymbol[] = [];
   if (language !== "java") {
-    code = code.replace(/^[ \t]*#(?:[^\n]*\\\r?\n)*[^\n]*/gm, (directive) => {
+    let line = 0;
+    let counted = 0;
+    code = code.replace(/^[ \t]*#(?:[^\n]*\\\r?\n)*[^\n]*/gm, (directive, offset: number) => {
       // A define with no value is an include guard or a flag, not something to reference.
-      const define = /^[ \t]*#[ \t]*define[ \t]+(\w+)(?!\w)(?:\([^)]*\))?[ \t\\\r\n]*\S/.exec(directive);
+      const define = /^[ \t]*#[ \t]*define[ \t]+(\w+)(?!\w)(?:\([^)]*\))?[ \t\\\r\n\v]*\S/.exec(directive);
       if (define && language !== "csharp") {
-        macros.push({ name: define[1], kind: "Macro" });
+        line += countBreaks(code.slice(counted, offset));
+        counted = offset;
+        macros.push({ name: define[1], kind: "Macro", line });
       }
-      return "";
+      return blanked(directive.replace(/\v/g, "\n"), "");
     });
   }
-  const scanner = new Scanner(code.match(TOKEN) ?? [], language);
+  const scanner = new Scanner(tokenize(code, TOKEN), language);
   return [...macros, ...scanner.scope()];
 }
 
@@ -87,18 +96,22 @@ function withoutCommentsAndLiterals(text: string, language: BraceLanguage): stri
     "g",
   );
   // A literal still has to leave a token behind: an empty initializer would change a statement's shape.
-  return text.replace(pattern, (match) => (match.startsWith("/") ? " " : " 0 "));
+  return text.replace(pattern, (match) => blanked(match, match.startsWith("/") ? " " : " 0 "));
 }
 
 class Scanner {
+  private readonly tokens: readonly string[];
+  private readonly lines: readonly number[];
   private position = 0;
   /** Java and C# declare everything inside types; C and C++ also have free functions and variables. */
   private readonly membersOnly: boolean;
 
   constructor(
-    private readonly tokens: readonly string[],
+    code: { readonly tokens: readonly string[]; readonly lines: readonly number[] },
     private readonly language: BraceLanguage,
   ) {
+    this.tokens = code.tokens;
+    this.lines = code.lines;
     this.membersOnly = language === "java" || language === "csharp";
   }
 
@@ -140,6 +153,7 @@ class Scanner {
   /** Adds the next token or group to a statement, dropping attributes, annotations and the like. */
   private item(statement: Item[], container?: string): void {
     const text = this.tokens[this.position];
+    const line = this.lines[this.position];
     const next = this.tokens[this.position + 1];
     if (this.language === "java" && text === "@") {
       this.position++;
@@ -175,11 +189,11 @@ class Scanner {
       return;
     }
     if (text === "(" || text === "[") {
-      statement.push({ text, inner: this.group() });
+      statement.push({ text, line, inner: this.group() });
       return;
     }
     this.position++;
-    statement.push({ text });
+    statement.push({ text, line });
   }
 
   /** Skips what can surround a C++ declaration without being part of it. */
@@ -271,10 +285,10 @@ class Scanner {
 
     const type = this.typeHeader(statement);
     if (type) {
-      const { name, kind } = type;
+      const { name, kind, line } = type;
       this.position++;
       const children = kind === "Enum" ? this.enumBody(name) : this.scope(name ?? "(anonymous)");
-      return this.membersOnly ? [{ name: name as string, kind, children }] : this.cType(statement, name, kind, children, container);
+      return this.membersOnly ? [{ name: name as string, kind, line, children }] : this.cType(statement, type, children, container);
     }
 
     const isNamespace = (this.language === "cpp" || this.language === "csharp") && statement.some((item) => item.text === "namespace");
@@ -294,7 +308,7 @@ class Scanner {
 
     const last = statement.at(-1)?.text ?? "";
     if (this.language === "csharp" && statement.length > 1 && IDENTIFIER.test(last) && last !== "this") {
-      return [{ name: last, kind: statement.some((item) => item.text === "event") ? "Event" : "Property" }];
+      return [{ name: last, line: statement[statement.length - 1].line, kind: statement.some((item) => item.text === "event") ? "Event" : "Property" }];
     }
     if (this.language === "cpp" && statement.length > 1 && IDENTIFIER.test(statement[0].text) && statement[0].text !== "friend") {
       return this.variables(statement, container); // int count{0};
@@ -303,7 +317,7 @@ class Scanner {
   }
 
   /** The type a statement starts to declare, if it does. In C and C++ it may have no name. */
-  private typeHeader(statement: readonly Item[]): { name?: string; kind: string } | undefined {
+  private typeHeader(statement: readonly Item[]): { name?: string; kind: string; line?: number } | undefined {
     const types = TYPES[this.language];
     if (this.membersOnly) {
       const keyword = statement.findIndex((item, i) => {
@@ -311,7 +325,7 @@ class Scanner {
         // C#'s "record struct Point" has two keywords.
         return Object.hasOwn(types, item.text) && IDENTIFIER.test(next) && !(this.language === "csharp" && Object.hasOwn(types, next));
       });
-      return keyword < 0 ? undefined : { name: statement[keyword + 1].text, kind: types[statement[keyword].text] };
+      return keyword < 0 ? undefined : { ...named(statement[keyword + 1]), kind: types[statement[keyword].text] };
     }
 
     const keyword = statement.findIndex((item) => Object.hasOwn(types, item.text));
@@ -326,8 +340,8 @@ class Scanner {
         (item) => item.text !== "final" && !Object.hasOwn(types, item.text), // enum class
       );
     }
-    const name = (this.language === "cpp" ? names.at(-1) : names[0])?.text;
-    return { name: name !== undefined && IDENTIFIER.test(name) ? name : undefined, kind: types[statement[keyword].text] };
+    const name = this.language === "cpp" ? names.at(-1) : names[0];
+    return { ...(name && IDENTIFIER.test(name.text) ? named(name) : {}), kind: types[statement[keyword].text] };
   }
 
   /** Reads an enum's constants, then the members Java allows after a ";". */
@@ -349,7 +363,7 @@ class Scanner {
         this.item([]);
       } else {
         if (expectName && IDENTIFIER.test(token)) {
-          constants.push({ name: token, kind: "EnumMember" });
+          constants.push({ name: token, kind: "EnumMember", line: this.lines[this.position] });
           expectName = false;
         }
         this.position++;
@@ -361,8 +375,7 @@ class Scanner {
   /** Finishes "struct Tag { ... } name;", where the names after the body are variables, or types after typedef. */
   private cType(
     statement: readonly Item[],
-    tag: string | undefined,
-    kind: string,
+    { name: tag, kind, line }: { readonly name?: string; readonly kind: string; readonly line?: number },
     children: FileSymbol[],
     container?: string,
   ): FileSymbol[] {
@@ -378,14 +391,14 @@ class Scanner {
 
     const names = declarators(trailer);
     if (statement[0].text === "typedef") {
-      const aliases = names.filter((name) => name !== tag);
+      const aliases = names.filter(({ name }) => name !== tag);
       return tag !== undefined
-        ? [{ name: tag, kind, children }, ...aliases.map((name) => ({ name, kind }))]
-        : aliases.map((name, i) => (i === 0 ? { name, kind, children } : { name, kind }));
+        ? [{ name: tag, kind, line, children }, ...aliases.map((alias) => ({ ...alias, kind }))]
+        : aliases.map((alias, i) => (i === 0 ? { ...alias, kind, children } : { ...alias, kind }));
     }
-    const variables = names.map((name) => ({ name, kind: container ? "Field" : "Variable" }));
+    const variables = names.map((name) => ({ ...name, kind: container ? "Field" : "Variable" }));
     // Without a tag there's no type to list, but its members are still used by name.
-    return tag !== undefined ? [{ name: tag, kind, children }, ...variables] : [...variables, ...children];
+    return tag !== undefined ? [{ name: tag, kind, line, children }, ...variables] : [...variables, ...children];
   }
 
   /** A statement ending in ";". */
@@ -403,10 +416,10 @@ class Scanner {
     if (this.language === "cpp") {
       if (UNREAL_DELEGATE.test(first)) {
         const name = unrealDelegateName(first, statement[1]?.inner ?? []);
-        return name !== undefined ? [{ name, kind: "Type" }] : [];
+        return name !== undefined ? [{ name, kind: "Type", line: statement[0].line }] : [];
       }
       if (first === "using" && statement[2]?.text === "=") {
-        return [{ name: statement[1].text, kind: "Type" }];
+        return [{ ...named(statement[1]), kind: "Type" }];
       }
       if (["using", "namespace", "friend"].includes(first)) {
         return [];
@@ -415,7 +428,7 @@ class Scanner {
     if (!this.membersOnly) {
       if (first === "typedef") {
         const name = this.functionName(statement);
-        return (name !== undefined ? [name] : declarators(statement.slice(1))).map((n) => ({ name: n, kind: "Type" }));
+        return (name !== undefined ? [name] : declarators(statement.slice(1))).map((n) => ({ ...n, kind: "Type" }));
       }
       const types = TYPES[this.language];
       if (Object.hasOwn(types, first) && (statement.length === 2 || (this.language === "cpp" && Object.hasOwn(types, statement[1].text)))) {
@@ -434,11 +447,11 @@ class Scanner {
     }
     if (has("delegate") && !has("=")) {
       const name = this.functionName(statement);
-      return name !== undefined ? [{ name, kind: "Delegate" }] : [];
+      return name !== undefined ? [{ ...name, kind: "Delegate" }] : [];
     }
     const type = this.typeHeader(statement); // record Point(int X, int Y);
     if (type?.name !== undefined) {
-      return [{ name: type.name, kind: type.kind }];
+      return [{ ...type, name: type.name }];
     }
     if (!container) {
       return []; // Top-level statements.
@@ -449,8 +462,8 @@ class Scanner {
     const value = statement.findIndex((item) => item.text === "=");
     const isProperty = value > 0 && statement[value + 1]?.text === ">"; // int Half => size / 2;
     if (isProperty) {
-      const name = statement[value - 1].text;
-      return IDENTIFIER.test(name) ? [{ name, kind: "Property" }] : [];
+      const name = statement[value - 1];
+      return IDENTIFIER.test(name.text) ? [{ ...named(name), kind: "Property" }] : [];
     }
     // A tuple type's parentheses aren't a function pointer's.
     const end = value < 0 ? statement.length : value;
@@ -462,7 +475,7 @@ class Scanner {
     // One item is a stray expression or macro call, not "type name".
     return statement.length < 2
       ? []
-      : declarators(statement).map((name) => ({ name, kind: this.membersOnly || container ? "Field" : "Variable" }));
+      : declarators(statement).map((name) => ({ ...name, kind: this.membersOnly || container ? "Field" : "Variable" }));
   }
 
   private functionSymbol(statement: readonly Item[], container?: string): FileSymbol[] {
@@ -470,25 +483,26 @@ class Scanner {
     if (parameters === undefined) {
       return [];
     }
-    const name = statement[parameters - 1].text;
+    const symbol = named(statement[parameters - 1]);
+    const { name } = symbol;
     if (this.membersOnly) {
-      return [{ name, kind: name === container ? "Constructor" : "Method" }];
+      return [{ ...symbol, kind: name === container ? "Constructor" : "Method" }];
     }
     if (this.language === "cpp") {
       // Members can be defined outside their class: void Hero::jump() { ... }
       const before = statement[parameters - 2]?.text;
       const owner = before === "::" ? statement[parameters - 3]?.text : container;
       if (before === "~" || name === owner) {
-        return [{ name, kind: "Constructor" }];
+        return [{ ...symbol, kind: "Constructor" }];
       }
-      return [{ name, kind: owner ? "Method" : "Function" }];
+      return [{ ...symbol, kind: owner ? "Method" : "Function" }];
     }
-    return [{ name, kind: "Function" }];
+    return [{ ...symbol, kind: "Function" }];
   }
 
-  private functionName(statement: readonly Item[], container?: string): string | undefined {
+  private functionName(statement: readonly Item[], container?: string): Named | undefined {
     const parameters = this.parametersIndex(statement, container);
-    return parameters === undefined ? undefined : statement[parameters - 1].text;
+    return parameters === undefined ? undefined : named(statement[parameters - 1]);
   }
 
   /** Where a function's parameter list is, or undefined if the statement isn't a function's. */
@@ -513,6 +527,10 @@ class Scanner {
     }
     return IDENTIFIER.test(name) ? parameters : undefined;
   }
+}
+
+function named({ text, line }: Item): Named {
+  return { name: text, line };
 }
 
 /** The first argument, or the second where the first is a return type or an event's owner. */
@@ -544,7 +562,7 @@ function closingAngle(statement: readonly Item[], open: number): number {
 }
 
 /** The names in "int a, *b = 0, c[3]". The first part also holds the type, without any type arguments. */
-function declarators(statement: readonly Item[]): string[] {
+function declarators(statement: readonly Item[]): Named[] {
   const parts: Item[][] = [[]];
   for (const item of statement) {
     if (item.text === ",") {
@@ -554,7 +572,7 @@ function declarators(statement: readonly Item[]): string[] {
     }
   }
 
-  const names: string[] = [];
+  const names: Named[] = [];
   parts.forEach((part, index) => {
     const end = part.findIndex((item) => item.text === "=" || item.text === ":");
     const declarator = (end < 0 ? part : part.slice(0, end)).filter((item) => item.text !== "[");
@@ -562,15 +580,15 @@ function declarators(statement: readonly Item[]): string[] {
     if (pointer) {
       const name = pointer.inner?.[0] === "*" ? pointer.inner.find((token) => IDENTIFIER.test(token)) : undefined;
       if (name !== undefined) {
-        names.push(name);
+        names.push({ name, line: pointer.line });
       }
       return;
     }
-    const name = declarator.at(-1)?.text;
+    const name = declarator.at(-1);
     // After the first, a part is only a name. Anything else is the rest of a value, as in new HashMap<A, B>().
     const isWhole = index === 0 || declarator.every((item, i) => i === declarator.length - 1 || item.text === "*" || item.text === "const");
-    if (name !== undefined && IDENTIFIER.test(name) && isWhole) {
-      names.push(name);
+    if (name && IDENTIFIER.test(name.text) && isWhole) {
+      names.push(named(name));
     }
   });
   return names;

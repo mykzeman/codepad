@@ -280,6 +280,15 @@
       "template": "{visibility}enum {name}\n{\n    $0\n}"
     }
   ],
+  "autoDeclare": {
+    "modifiers": ["public", "private", "protected", "internal", "static", "readonly", "const", "virtual", "override", "abstract", "async", "sealed", "partial"],
+    "declarations": [
+      { "keywords": ["int", "float", "double", "bool", "string", "char", "long", "short", "byte", "decimal", "object"], "template": "${1:name};$0" },
+      { "keywords": ["var"], "template": "${1:name} = $0;" },
+      { "keywords": ["void"], "template": "${1:Name}($2)\n{\n    $0\n}" },
+      { "keywords": ["class", "struct", "interface", "enum", "record", "namespace"], "template": "${1:Name}\n{\n    $0\n}" }
+    ]
+  },
   "imports": {
     "statementTemplate": "using {path};",
     "insertPosition": "after-existing-imports",

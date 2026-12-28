@@ -1,3 +1,4 @@
+import { blanked, tokenize } from "./lines";
 import type { FileSymbol } from "./references";
 
 const LITERAL_OR_COMMENT =
@@ -11,6 +12,7 @@ const BEFORE_EXPRESSION = /^(?:[=(,{[+\-*/%^<>#]|[=~<>]=|\.\.|return|and|or|not)
 
 interface Entry {
   readonly name: string;
+  readonly line: number;
   kind: string;
   readonly children: FileSymbol[];
 }
@@ -21,26 +23,28 @@ interface Entry {
  * `Player.speed = 5` are listed as members of Player.
  */
 export function scanLua(text: string): FileSymbol[] {
-  const tokens = text.replace(LITERAL_OR_COMMENT, (match) => (match.startsWith("--") ? " " : " 0 ")).match(TOKEN) ?? [];
+  const code = text.replace(LITERAL_OR_COMMENT, (match) => blanked(match, match.startsWith("--") ? " " : " 0 "));
+  const { tokens, lines } = tokenize(code, TOKEN);
   const symbols: Entry[] = [];
   let depth = 0;
 
-  const add = (path: readonly string[], kind: string): void => {
+  const add = (path: readonly string[], kind: string, at: number): void => {
     const name = path[path.length - 1];
+    const line = lines[at];
     let entry = symbols.find((s) => s.name === path[0]);
     if (path.length === 1) {
       if (!entry) {
-        symbols.push({ name, kind, children: [] });
+        symbols.push({ name, line, kind, children: [] });
       }
       return;
     }
     if (!entry) {
       // Such as love in "function love.update(dt)", which this file doesn't declare.
-      entry = { name: path[0], kind: "Table", children: [] };
+      entry = { name: path[0], line, kind: "Table", children: [] };
       symbols.push(entry);
     }
     if (!entry.children.some((child) => child.name === name)) {
-      entry.children.push({ name, kind });
+      entry.children.push({ name, line, kind });
     }
   };
 
@@ -65,19 +69,19 @@ export function scanLua(text: string): FileSymbol[] {
     if (depth === 0 && token === "function") {
       const { path } = readPath(i + 1);
       if (path.length > 0) {
-        add(path, path.length > 1 ? "Method" : "Function");
+        add(path, path.length > 1 ? "Method" : "Function", i + 1);
       }
     } else if (depth === 0 && token === "local" && tokens[i + 1] !== "function") {
-      i = readLocals(tokens, i + 1, (name) => add([name], "Variable")) - 1;
+      i = readLocals(tokens, i + 1, (name, at) => add([name], "Variable", at)) - 1;
       continue;
     } else if (depth === 0 && token === "type" && NAME.test(tokens[i + 1] ?? "") && /^[=<]$/.test(tokens[i + 2] ?? "")) {
-      add([tokens[i + 1]], "Type"); // Luau: type Point = { ... }
+      add([tokens[i + 1]], "Type", i + 1); // Luau: type Point = { ... }
       i++;
       continue;
     } else if (depth === 0 && NAME.test(token) && !OPENERS.includes(token) && !CLOSERS.includes(token)) {
       const { path, end } = readPath(i);
       if (tokens[end] === "=" && previous !== "for" && previous !== "," && previous !== "." && previous !== ":") {
-        add(path, path.length > 1 ? "Field" : "Variable");
+        add(path, path.length > 1 ? "Field" : "Variable", i);
       }
       i = end - 1;
       continue;
@@ -89,14 +93,15 @@ export function scanLua(text: string): FileSymbol[] {
       depth = Math.max(0, depth - 1);
     }
   }
-  return symbols.map(({ name, kind, children }) => (children.length > 0 ? { name, kind, children } : { name, kind }));
+  return symbols.map(({ children, ...symbol }) => (children.length > 0 ? { ...symbol, children } : symbol));
 }
 
 /** Reads the names in "local a <const>, b: number = ...", returning where they end. */
-function readLocals(tokens: readonly string[], start: number, add: (name: string) => void): number {
+function readLocals(tokens: readonly string[], start: number, add: (name: string, at: number) => void): number {
   let i = start;
   while (NAME.test(tokens[i] ?? "")) {
-    add(tokens[i++]);
+    add(tokens[i], i);
+    i++;
     if (tokens[i] === "<") {
       i += 3;
     }

@@ -1,11 +1,25 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import type { FileSymbol } from "./references";
-import { scanSymbols } from "./scan";
+import { scanSymbols, type ScannableLanguage } from "./scan";
 
 /** "Kind name", with members as "Kind Container.name". */
 function flat(symbols: readonly FileSymbol[], container = ""): string[] {
   return symbols.flatMap((s) => [`${s.kind} ${container}${s.name}`, ...flat(s.children ?? [], `${container}${s.name}.`)]);
+}
+
+/** Also checks that every symbol is on the line it says. */
+function scan(source: string, language: ScannableLanguage): FileSymbol[] {
+  const lines = source.split("\n");
+  const check = (symbols: readonly FileSymbol[]): void => {
+    for (const { name, line, children = [] } of symbols) {
+      assert.ok(line !== undefined && lines[line]?.includes(name), `${name} isn't on line ${line}: ${lines[line ?? 0]}`);
+      check(children);
+    }
+  };
+  const symbols = scanSymbols(source, language);
+  check(symbols);
+  return symbols;
 }
 
 test("C: functions, prototypes, variables and macros, but no locals or parameters", () => {
@@ -25,7 +39,7 @@ int (*handler)(int) = 0;
 EXPORT(add);
 int main(void) { return 0; }
 #endif`;
-  assert.deepEqual(flat(scanSymbols(source, "c")), [
+  assert.deepEqual(flat(scan(source, "c")), [
     "Macro LIMIT", "Macro MAX",
     "Variable total", "Variable cursor", "Variable table", "Variable names", "Variable sep",
     "Function add", "Function join", "Variable handler", "Function main",
@@ -44,7 +58,7 @@ typedef unsigned long size;
 typedef int (*compare)(const void *, const void *);
 struct point *make(void) { struct point p = { 1, 2 }; return 0; }
 struct point start = { 1, 2 };`;
-  assert.deepEqual(flat(scanSymbols(source, "c")), [
+  assert.deepEqual(flat(scan(source, "c")), [
     "Struct point", "Field point.x", "Field point.y", "Field point.next", "Field point.draw", "Field point.raw", "Field point.f",
     "Variable origin",
     "Struct Flags", "Field Flags.bits", "Struct FlagsPtr",
@@ -55,7 +69,7 @@ struct point start = { 1, 2 };`;
 });
 
 test('C: declarations inside extern "C" are top-level', () => {
-  assert.deepEqual(flat(scanSymbols('extern "C" { int f(void); int g; }\nint h;', "c")), ["Function f", "Variable g", "Variable h"]);
+  assert.deepEqual(flat(scan('extern "C" { int f(void); int g; }\nint h;', "c")), ["Function f", "Variable g", "Variable h"]);
 });
 
 test("Java: types, members and nested types, but no locals or parameters", () => {
@@ -79,7 +93,7 @@ public final class Shop<T extends Comparable<T>> extends Base implements A, B {
 enum Size { @Deprecated SMALL(1) { int f() { return 1; } }, LARGE(2); private final int cm; Size(int cm) { this.cm = cm; } }
 record Point(int x, int y) { Point { } double length() { return 0; } }
 @interface Marker { int value() default 5; }`;
-  assert.deepEqual(flat(scanSymbols(source, "java")), [
+  assert.deepEqual(flat(scan(source, "java")), [
     "Class Shop", "Field Shop.stock", "Field Shop.spare", "Field Shop.a", "Field Shop.b", "Field Shop.job",
     "Constructor Shop.Shop", "Method Shop.find", "Method Shop.stop",
     "Interface Shop.Listener", "Method Shop.Listener.changed", "Method Shop.Listener.level", "Field Shop.text",
@@ -95,7 +109,7 @@ test("unfinished code doesn't hang or throw", () => {
     scanSymbols(source.slice(0, i), "java");
     scanSymbols(source.slice(0, i), "c");
   }
-  assert.deepEqual(flat(scanSymbols("} int x; struct s { int y;", "c")), ["Variable x", "Struct s", "Field s.y"]);
+  assert.deepEqual(flat(scan("} int x; struct s { int y;", "c")), ["Variable x", "Struct s", "Field s.y"]);
 });
 
 test("C++: namespaces, classes, templates and members defined outside their class", () => {
@@ -131,7 +145,7 @@ Hero::Hero(int hp) : Base(hp), hp_{hp} { }
 Hero::~Hero() { }
 std::unique_ptr<Hero> makeHero() { return {}; }
 auto twice = [](int a) { return a * 2; };`;
-  assert.deepEqual(flat(scanSymbols(source, "cpp")), [
+  assert.deepEqual(flat(scan(source, "cpp")), [
     "Macro SPEED", "Type Id",
     "Enum State", "EnumMember State.Idle", "EnumMember State.Run",
     "Class Pool", "Constructor Pool.Pool", "Constructor Pool.Pool", "Constructor Pool.Pool",
@@ -155,7 +169,7 @@ public:
   UFUNCTION(BlueprintCallable)
   void Heal(float Amount);
 };`;
-  assert.deepEqual(flat(scanSymbols(source, "cpp")), [
+  assert.deepEqual(flat(scan(source, "cpp")), [
     "Enum EMood", "EnumMember EMood.Calm", "EnumMember EMood.Angry",
     "Class AHero", "Constructor AHero.AHero", "Field AHero.Health", "Method AHero.Heal",
   ]);
@@ -177,7 +191,7 @@ public:
   UPROPERTY()
   TObjectPtr<UStaticMeshComponent> Mesh;
 };`;
-  assert.deepEqual(flat(scanSymbols(source, "cpp")), [
+  assert.deepEqual(flat(scan(source, "cpp")), [
     "Type FOnDone", "Type FOnHit", "Type FGetScores",
     "Class AHero", "Type AHero.FJumped", "Field AHero.OnHit", "Field AHero.Mesh",
   ]);
@@ -217,7 +231,7 @@ namespace Game.Units {
   public record Point(int X, int Y);
   public readonly record struct Size(int W) { public int Area() => W; }
 }`;
-  assert.deepEqual(flat(scanSymbols(source, "csharp")), [
+  assert.deepEqual(flat(scan(source, "csharp")), [
     "Delegate Hit",
     "Class Hero", "Field Hero.health", "Field Hero.armor", "Field Hero.bag", "Field Hero.cell", "Event Hero.OnHit",
     "Property Hero.Health", "Property Hero.IsDead", "Property Hero.Path", "Property Hero.Raw",
@@ -236,7 +250,7 @@ var player = new Player { Name = "A" };
 Console.WriteLine("Hello");
 if (player != null) { Run(); }
 class Player { public string Name; }`;
-  assert.deepEqual(flat(scanSymbols(source, "csharp")), ["Class Player", "Field Player.Name"]);
+  assert.deepEqual(flat(scan(source, "csharp")), ["Class Player", "Field Player.Name"]);
 });
 
 test("GDScript: declarations and inner classes, but nothing in function bodies", () => {
@@ -280,7 +294,7 @@ func _ready() -> void:
 	var hidden = """
 func fake():
 """`;
-  assert.deepEqual(flat(scanSymbols(source, "gdscript")), [
+  assert.deepEqual(flat(scan(source, "gdscript")), [
     "Class Hero", "Signal died", "Enum State", "EnumMember State.IDLE", "EnumMember State.RUN",
     "EnumMember LEFT", "EnumMember RIGHT", "Constant SPEED", "Variable health", "Variable power", "Variable sprite",
     "Variable score", "Variable items", "Function make",
@@ -308,7 +322,7 @@ local function helper() end
 function love.update(dt) end
 print("x")
 score = 5`;
-  assert.deepEqual(flat(scanSymbols(source, "lua")), [
+  assert.deepEqual(flat(scan(source, "lua")), [
     "Variable Player", "Field Player.__index", "Method Player.new", "Method Player.jump",
     "Variable a", "Variable b", "Variable score", "Function helper", "Table love", "Method love.update",
   ]);
@@ -319,7 +333,7 @@ test("Lua: Luau types and if expressions", () => {
 export type Point = { x: number }
 local size: number, name: string? = if big then 2 else 1, "n"
 local after = 1`;
-  assert.deepEqual(flat(scanSymbols(source, "lua")), ["Type Point", "Variable size", "Variable name", "Variable after"]);
+  assert.deepEqual(flat(scan(source, "lua")), ["Type Point", "Variable size", "Variable name", "Variable after"]);
 });
 
 test("Python: classes, functions, module variables and fields set on self, but no locals", () => {
@@ -374,7 +388,7 @@ try:
 finally: pass
 if __name__ == "__main__":
     hidden = 1`;
-  assert.deepEqual(flat(scanSymbols(source, "python")), [
+  assert.deepEqual(flat(scan(source, "python")), [
     "Constant MAX_SPEED", "Variable first", "Variable second", "Variable count", "Variable later", "Variable items", "Type Pair",
     "Function load", "Enum State", "EnumMember State.IDLE", "EnumMember State.RUN",
     "Class Hero", "Field Hero.lives", "Constructor Hero.__init__", "Field Hero.x", "Field Hero.y", "Field Hero.a", "Field Hero.b",
@@ -390,4 +404,16 @@ test("unfinished code doesn't hang or throw in any language", () => {
       scanSymbols(source.slice(i), language);
     }
   }
+});
+
+test("lines are counted through comments, long strings and continued lines", () => {
+  const line = (source: string, language: ScannableLanguage, name: string) =>
+    scan(source, language).flatMap((s) => [s, ...(s.children ?? [])]).find((s) => s.name === name)?.line;
+
+  const c = "/* one\ntwo */\n#define BIG(a) \\\n  (a)\n#define NEXT 1 /* a\nb */\r\nint used(void) { return after(); }\nint after(void);";
+  assert.deepEqual(["BIG", "NEXT", "used", "after"].map((name) => line(c, "c", name)), [2, 4, 6, 7]);
+  assert.equal(line('var a = @"x\ny";\nclass Hero {\n  int hp;\n}', "csharp", "hp"), 3);
+  assert.equal(line("--[[ a\nb ]]\nlocal s = [[\nx\n]]\nfunction run() end", "lua", "run"), 5);
+  assert.equal(line('var s = """\nx\n"""\nvar t = 1 + \\\n  2\nenum Kind {\n  A,\n  B,\n}\nfunc run():\n  pass', "gdscript", "B"), 7);
+  assert.equal(line('"""a\nb"""\nx = [\n  1,\n]\ndef run():\n  pass', "python", "run"), 5);
 });

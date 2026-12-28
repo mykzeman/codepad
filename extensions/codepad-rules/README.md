@@ -20,6 +20,8 @@ defines:
   (variable, function, struct/class, ...), each with optional modifier
   groups (storage class, visibility, ...) and a declaration template built
   from the wizard's selections.
+- **`autoDeclare`** (optional) — what gets filled in when a declaration's
+  keyword is typed, such as `var `: the name to type over, then the rest.
 - **`imports`** — the import/include statement format, where it gets
   inserted, and the browsable standard-library index for the module
   reference editor.

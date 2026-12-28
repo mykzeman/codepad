@@ -2,7 +2,9 @@ import * as vscode from "vscode";
 import { registerKeyboardPanel, openKeyboardPanel } from "./keyboardPanel";
 import { registerSymbolMakerPanel, openSymbolMakerPanel } from "./symbolMakerPanel";
 import { loadSymbolRegistry } from "./symbolRegistry";
-import { collectFileSymbolsCommand } from "./collectSymbolsCommand";
+import { collectFileSymbolsCommand, collectSavedSymbols } from "./collectSymbolsCommand";
+import { registerAutoDeclare } from "./autoDeclare";
+import { registerSymbolsView } from "./symbolsView";
 import { insertSymbolReferenceCommand } from "./symbolReferenceCommand";
 import { startKotlinLanguageClient, stopKotlinLanguageClient } from "./kotlinLanguageClient";
 import { insertModuleImportCommand } from "./moduleReferenceCommand";
@@ -14,6 +16,9 @@ export function activate(context: vscode.ExtensionContext): void {
   watchLanguagePacks(context);
   registerKeyboardPanel(context);
   registerSymbolMakerPanel(context);
+  registerSymbolsView(context);
+  registerAutoDeclare(context);
+  collectSavedSymbols(context);
   startKotlinLanguageClient(context);
 
   context.subscriptions.push(

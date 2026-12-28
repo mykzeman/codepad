@@ -1,5 +1,5 @@
 import type { FileSymbol } from "./references";
-import { joinedLines, LITERAL_OR_COMMENT } from "./scanGdscript";
+import { joinedLines } from "./scanGdscript";
 
 const NAME = String.raw`[\p{L}_][\p{L}\p{N}_]*`;
 const DEFINITION = new RegExp(String.raw`^(?:async[ \t]+)?(class|def)[ \t]+(${NAME})(.*)`, "u");
@@ -29,15 +29,13 @@ export function scanPython(text: string): FileSymbol[] {
   /** The class whose method the current line is in. */
   let methodOf: ClassScope | undefined;
 
-  for (const line of joinedLines(text.replace(LITERAL_OR_COMMENT, (match) => (match.startsWith("#") ? "" : "0")))) {
-    const code = line.trim();
-    const indent = line.length - line.trimStart().length;
+  for (const { code, indent, line } of joinedLines(text)) {
     if (code === "") {
       continue;
     }
     if (indent > bodyOf) {
       if (methodOf) {
-        addNew(methodOf.children, assignedNames(code, true), "Field");
+        addNew(methodOf.children, assignedNames(code, true), "Field", line);
       }
       continue;
     }
@@ -53,21 +51,21 @@ export function scanPython(text: string): FileSymbol[] {
     if (keyword === "class") {
       const isEnum = ENUM_BASE.test(/^[ \t]*(?:\[.*?\])?[ \t]*\((.*)\)/.exec(rest)?.[1] ?? "");
       const children: FileSymbol[] = [];
-      scope.push({ name, kind: isEnum ? "Enum" : "Class", children });
+      scope.push({ name, kind: isEnum ? "Enum" : "Class", line, children });
       classes.push({ indent, isEnum, children });
       bodyOf = Infinity;
     } else if (keyword === "def") {
       // A property's setter has the same name as its getter.
-      addNew(scope, [name], !owner ? "Function" : name === "__init__" ? "Constructor" : "Method");
+      addNew(scope, [name], !owner ? "Function" : name === "__init__" ? "Constructor" : "Method", line);
       methodOf = owner;
     } else {
       const alias = TYPE_ALIAS.exec(code)?.[1];
       if (alias !== undefined) {
-        addNew(scope, [alias], "Type");
+        addNew(scope, [alias], "Type", line);
       }
       for (const assigned of assignedNames(code, false)) {
         const isConstant = /^\p{Lu}[\p{Lu}\p{N}_]*$/u.test(assigned);
-        addNew(scope, [assigned], owner?.isEnum ? "EnumMember" : isConstant ? "Constant" : owner ? "Field" : "Variable");
+        addNew(scope, [assigned], owner?.isEnum ? "EnumMember" : isConstant ? "Constant" : owner ? "Field" : "Variable", line);
       }
     }
   }
@@ -84,10 +82,10 @@ function assignedNames(code: string, ofSelf: boolean): string[] {
 }
 
 /** Assigning to a name again doesn't declare it again. */
-function addNew(scope: FileSymbol[], names: readonly string[], kind: string): void {
+function addNew(scope: FileSymbol[], names: readonly string[], kind: string, line: number): void {
   for (const name of names) {
     if (!scope.some((symbol) => symbol.name === name)) {
-      scope.push({ name, kind });
+      scope.push({ name, kind, line });
     }
   }
 }
