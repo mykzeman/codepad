@@ -3,6 +3,7 @@
   "displayName": "Codepad",
   "description": "On-screen code-block keyboard, symbol maker, and module reference editor for coding without a keyboard.",
   "version": "0.0.1",
+  "license": "CC-BY-NC-SA-4.0",
   "publisher": "codepad",
   "private": true,
   "repository": {

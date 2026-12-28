@@ -1,6 +1,7 @@
 {
   "name": "@codepad/kotlin-language-server",
   "version": "0.0.1",
+  "license": "CC-BY-NC-SA-4.0",
   "private": true,
   "description": "Kotlin language server written from scratch for Codepad: error-tolerant lexer and parsers, served over LSP. Syntax errors, completion with imports, go to definition, find references, and symbols so far.",
   "main": "dist/index.js",

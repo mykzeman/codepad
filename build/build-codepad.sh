@@ -158,6 +158,18 @@ else
   cd ..
 fi
 
+# The installer shows this file, and the app comes with it. VSCodium's own
+# licence has to stay in it. It starts with a byte order mark, without which
+# the installer would garble the quotation marks.
+{
+  printf '\xEF\xBB\xBF'
+  echo "Codepad is built on VSCodium and Visual Studio Code. Codepad's own work, copyright (c) 2026 mykzeman, is under the first licence below. VSCodium and Visual Studio Code are under the second. Help > Credits in Codepad names the other work in it."
+  printf '\n----------------------------------------\n\n'
+  cat "${SCRIPT_DIR}/../LICENSE"
+  printf '\n----------------------------------------\n\n'
+  git show HEAD:LICENSE
+} > LICENSE
+
 # Regenerates the .exe icon, Start Menu/taskbar tiles, and the empty-editor
 # "letterpress" watermark (light/dark/hcLight/hcDark) from
 # build/icons/stable/codium_cnl.svg, so build.sh's own packaging step (which

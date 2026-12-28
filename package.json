@@ -2,6 +2,7 @@
   "name": "codepad",
   "private": true,
   "version": "0.0.0",
+  "license": "CC-BY-NC-SA-4.0",
   "description": "An accessible IDE, forked from VSCodium, built for physically disabled developers to write code without a physical or on-screen keyboard.",
   "workspaces": [
     "extensions/*"

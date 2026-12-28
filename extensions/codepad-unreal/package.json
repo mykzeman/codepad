@@ -3,6 +3,7 @@
   "displayName": "Codepad for Unreal Engine",
   "description": "Unreal Engine code blocks, symbols, headers and a starter project for Codepad.",
   "version": "0.0.1",
+  "license": "CC-BY-NC-SA-4.0",
   "publisher": "codepad",
   "private": true,
   "repository": {

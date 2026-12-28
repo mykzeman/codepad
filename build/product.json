@@ -28,6 +28,7 @@
   "documentationUrl": "https://github.com/mykzeman/codepad#readme",
   "reportIssueUrl": "https://github.com/mykzeman/codepad/issues/new",
   "requestFeatureUrl": "https://github.com/mykzeman/codepad/issues/new",
+  "licenseName": "CC-BY-NC-SA-4.0",
   "licenseUrl": "https://github.com/mykzeman/codepad/blob/master/extensions/codepad-vscode-extension/CREDITS.md",
   "releaseNotesUrl": "",
   "introductoryVideosUrl": "",

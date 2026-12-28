@@ -1,6 +1,7 @@
 {
   "name": "@codepad/onscreen-keyboard",
   "version": "0.0.1",
+  "license": "CC-BY-NC-SA-4.0",
   "private": true,
   "description": "On-screen code-block keyboard: key/layout data model, rule-set-driven Blocks panel, and word prediction. Ported from the standalone WPF overlay's design, adapted to insert through an editor API instead of synthetic keystrokes.",
   "main": "dist/index.js",

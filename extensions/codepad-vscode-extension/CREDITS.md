@@ -17,6 +17,22 @@ Google, used under the Apache License 2.0. The licence is in
 [`icons/LICENSE.txt`](icons/LICENSE.txt). Google doesn't endorse Codepad
 either.
 
+The declarations of the Kotlin standard library, which Kotlin suggestions come
+from, are by JetBrains and the Kotlin contributors, also under the Apache
+License 2.0. The files are in `dist/kotlin-stdlib`. The other libraries that
+Codepad uses, with their licences, are listed in
+`dist/THIRD-PARTY-LICENSES.txt`.
+
+## Licence for Codepad
+
+Copyright (c) 2026 mykzeman. Codepad's own work is licensed under
+[Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International](https://creativecommons.org/licenses/by-nc-sa/4.0/)
+(CC BY-NC-SA 4.0). In short, you may share and change it if you give credit,
+don't use it commercially, and share your version under the same licence.
+
+That licence doesn't cover the other people's work named on this page. Each
+part keeps its own licence.
+
 ## Licence for VSCodium and Visual Studio Code
 
 ```text

@@ -52,5 +52,5 @@ bundle() {
   echo "Added ${target_dir}"
 }
 
-bundle codepad-vscode-extension codepad package.json dist/extension.js dist/kotlinServer.js icons/material-symbols.woff2
+bundle codepad-vscode-extension codepad package.json dist/extension.js dist/kotlinServer.js dist/THIRD-PARTY-LICENSES.txt icons/material-symbols.woff2
 bundle codepad-unreal codepad-unreal package.json unreal.json

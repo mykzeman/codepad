@@ -1,6 +1,7 @@
 {
   "name": "@codepad/symbol-maker",
   "version": "0.0.1",
+  "license": "CC-BY-NC-SA-4.0",
   "private": true,
   "description": "Wizard logic and registry for creating variables/functions/classes without typing: pick modifiers and a type from codepad-rules, name via the on-screen keyboard's predictive list, and register the symbol for later click-to-reference.",
   "main": "dist/index.js",
