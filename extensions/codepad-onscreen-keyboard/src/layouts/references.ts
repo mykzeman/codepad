@@ -17,4 +17,5 @@ export const REFERENCE_ROWS: readonly (readonly KeyDefinition[])[] = [
     commandKey("goBack", "Go back", "workbench.action.navigateBack", undefined, 5),
     commandKey("rememberNames", "Remember names", "codepad.collectFileSymbols", undefined, 5),
   ],
+  [commandKey("analyseSymbols", "Analyse all symbols", "codepad.analyseSymbols", undefined, 5)],
 ];

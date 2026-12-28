@@ -169,6 +169,16 @@
       "template": "namespace {name} {\n\n$0\n\n}"
     }
   ],
+  "autoDeclare": {
+    "modifiers": ["static", "const", "constexpr", "inline", "virtual", "explicit", "extern"],
+    "declarations": [
+      { "keywords": ["int", "char", "float", "double", "long", "short", "bool", "size_t", "string", "std::string"], "template": "${1:name};$0" },
+      { "keywords": ["auto"], "template": "${1:name} = $0;" },
+      { "keywords": ["void"], "template": "${1:name}($2) {\n    $0\n}" },
+      { "keywords": ["class", "struct", "enum", "enum class", "union"], "template": "${1:Name} {\n    $0\n};" },
+      { "keywords": ["namespace"], "template": "${1:name} {\n    $0\n}" }
+    ]
+  },
   "imports": {
     "statementTemplate": "#include <{path}>",
     "insertPosition": "top-of-file",

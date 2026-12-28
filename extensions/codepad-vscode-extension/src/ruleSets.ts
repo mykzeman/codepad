@@ -11,7 +11,7 @@ import kotlinRules from "../../codepad-rules/kotlin.json";
 import luaRules from "../../codepad-rules/lua.json";
 import pythonRules from "../../codepad-rules/python.json";
 import type { RuleSetWithBlocks, RuleSetWithOperators } from "@codepad/onscreen-keyboard";
-import type { RuleSetSymbolKind } from "@codepad/symbol-maker";
+import type { RuleSetAutoDeclare, RuleSetSymbolKind } from "@codepad/symbol-maker";
 import type { RuleSetImports } from "@codepad/module-reference";
 
 /** The full shape of one codepad-rules language file, as bundled at build time via esbuild's JSON loader. */
@@ -19,6 +19,7 @@ export interface RuleSet extends RuleSetWithBlocks, RuleSetWithOperators {
   readonly languageId: string;
   readonly displayName: string;
   readonly symbolKinds: readonly RuleSetSymbolKind[];
+  readonly autoDeclare?: RuleSetAutoDeclare;
   readonly imports: RuleSetImports;
 }
 

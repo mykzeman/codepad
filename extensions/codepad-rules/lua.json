@@ -126,6 +126,12 @@
       "template": "local {name} = {}\n{name}.__index = {name}\n\nfunction {name}.new()\n    local self = setmetatable({}, {name})\n    $0\n    return self\nend"
     }
   ],
+  "autoDeclare": {
+    "declarations": [
+      { "keywords": ["local"], "template": "${1:name} = $0" },
+      { "keywords": ["function", "local function"], "template": "${1:name}($2)\n    $0\nend" }
+    ]
+  },
   "imports": {
     "statementTemplate": "local {name} = require(\"{path}\")",
     "insertPosition": "top-of-file",

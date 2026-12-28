@@ -1,5 +1,5 @@
 import * as vscode from "vscode";
-import { SymbolRegistry, type CollectedSymbol, type NewSymbol, type RegisteredSymbol } from "@codepad/symbol-maker";
+import { SymbolRegistry, type CollectedFile, type CollectedSymbol, type NewSymbol, type RegisteredSymbol } from "@codepad/symbol-maker";
 
 const STORAGE_KEY = "codepad.symbols";
 
@@ -19,6 +19,24 @@ export function registerSymbol(symbol: NewSymbol): void {
 
 export function collectFileSymbols(document: vscode.TextDocument, symbols: readonly CollectedSymbol[]): void {
   registry.collectFile({ scope: document.uri.fsPath, languageId: document.languageId }, symbols, document.getText());
+  save();
+}
+
+/** Records what a whole project's files declare, and forgets files that were deleted. */
+export async function collectProjectSymbols(files: readonly CollectedFile[]): Promise<void> {
+  const read = new Set(files.map((file) => file.scope));
+  const others = new Map(registry.all().filter((s) => !read.has(s.scope)).map((s) => [s.scope, s.languageId]));
+  const deleted: CollectedFile[] = [];
+  for (const [scope, languageId] of others) {
+    const isGone = await vscode.workspace.fs.stat(vscode.Uri.file(scope)).then(
+      () => false,
+      (error: unknown) => error instanceof vscode.FileSystemError && error.code === "FileNotFound",
+    );
+    if (isGone) {
+      deleted.push({ scope, languageId, symbols: [], text: "" });
+    }
+  }
+  registry.collectFiles([...files, ...deleted]);
   save();
 }
 

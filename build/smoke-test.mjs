@@ -72,6 +72,9 @@ try {
   await window.locator(".monaco-editor .view-line", { hasText: /^\s*val$/ }).first().waitFor();
   // Only the Kotlin language server knows what can follow.
   await keyboard.locator("button.suggestion").first().waitFor();
+  // A keyword and a space fill in the rest.
+  await keyboard.locator('button.key[title="space"]').click();
+  await window.locator(".monaco-editor .view-line", { hasText: /^\s*val\sname\s=/ }).first().waitFor();
 
   // The Unreal blocks come from an extension of their own.
   assert.equal(await keyboard.getByText("Unreal", { exact: true }).count(), 0);
@@ -86,7 +89,22 @@ try {
   await keyboard.getByText("Unreal", { exact: true }).click();
   await keyboard.getByRole("button", { name: "Log", exact: true }).click();
   await window.locator(".monaco-editor .view-line", { hasText: "UE_LOG" }).first().waitFor();
-  console.log("Codepad started, and the on-screen keyboard, Kotlin support, word prediction and Unreal blocks work.");
+
+  // Every symbol in the project, found with one button.
+  await window.locator('.activitybar [aria-label*="Symbols"]').first().click();
+  let symbols;
+  for (let tries = 0; !symbols && tries < 60; tries++) {
+    for (const frame of window.frames()) {
+      if ((await frame.locator("#analyse").count().catch(() => 0)) > 0) {
+        symbols = frame;
+      }
+    }
+    await window.waitForTimeout(500);
+  }
+  assert.ok(symbols, "the symbols list didn't open");
+  await symbols.locator("#analyse").click();
+  await symbols.locator(".row", { hasText: "main" }).first().waitFor();
+  console.log("Codepad started, and the on-screen keyboard, Kotlin support, word prediction, Unreal blocks and the symbols list work.");
 } finally {
   await window.screenshot({ path: join(screenshotDir, "codepad.png") });
   await app.close();

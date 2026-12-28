@@ -1,5 +1,6 @@
 import * as vscode from "vscode";
 import {
+  isProse,
   learnWord,
   pickSuggestions,
   predictWords,
@@ -7,7 +8,9 @@ import {
   type LearnedWords,
   type SuggestionCandidate,
 } from "@codepad/onscreen-keyboard";
+import { ownSymbols } from "./fileSymbols";
 import { ruleSetForLanguage } from "./ruleSets";
+import { projectSymbols } from "./symbolRegistry";
 
 const MAX_SUGGESTIONS = 6;
 const REFRESH_DELAY_MS = 100;
@@ -199,7 +202,9 @@ function isCurrent({ editor, version, position }: Offer): boolean {
 function predictedCandidates(document: vscode.TextDocument, before: string, learned: LearnedWords): Candidate[] {
   const text = document.getText(new vscode.Range(new vscode.Position(0, 0), document.positionAt(MAX_TEXT_LENGTH)));
   const words = predictWords({ languageId: document.languageId, before, text, learned, limit: MAX_SUGGESTIONS });
-  return words.map((label, index) => ({
+  const symbols = symbolCandidates(document, before, text);
+  const known = new Set(symbols.map(({ label }) => label));
+  const candidates = words.filter((word) => !known.has(word)).map((label, index) => ({
     item: new vscode.CompletionItem(label, vscode.CompletionItemKind.Text),
     label,
     sortText: `\uffff${index}`, // Behind what a language server knows.
@@ -207,6 +212,34 @@ function predictedCandidates(document: vscode.TextDocument, before: string, lear
     typed: wordBefore(before),
     isPlainWord: true,
   }));
+  return [...symbols, ...candidates];
+}
+
+/** The project's own names that start with what's being typed: first this file's, then the other files'. */
+function symbolCandidates(document: vscode.TextDocument, before: string, text: string): Candidate[] {
+  const typed = wordBefore(before);
+  if (!typed || isProse(document.languageId, before)) {
+    return [];
+  }
+  const details = new Map<string, string>();
+  const add = (name: string, detail: string) => {
+    if (name !== typed && name.toLowerCase().startsWith(typed.toLowerCase()) && !details.has(name)) {
+      details.set(name, detail);
+    }
+  };
+  for (const { name, kind } of ownSymbols(document, text)) {
+    add(name, kind);
+  }
+  for (const { name, kindId, scope } of projectSymbols(document)) {
+    if (scope !== document.uri.fsPath) {
+      add(name, `${kindId} in ${vscode.workspace.asRelativePath(scope)}`);
+    }
+  }
+  return [...details].slice(0, MAX_SUGGESTIONS).map(([label, detail], index) => {
+    const item = new vscode.CompletionItem(label, vscode.CompletionItemKind.Reference);
+    item.detail = detail;
+    return { item, label, sortText: `\ufffe${index}`, insertText: label, typed, isPlainWord: true };
+  });
 }
 
 function toCandidate(item: vscode.CompletionItem, document: vscode.TextDocument, position: vscode.Position): Candidate {

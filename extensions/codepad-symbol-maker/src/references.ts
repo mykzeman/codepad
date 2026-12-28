@@ -6,6 +6,8 @@ export interface FileSymbol {
   /** Display name of the kind, e.g. "Function". */
   readonly kind: string;
   readonly detail?: string;
+  /** The line its name is on, counting from 0. */
+  readonly line?: number;
   readonly children?: readonly FileSymbol[];
 }
 

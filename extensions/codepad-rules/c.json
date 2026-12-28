@@ -91,6 +91,14 @@
       "template": "struct {name} {\n    $0\n};"
     }
   ],
+  "autoDeclare": {
+    "modifiers": ["static", "const", "extern", "inline"],
+    "declarations": [
+      { "keywords": ["int", "char", "float", "double", "long", "short", "bool", "size_t"], "template": "${1:name};$0" },
+      { "keywords": ["void"], "template": "${1:name}($2) {\n    $0\n}" },
+      { "keywords": ["struct", "enum", "union"], "template": "${1:Name} {\n    $0\n};" }
+    ]
+  },
   "imports": {
     "statementTemplate": "#include <{path}>",
     "insertPosition": "top-of-file",
