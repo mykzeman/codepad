@@ -164,6 +164,9 @@ fi
 {
   printf '\xEF\xBB\xBF'
   echo "Codepad is built on VSCodium and Visual Studio Code. Codepad's own work, copyright (c) 2026 mykzeman, is under the first licence below. VSCodium and Visual Studio Code are under the second. Help > Credits in Codepad names the other work in it."
+  echo
+  # The same permission as in README.md and CREDITS.md.
+  echo "You may also use Codepad at work. On top of its licence, anyone may install, use and adapt Codepad for their own work, including at a paid job and to make things that they sell. Employers may do so for their staff. What you make with Codepad is yours. Selling Codepad itself, or a changed version of it, is still not allowed."
   printf '\n----------------------------------------\n\n'
   cat "${SCRIPT_DIR}/../LICENSE"
   printf '\n----------------------------------------\n\n'

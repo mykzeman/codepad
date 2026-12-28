@@ -30,6 +30,12 @@ Copyright (c) 2026 mykzeman. Codepad's own work is licensed under
 (CC BY-NC-SA 4.0). In short, you may share and change it if you give credit,
 don't use it commercially, and share your version under the same licence.
 
+**You may also use Codepad at work.** On top of that licence, anyone may
+install, use and adapt Codepad for their own work, including at a paid job and
+to make things that they sell. Employers may do so for their staff. What you
+make with Codepad is yours. Selling Codepad itself, or a changed version of
+it, is still not allowed.
+
 That licence doesn't cover the other people's work named on this page. Each
 part keeps its own licence.
 
