@@ -45,6 +45,9 @@ execFileSync(setup, ["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/MERGETA
 const folder = join(local, "Programs", "Codepad");
 const productFile = join(folder, "resources", "app", "product.json");
 const product = JSON.parse(readFileSync(productFile, "utf8"));
+// VSCodium's own feed would replace Codepad with VSCodium.
+assert.match(product.updateUrl, /^https:\/\/raw\.githubusercontent\.com\/mykzeman\/codepad\//);
+assert.match(product.downloadUrl, /^https:\/\/github\.com\/mykzeman\/codepad\//);
 const { version } = JSON.parse(readFileSync(join(folder, "resources", "app", "package.json"), "utf8"));
 const newer = version.replace(/^(\d+\.\d+\.)(\d+).*/, (_, start, patch) => `${start}${Number(patch) + 1}`);
 
