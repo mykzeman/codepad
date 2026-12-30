@@ -44,6 +44,20 @@ An update is only offered if `productVersion` is higher than the installed
 version. People can ask for a wait, in hours after `timestamp`, with the
 `update.minReleaseAge` setting.
 
+## Test copies
+
+A pull request with the label `testers` offers each build that passes to
+people with a test copy, before it is merged. A test copy is installed once,
+from a [release](https://github.com/mykzeman/codepad/releases) marked
+"Pre-release", and updates itself from then on. Those files are public, like
+everything in this repo, but nobody with an ordinary copy is offered them.
+
+Test copies read the same kind of `latest.json`, from the `test-updates`
+branch. The first release after that is offered to them too, and makes them
+ordinary copies. Take the label off to stop making test versions.
+
+Everything but a release says inside the app that it is a development build.
+
 ## Withdrawing a bad release
 
 Put `{}` back in `user/latest.json` on `master`. Nobody is offered it from

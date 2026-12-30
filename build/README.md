@@ -145,8 +145,8 @@ an AI extension is installed, and that one then works, and
 installer is under "Artifacts" on the run's page.
 
 On `master`, a build that passes is released and offered to everyone who has
-Codepad: see [`updates/`](../updates). Releases are numbered by
-[`next-version.sh`](next-version.sh).
+Codepad: see [`updates/`](../updates), which also explains test versions.
+Both are numbered by [`next-version.sh`](next-version.sh).
 
 It uses the VSCodium version in [`vscodium.json`](vscodium.json).
 [`vscodium-update.yml`](../.github/workflows/vscodium-update.yml) looks for a

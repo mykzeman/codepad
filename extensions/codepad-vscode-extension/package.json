@@ -215,6 +215,7 @@
     },
     "configurationDefaults": {
       "security.workspace.trust.enabled": false,
+      "files.autoSave": "onWindowChange",
       "files.readonlyInclude": {
         "**/dist/kotlin-stdlib/*.kt": true
       },

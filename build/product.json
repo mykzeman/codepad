@@ -37,6 +37,7 @@
   "keyboardShortcutsUrlWin": "",
   "keyboardShortcutsUrlLinux": "",
   "keyboardShortcutsUrlMac": "",
+  "codepadDevelopmentBuild": true,
   "updateUrl": "https://raw.githubusercontent.com/mykzeman/codepad/master/updates",
   "downloadUrl": "https://github.com/mykzeman/codepad/releases"
 }

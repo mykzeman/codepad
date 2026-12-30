@@ -1,5 +1,6 @@
 # Builds Codepad for Windows and tries it out. On master, what passes is
-# released and offered to everyone who has Codepad: see updates/README.md.
+# released and offered to everyone who has Codepad. For a pull request with
+# the label "testers", it is offered to test copies: see updates/README.md.
 name: Windows build
 
 on:
@@ -29,6 +30,14 @@ concurrency:
   # the newest of it is released next.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+env:
+  # Who gets this build: "release" is everyone, "test" is test copies.
+  CHANNEL: >-
+    ${{ github.ref == 'refs/heads/master' && 'release'
+    || contains(github.event.pull_request.labels.*.name, 'testers')
+    && github.event.pull_request.head.repo.full_name == github.repository && 'test'
+    || '' }}
+
 defaults:
   run:
     shell: bash
@@ -38,6 +47,7 @@ jobs:
     runs-on: windows-2022
     timeout-minutes: 240
     outputs:
+      channel: ${{ env.CHANNEL }}
       release-version: ${{ steps.version.outputs.RELEASE_VERSION }}
       source-version: ${{ steps.version.outputs.BUILD_SOURCEVERSION }}
       vscodium-tag: ${{ steps.vscodium.outputs.tag }}
@@ -68,9 +78,9 @@ jobs:
           echo "commit=$(git rev-parse HEAD)" >> "${GITHUB_OUTPUT}"
 
       - name: Number the release
-        if: github.ref == 'refs/heads/master'
+        if: env.CHANNEL != ''
         run: |
-          version=$(git ls-remote --tags "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}.git" | bash build/next-version.sh "$(jq -r .tag /d/codepad-vscodium/upstream/stable.json)")
+          version=$(git ls-remote --tags "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}.git" | bash build/next-version.sh "$(jq -r .tag /d/codepad-vscodium/upstream/stable.json)" "${CHANNEL}")
           echo "RELEASE_VERSION=${version}" | tee -a "${GITHUB_ENV}"
 
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
@@ -89,6 +99,19 @@ jobs:
 
       - name: Test
         run: npm run build && npm test
+
+      - name: Leave out the development build warning
+        if: env.CHANNEL == 'release'
+        run: |
+          jq 'del(.codepadDevelopmentBuild)' build/product.json > "${RUNNER_TEMP}/product.json"
+          mv "${RUNNER_TEMP}/product.json" build/product.json
+
+      - name: Get updates for testers
+        if: env.CHANNEL == 'test'
+        run: |
+          jq '.updateUrl |= sub("/master/"; "/test-updates/")' build/product.json > "${RUNNER_TEMP}/product.json"
+          grep -F '/codepad/test-updates/updates"' "${RUNNER_TEMP}/product.json"
+          mv "${RUNNER_TEMP}/product.json" build/product.json
 
       - name: Build Codepad and its installer
         env:
@@ -189,7 +212,7 @@ jobs:
           path: C:\codepad-update\screenshots
 
   release:
-    if: github.ref == 'refs/heads/master'
+    if: needs.build.outputs.channel != ''
     needs: [build, try-it, try-update]
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -206,11 +229,12 @@ jobs:
       - name: Release Codepad
         env:
           GH_TOKEN: ${{ github.token }}
+          COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
           RELEASE_VERSION: ${{ needs.build.outputs.release-version }}
           BUILD_SOURCEVERSION: ${{ needs.build.outputs.source-version }}
           VSCODIUM_TAG: ${{ needs.build.outputs.vscodium-tag }}
           VSCODIUM_COMMIT: ${{ needs.build.outputs.vscodium-commit }}
-        run: build/publish-release.sh installer/*.exe
+        run: build/publish-release.sh installer/*.exe "${CHANNEL}"
 
   # Codepad stays on the version it has. The next try is after the issue is
   # closed, or when VSCodium has another release.

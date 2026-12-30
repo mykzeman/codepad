@@ -10,6 +10,9 @@ here.
   command) since a physically disabled user may not be able to drive the
   keyboard-driven command palette to trigger lazy activation in the first
   place; registers the commands below.
+- **`developmentBuild.ts`** — warns that this isn't a release, in a notice once
+  for each version and always in the status bar. `codepadDevelopmentBuild` in
+  `build/product.json` turns it on, and the build turns it off for a release.
 - **`keyboardPanel.ts`** — `codepad.openKeyboard` shows the Keyboard tab of the
   bottom panel, next to the terminal: a webview view with
   QWERTY/Blocks/Math/Misc/References from `@codepad/onscreen-keyboard`, with Blocks
