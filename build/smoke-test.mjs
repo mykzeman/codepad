@@ -17,6 +17,7 @@ mkdirSync(project);
 const file = join(project, "Main.kt");
 writeFileSync(file, 'fun main() {\n    println("hi")\n}\n');
 writeFileSync(join(project, "Hero.cpp"), "\n");
+writeFileSync(join(project, "index.html"), "<title>Live page</title>\n<h1>hi</h1>\n");
 
 const env = { ...process.env };
 delete env.NODE_OPTIONS;
@@ -107,6 +108,29 @@ try {
     delete document.hasFocus;
   });
 
+  // The live browser shows what's typed without saving it.
+  const pageText = () =>
+    app.evaluate(async ({ webContents }) => {
+      const page = webContents.getAllWebContents().find((each) => each.getURL().startsWith("http://live-"));
+      return page?.executeJavaScript("document.body?.innerText.trim()");
+    });
+  const pageShows = async (text) => {
+    let shown;
+    for (let tries = 0; shown !== text && tries < 60; tries++) {
+      await window.waitForTimeout(500);
+      shown = await pageText().catch(() => undefined); // It may be reloading.
+    }
+    assert.equal(shown, text, "the live browser doesn't show the page");
+  };
+  await window.locator(".explorer-folders-view .monaco-list-row", { hasText: "index.html" }).click();
+  await window.locator('.editor-actions [aria-label*="Open Live Browser"]').first().click();
+  await pageShows("hi");
+  await keyboard.getByRole("button", { name: "x", exact: true }).first().click();
+  await pageShows("x\nhi");
+  const pageTab = window.locator(".tab", { hasText: "Live page" });
+  await pageTab.click({ button: "middle" });
+  await pageTab.waitFor({ state: "detached" });
+
   // Game engines are extensions of their own, which stay out of the way until the user picks them.
   assert.equal(await keyboard.getByText("Unreal", { exact: true }).count(), 0);
   await window.locator(".explorer-folders-view .monaco-list-row", { hasText: "Hero.cpp" }).click();
@@ -150,7 +174,7 @@ try {
   const terminal = window.locator(".editor-instance .terminal-wrapper");
   await terminal.first().waitFor();
   await keyboard.locator("button.suggestion", { hasText: /^ls$/ }).first().waitFor();
-  console.log("Codepad started, and the on-screen keyboard, Kotlin support, word prediction, game engines, console, symbols list and autosave work.");
+  console.log("Codepad started, and the on-screen keyboard, Kotlin support, word prediction, live browser, game engines, console, symbols list and autosave work.");
 } finally {
   await window.screenshot({ path: join(screenshotDir, "codepad.png") });
   await app.close();

@@ -100,7 +100,7 @@ index 4794c30c..c2f7fd7d 100644
  MenuRegistry.appendMenuItem(MenuId.MenubarMainMenu, {
  	submenu: MenuId.MenubarGoMenu,
  	title: {
-@@ -87,3 +108,92 @@ MenuRegistry.appendMenuItem(MenuId.MenubarMainMenu, {
+@@ -87,3 +108,101 @@ MenuRegistry.appendMenuItem(MenuId.MenubarMainMenu, {
  	when: IsMacNativeContext,
  	order: 9
  });
@@ -190,6 +190,15 @@ index 4794c30c..c2f7fd7d 100644
 +	command: {
 +		id: 'codepad.chooseGameEngines',
 +		title: localize({ key: 'miChooseGameEngines', comment: ['&& denotes a mnemonic'] }, "Game &&Engines...")
++	},
++	order: 1
++});
++
++MenuRegistry.appendMenuItem(MenuId.MenubarToolsMenu, {
++	group: '3_browser',
++	command: {
++		id: 'codepad.openLiveBrowser',
++		title: localize({ key: 'miOpenLiveBrowser', comment: ['&& denotes a mnemonic'] }, "Live &&Browser")
 +	},
 +	order: 1
 +});

@@ -5,6 +5,7 @@ import { loadSymbolRegistry } from "./symbolRegistry";
 import { collectFileSymbolsCommand, collectSavedSymbols } from "./collectSymbolsCommand";
 import { warnAboutDevelopmentBuild } from "./developmentBuild";
 import { registerAutoDeclare } from "./autoDeclare";
+import { registerLiveBrowser } from "./liveBrowser";
 import { registerSymbolsView } from "./symbolsView";
 import { insertSymbolReferenceCommand } from "./symbolReferenceCommand";
 import { startKotlinLanguageClient, stopKotlinLanguageClient } from "./kotlinLanguageClient";
@@ -20,6 +21,7 @@ export function activate(context: vscode.ExtensionContext): void {
   registerSymbolsView(context);
   registerAutoDeclare(context);
   collectSavedSymbols(context);
+  registerLiveBrowser(context);
   startKotlinLanguageClient(context);
 
   context.subscriptions.push(
