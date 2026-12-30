@@ -19,13 +19,15 @@ on:
       - "package-lock.json"
       - "!**/*.md"
   pull_request:
+    types: [opened, synchronize, reopened, labeled]
     paths: *app
 
 permissions:
   contents: read
 
 concurrency:
-  group: windows-build-${{ github.ref }}
+  # Other labels than "testers" don't start a build, so they mustn't stop one.
+  group: windows-build-${{ github.event.action == 'labeled' && github.event.label.name != 'testers' && github.run_id || github.ref }}
   # A release that has started is finished first. If more is merged meanwhile,
   # the newest of it is released next.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -44,6 +46,7 @@ defaults:
 
 jobs:
   build:
+    if: github.event.action != 'labeled' || github.event.label.name == 'testers'
     runs-on: windows-2022
     timeout-minutes: 240
     outputs:

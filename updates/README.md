@@ -46,7 +46,7 @@ version. People can ask for a wait, in hours after `timestamp`, with the
 
 ## Test copies
 
-A pull request with the label `testers` offers each build that passes to
+Adding the label `testers` to a pull request offers each build that passes to
 people with a test copy, before it is merged. A test copy is installed once,
 from a [release](https://github.com/mykzeman/codepad/releases) marked
 "Pre-release", and updates itself from then on. Those files are public, like
