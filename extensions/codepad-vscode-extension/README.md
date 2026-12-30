@@ -65,6 +65,18 @@ here.
   it reads the languages Codepad knows itself, unless a language server for
   them answers, and asks the server for all others. What it finds also goes to
   the project's list, for Insert a name and the keyboard's suggestions.
+- **`liveBrowser.ts`** — `codepad.openLiveBrowser` shows a web page from the
+  project next to the code, and follows what's typed, saved or not (or only
+  what's saved, with `codepad.liveBrowser.refresh`). The page is a tab of the
+  editor's built-in browser, opened with its `browser` API. That API is a proposal,
+  which only extensions that come with the app may use, and it may change with
+  a new VS Code version: `browserTabs.d.ts` has the parts used here.
+  `liveServer.ts` gives the browser the files, on this computer only. The
+  address has a random name in it that every request must have, so that
+  websites and other programs can't read the project, and files that start with
+  a dot, such as `.env`, are never shown. Stylesheets change in place; anything
+  else reloads the page. A page that freezes, which half-typed loops easily
+  cause, gets a new tab.
 - **`autoDeclare.ts`** — typing a keyword and a space at the start of a line,
   such as `var `, fills in the rest of the declaration with its name selected,
   on any keyboard. Typing on by hand replaces what was filled in. Turned off
@@ -116,7 +128,8 @@ manifest: VS Code has no way for an extension to add to the menu bar, so
 Restricted Mode, which a new user's first folder may open in. Without it the
 keyboard is missing, and so is the only way some people have to go on. It's
 safe because the extension only reads and edits files, and never runs code
-from the folder. Keep it that way, or limit what runs in untrusted folders.
+from the folder. (The live browser runs a page's scripts, but only when asked
+to open it, and inside the browser like any website.) Keep it that way, or limit what runs in untrusted folders.
 
 ## How it gets into the app
 

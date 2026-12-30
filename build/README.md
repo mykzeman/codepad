@@ -201,6 +201,9 @@ copy.
   "agents" window. They come back by themselves while an extension that adds a
   chat model or assistant is installed. It goes by names
   (`codepadBuiltInAI.ts`), so most of what a newer version adds is hidden too.
+- `patches/user/08-live-browser.patch` takes "Open in Integrated Browser" off
+  the editor's title bar, where Codepad's own Live Browser button is. The
+  other one only shows what's saved.
 - `patches/user/05-codepad-identity.patch` sets the default themes and
   layout, the credits, and the names in the installer and issue reporter.
 - The themes, the icons and the credits page are in

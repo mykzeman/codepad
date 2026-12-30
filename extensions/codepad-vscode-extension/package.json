@@ -15,6 +15,7 @@
   },
   "categories": ["Other"],
   "main": "./dist/extension.js",
+  "enabledApiProposals": ["browser"],
   "activationEvents": ["onStartupFinished"],
   "capabilities": {
     "untrustedWorkspaces": {
@@ -155,6 +156,11 @@
         "title": "Codepad: Analyse All Symbols in Project"
       },
       {
+        "command": "codepad.openLiveBrowser",
+        "title": "Codepad: Open Live Browser",
+        "icon": "$(globe)"
+      },
+      {
         "command": "codepad.newWorkspaceWizard",
         "title": "Codepad: New Workspace with Wizard"
       },
@@ -178,6 +184,18 @@
           "command": "codepad.newSymbol",
           "group": "navigation@2",
           "when": "!isWeb"
+        },
+        {
+          "command": "codepad.openLiveBrowser",
+          "group": "navigation@3",
+          "when": "!isWeb && resourceScheme == file && resourceLangId == html"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "codepad.openLiveBrowser",
+          "group": "navigation@29",
+          "when": "!isWeb && resourceScheme == file && resourceLangId == html"
         }
       ]
     },
@@ -190,6 +208,10 @@
         "command": "codepad.newSymbol",
         "key": "ctrl+alt+n",
         "when": "editorTextFocus"
+      },
+      {
+        "command": "codepad.openLiveBrowser",
+        "key": "ctrl+alt+l"
       }
     ],
     "configuration": {
@@ -210,6 +232,14 @@
           "default": true,
           "scope": "language-overridable",
           "markdownDescription": "Fill in a new variable, function, class and so on when you type its keyword and a space. For example, `var ` becomes `var name = `, with the name ready to type over."
+        },
+        "codepad.liveBrowser.refresh": {
+          "type": "string",
+          "enum": ["whileTyping", "onSave"],
+          "enumDescriptions": ["Shortly after you stop typing, saved or not.", "Only when you save a file."],
+          "default": "whileTyping",
+          "scope": "window",
+          "description": "When the live browser shows your changes."
         }
       }
     },
@@ -226,7 +256,7 @@
   },
   "scripts": {
     "build": "tsc --noEmit -p tsconfig.json && node esbuild.mjs",
-    "test": "node --test test/kotlinGrammar.test.mjs test/gdscriptGrammar.test.mjs test/languagePacks.test.mjs",
+    "test": "node --test test/kotlinGrammar.test.mjs test/gdscriptGrammar.test.mjs test/languagePacks.test.mjs test/liveServer.test.mjs",
     "package": "npm run build && vsce package --no-dependencies -o codepad.vsix"
   },
   "dependencies": {
