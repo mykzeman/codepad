@@ -3,6 +3,7 @@ import { registerKeyboardPanel, openKeyboardPanel } from "./keyboardPanel";
 import { registerSymbolMakerPanel, openSymbolMakerPanel } from "./symbolMakerPanel";
 import { loadSymbolRegistry } from "./symbolRegistry";
 import { collectFileSymbolsCommand, collectSavedSymbols } from "./collectSymbolsCommand";
+import { warnAboutDevelopmentBuild } from "./developmentBuild";
 import { registerAutoDeclare } from "./autoDeclare";
 import { registerLiveBrowser } from "./liveBrowser";
 import { registerSymbolsView } from "./symbolsView";
@@ -13,6 +14,7 @@ import { chooseGameEnginesCommand } from "./gameEnginesCommand";
 import { newWorkspaceWithGitAndWizardCommand, newWorkspaceWizardCommand } from "./newWorkspaceWizardCommand";
 
 export function activate(context: vscode.ExtensionContext): void {
+  warnAboutDevelopmentBuild(context);
   loadSymbolRegistry(context);
   registerKeyboardPanel(context);
   registerSymbolMakerPanel(context);

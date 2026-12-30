@@ -3,9 +3,9 @@
 //
 // Usage: node smoke-test.mjs <path to Codepad.exe> <screenshot folder>
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { _electron } from "playwright";
 
 const [executablePath, screenshotDir] = process.argv.slice(2).map((path) => resolve(path));
@@ -52,6 +52,21 @@ await window.addLocatorHandler(popup, async () => {
 try {
   await window.locator(".monaco-editor .view-line").first().waitFor();
   assert.match(await window.title(), /Codepad/);
+
+  // Everything but a release says that it's a development build.
+  const product = JSON.parse(readFileSync(join(dirname(executablePath), "resources", "app", "product.json"), "utf8"));
+  if (process.env.CHANNEL === "release") {
+    assert.ok(!product.codepadDevelopmentBuild, "a release would say that it's a development build");
+  }
+  const warning = window.locator(".notification-list-item", { hasText: "development build" });
+  if (product.codepadDevelopmentBuild) {
+    await warning.waitFor();
+    await window.locator(".statusbar-item", { hasText: "Development build" }).waitFor();
+    await window.screenshot({ path: join(screenshotDir, "development-build.png") });
+    await warning.getByRole("button", { name: "OK" }).click();
+    await warning.waitFor({ state: "detached" });
+  }
+
   await window.locator('[aria-label*="Open On-Screen Keyboard"]').first().click();
 
   // The keyboard is a page of its own inside the window.
@@ -76,6 +91,22 @@ try {
   // A keyword and a space fill in the rest.
   await keyboard.locator('button.key[title="space"]').click();
   await window.locator(".monaco-editor .view-line", { hasText: /^\s*val\sname\s=/ }).first().waitFor();
+
+  // Clicking out of the app saves. Playwright keeps the page thinking that it
+  // has the focus, so it's told otherwise.
+  await window.evaluate(() => {
+    document.hasFocus = () => false;
+  });
+  await app.evaluate(({ app: electron, BrowserWindow }) => {
+    electron.emit("browser-window-blur", {}, BrowserWindow.getAllWindows()[0]);
+  });
+  for (let tries = 0; !readFileSync(file, "utf8").includes("val ") && tries < 60; tries++) {
+    await window.waitForTimeout(500);
+  }
+  assert.match(readFileSync(file, "utf8"), /val /, "clicking out of the app didn't save the file");
+  await window.evaluate(() => {
+    delete document.hasFocus;
+  });
 
   // The live browser shows what's typed without saving it.
   const pageText = () =>
@@ -143,7 +174,7 @@ try {
   const terminal = window.locator(".editor-instance .terminal-wrapper");
   await terminal.first().waitFor();
   await keyboard.locator("button.suggestion", { hasText: /^ls$/ }).first().waitFor();
-  console.log("Codepad started, and the on-screen keyboard, Kotlin support, word prediction, the live browser, game engines, console and the symbols list work.");
+  console.log("Codepad started, and the on-screen keyboard, Kotlin support, word prediction, live browser, game engines, console, symbols list and autosave work.");
 } finally {
   await window.screenshot({ path: join(screenshotDir, "codepad.png") });
   await app.close();
