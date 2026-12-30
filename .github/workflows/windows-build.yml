@@ -124,6 +124,18 @@ jobs:
           SHOULD_BUILD_REH_WEB: "no"
         run: bash build/build-codepad.sh -p
 
+      # The installer's licence page is the same kind of text box as this one.
+      - name: Check that the installer's licence page is readable
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Windows.Forms
+          $box = New-Object System.Windows.Forms.RichTextBox
+          $box.LoadFile('D:\codepad-vscodium\vscode\LICENSE.rtf')
+          $shown = $box.Text -replace '\s'
+          $licence = (Get-Content 'D:\codepad-vscodium\vscode\LICENSE.txt' -Raw -Encoding utf8) -replace '\s'
+          if ($licence.Length -lt 10000 -or $shown -cne $licence) { $box.Text.Substring(0, 3000); throw 'The licence page differs from the licence.' }
+          "The licence page shows all $($shown.Length) characters as they should be."
+
       - name: Pass on the version
         id: version
         run: grep -E '^(RELEASE_VERSION|BUILD_SOURCEVERSION)=' /d/codepad-vscodium/.codepad-build.env | tr -d '"' | tee -a "${GITHUB_OUTPUT}"

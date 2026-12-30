@@ -159,8 +159,8 @@ else
 fi
 
 # The installer shows this file, and the app comes with it. VSCodium's own
-# licence has to stay in it. It starts with a byte order mark, without which
-# the installer would garble the quotation marks.
+# licence has to stay in it. The byte order mark tells old Windows programs
+# that the text is UTF-8.
 {
   printf '\xEF\xBB\xBF'
   echo "Codepad is built on VSCodium and Visual Studio Code. Codepad's own work, copyright (c) 2026 mykzeman, is under the first licence below. VSCodium and Visual Studio Code are under the second. Help > Credits in Codepad names the other work in it."
@@ -172,6 +172,12 @@ fi
   printf '\n----------------------------------------\n\n'
   git show HEAD:LICENSE
 } > LICENSE
+
+# build.sh sources this to make the installer's copy of it. See license-rtf.mjs.
+cat > build/windows/rtf/make.sh <<EOF
+cd "\$( dirname "\${BASH_SOURCE[0]}" )"/../../../vscode || exit 1
+node "${SCRIPT_DIR}/license-rtf.mjs" LICENSE.txt LICENSE.rtf
+EOF
 
 # Regenerates the .exe icon, Start Menu/taskbar tiles, and the empty-editor
 # "letterpress" watermark (light/dark/hcLight/hcDark) from
