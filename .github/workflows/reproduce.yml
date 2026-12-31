@@ -17,6 +17,7 @@ jobs:
         run: mkdir installer && curl -fLo installer/setup.exe https://github.com/mykzeman/codepad/releases/download/1.143.18809/CodepadUserSetup-x64-1.143.18809.exe
       - shell: pwsh
         run: |
+          $ErrorActionPreference = 'Continue'
           Start-Process (Get-Item installer/setup.exe).FullName -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/MERGETASKS=!runcode' -Wait
           $app = "$env:LOCALAPPDATA\Programs\Codepad"
           function Try-Update($what) {
@@ -31,7 +32,6 @@ jobs:
           # What each kind of use holds: the last file is the one in the way.
           Start-Process "$app\Codepad.exe" -ArgumentList '--disable-gpu'
           Start-Sleep 25
-          Get-CimInstance Win32_Process -Filter "Name='Codepad.exe'" | ForEach-Object { "$($_.ProcessId) $($_.CommandLine)".Substring(0, 150) } -ErrorAction SilentlyContinue
           Try-Update 'Codepad open'
           Stop-Process -Name Codepad -Force; Start-Sleep 3
           Rename-Item "$app\ffmpeg.dll" ffmpeg.off
