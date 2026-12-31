@@ -1,8 +1,8 @@
 {
-  "url": "https://github.com/mykzeman/codepad/releases/download/1.143.18809/CodepadUserSetup-x64-1.143.18809.exe",
-  "name": "1.143.18809",
-  "version": "7828d06546006ddd2fb2a2120f6f0db3f65b7a74",
-  "productVersion": "1.143.18809.0",
-  "timestamp": "1798674961247",
-  "sha256hash": "f6278683af40c2d9e89948089acc9deb886fe1d30a233a36849cfc43c5ce8075"
+  "url": "https://github.com/mykzeman/codepad/releases/download/1.143.18810/CodepadUserSetup-x64-1.143.18810.exe",
+  "name": "1.143.18810",
+  "version": "c32fc15884034a9a2396f358a435cd4d3b0f11e0",
+  "productVersion": "1.143.18810.0",
+  "timestamp": "1798696484150",
+  "sha256hash": "a4c21cc1b3849a55d68416ba8fe905e6cc4f5f1baa16624960b2f7bc1315a677"
 }
