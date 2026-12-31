@@ -99,7 +99,7 @@ const describe = () => {
 };
 const updaterLog = () => {
   for (const name of readdirSync(temp).filter((each) => /inno.updater.*\.log$/i.test(each))) {
-    console.log(`${name}:\n${readFileSync(join(temp, name), "utf8").split("\n").slice(-25).join("\n")}`);
+    console.log(`${name}:\n${readFileSync(join(temp, name), "utf8").split("\n").slice(-40).join("\n")}`);
   }
 };
 
@@ -194,13 +194,17 @@ try {
   }
   if (ways.includes("opened-too-early")) {
     await update("opened-too-early", [], async (app, window) => {
+      // Keeps the update from being over before Codepad is opened again.
+      const leftover = start(["-e", "setInterval(() => {}, 1000)"], { ELECTRON_RUN_AS_NODE: "1" });
       const before = processes();
       const closed = window.waitForEvent("close", { timeout: 60_000 });
       app.evaluate(({ app }) => app.quit()).catch(() => {}); // it's gone before it can answer
       await closed;
-      await sleep(500);
+      await sleep(5000);
       const early = start(["--disable-gpu"]);
       step(`Opened Codepad again as process ${early.pid}`);
+      await sleep(8000);
+      leftover.kill();
       return [...before, String(early.pid)];
     });
   }
