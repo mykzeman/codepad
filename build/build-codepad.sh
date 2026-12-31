@@ -179,6 +179,19 @@ cd "\$( dirname "\${BASH_SOURCE[0]}" )"/../../../vscode || exit 1
 node "${SCRIPT_DIR}/license-rtf.mjs" LICENSE.txt LICENSE.rtf
 EOF
 
+# build.sh sources install_inno_update.sh to download VSCodium's updater. This
+# puts Codepad's own in its place. See build-updater.sh.
+if [[ "${OS_NAME}" == "windows" ]]; then
+  if command -v cargo > /dev/null; then
+    git checkout -q build/windows/install_inno_update.sh
+    bash "${SCRIPT_DIR}/build-updater.sh" "${VSCODIUM_DIR}" "${VSCODIUM_DIR}/inno_updater.exe"
+    echo "cp \"${VSCODIUM_DIR}/inno_updater.exe\" ./build/win32/inno_updater.exe" > build/windows/install_inno_update.sh
+  elif [[ "${MAKE_INSTALLER}" == "yes" ]]; then
+    echo "Error: making the installer needs Rust (https://rustup.rs)."
+    exit 1
+  fi
+fi
+
 # Regenerates the .exe icon, Start Menu/taskbar tiles, and the empty-editor
 # "letterpress" watermark (light/dark/hcLight/hcDark) from
 # build/icons/stable/codium_cnl.svg, so build.sh's own packaging step (which

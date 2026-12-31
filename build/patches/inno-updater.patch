@@ -1,0 +1,109 @@
+diff --git a/resources/main.manifest b/resources/main.manifest
+index 83ad81f..41a4787 100644
+--- a/resources/main.manifest
++++ b/resources/main.manifest
+@@ -1,7 +1,7 @@
+ <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+ <assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
+ 	<assemblyIdentity version="1.0.0.0" processorArchitecture="*" name="Microsoft.VSCode.InnoUpdater" type="win32" />
+-	<description>VS Code update helper</description>
++	<description>Codepad update helper</description>
+ 	<dependency>
+ 		<dependentAssembly>
+ 			<assemblyIdentity
+diff --git a/resources/resources.rc.template b/resources/resources.rc.template
+index 0a043e8..cddcdb5 100644
+--- a/resources/resources.rc.template
++++ b/resources/resources.rc.template
+@@ -14,10 +14,10 @@
+ STYLE 72 | 80 | 512 | 4 | 2147483648 | 12582912
+ // 8 == WS_EX_TOPMOST
+ EXSTYLE 8
+-CAPTION "Visual Studio Code"
++CAPTION "Codepad"
+ FONT 8, "MS Shell Dlg", 400, 0, 0x0
+ BEGIN
+-    LTEXT           "Updating Visual Studio Code...",-1,11,10,165,8
++    LTEXT           "Updating Codepad...",-1,11,10,165,8
+     // 8 == PBS_MARQUEE
+     // 8388608 == WS_BORDER
+     CONTROL         "",10001,"msctls_progress32",8 | 8388608,11,27,165,14
+@@ -43,7 +43,7 @@ BEGIN
+             VALUE "InternalName",     "inno_updater"
+             VALUE "LegalCopyright",   "Copyright (C) Microsoft"
+             VALUE "OriginalFilename", "inno_updater.exe"
+-            VALUE "ProductName",      "Visual Studio Code"
++            VALUE "ProductName",      "Codepad"
+             VALUE "ProductVersion",   "{{COMMIT}}"
+         END
+     END
+diff --git a/src/gui.rs b/src/gui.rs
+index a901b61..1a68886 100644
+--- a/src/gui.rs
++++ b/src/gui.rs
+@@ -80,7 +80,7 @@ unsafe extern "system" fn dlgproc(hwnd: HWND, msg: u32, _: WPARAM, l: LPARAM) ->
+ 					})
+ 					.unwrap();
+ 
+-				let shutdown_reason = to_utf16("Visual Studio Code is updating...");
++				let shutdown_reason = to_utf16("Codepad is updating...");
+ 				ShutdownBlockReasonCreate(hwnd, shutdown_reason.as_ptr());
+ 				0
+ 			}
+diff --git a/src/main.rs b/src/main.rs
+index 5ebaa2f..6218770 100644
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -600,6 +600,17 @@ fn update(
+ 			"New executable not found: {:?}, using traditional update method", new_exe_path
+ 		);
+ 		// Fall back to the original update method if no new executable is found
++
++		// Every file is replaced, which a process that is still running would
++		// prevent. Codepad itself has closed by now, so this only waits for, and
++		// then ends, what it left behind.
++		window.update_status("Waiting for Codepad to close...");
++		match process::capture_running_processes(log, code_path) {
++			Ok(processes) => process::wait_or_kill(log, &processes)?,
++			Err(err) => warn!(log, "Unable to capture the running processes: {}", err),
++		}
++		window.update_status("Updating Codepad...");
++
+ 		do_update(log, code_path, update_folder_name)?;
+ 	}
+ 
+@@ -676,13 +687,13 @@ fn _main(log: &slog::Logger, args: &[String]) -> Result<(), Box<dyn error::Error
+ 
+ fn handle_error(log_path: &str) {
+ 	let msg = format!(
+-		"Failed to install Visual Studio Code update.\n\n\
++		"Codepad's update couldn't be installed.\n\n\
+ 		Updates may fail due to anti-virus software and/or runaway processes. Please try restarting your machine before attempting to update again.\n\n\
+ 		Please read the log file for more information:\n\n\
+ 		{log_path}"
+ 	);
+ 
+-	gui::message_box(&msg, "Visual Studio Code", gui::MessageBoxType::Error);
++	gui::message_box(&msg, "Codepad", gui::MessageBoxType::Error);
+ }
+ 
+ fn parse(path: &Path) -> Result<(), Box<dyn error::Error>> {
+diff --git a/src/util.rs b/src/util.rs
+index 21b76d0..ab1db42 100644
+--- a/src/util.rs
++++ b/src/util.rs
+@@ -33,12 +33,12 @@ where
+ 			Err(err) => {
+ 				if attempt >= max_attempts {
+ 					let msg = format!(
+-						"There was an error while {}:\n\n{}\n\nPlease verify there are no Visual Studio Code processes still executing.",
++						"There was an error while {}:\n\n{}\n\nPlease make sure that Codepad is closed, then press Retry. If this keeps happening, restart your computer.",
+ 						task, err
+ 					);
+ 					let mb_result = gui::message_box(
+ 						&msg,
+-						"Visual Studio Code - Updater",
++						"Codepad - Updater",
+ 						gui::MessageBoxType::RetryCancel,
+ 					);
+ 

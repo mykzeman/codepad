@@ -204,12 +204,18 @@ copy.
 - `patches/user/08-live-browser.patch` takes "Open in Integrated Browser" off
   the editor's title bar, where Codepad's own Live Browser button is. The
   other one only shows what's saved.
+- `patches/user/09-open-during-update.patch` makes Codepad step aside when it
+  is opened while its update is being put in place, which it would block. It
+  opens by itself afterwards.
 - `patches/user/05-codepad-identity.patch` sets the default themes and
   layout, the credits, and the names in the installer and issue reporter.
 - The themes, the icons and the credits page are in
   [`codepad-vscode-extension`](../extensions/codepad-vscode-extension). The
   licence texts in `CREDITS.md` and `icons/LICENSE.txt` have to stay:
   VSCodium, VS Code and Google's icons require them.
+- `build-updater.sh` builds the program that puts an update in place, with
+  `patches/inno-updater.patch`: it has Codepad's name, and closes what an
+  earlier Codepad left running instead of giving up.
 - `generate-ui-icons.py` makes the icons inside the app from Google's Material
   Symbols. Run it after changing which icon stands for what.
 
