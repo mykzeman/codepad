@@ -6,7 +6,7 @@ import {
   type RuleSetSymbolKind,
 } from "@codepad/symbol-maker";
 import { PredictionEngine } from "@codepad/onscreen-keyboard";
-import { ruleSetForLanguage } from "./ruleSets";
+import { onLanguagePacksChanged, ruleSetForLanguage } from "./ruleSets";
 import { registerSymbol } from "./symbolRegistry";
 
 const predictionEngine = new PredictionEngine();
@@ -31,6 +31,7 @@ export function registerSymbolMakerPanel(context: vscode.ExtensionContext): void
         postLanguage();
       }
     }),
+    onLanguagePacksChanged(postLanguage),
   );
 }
 
@@ -238,7 +239,16 @@ function getSymbolMakerHtml(webview: vscode.Webview, data: LanguageData): string
         const opt = document.createElement('option');
         opt.value = kind.id;
         opt.textContent = kind.label;
-        kindSelect.appendChild(opt);
+        let parent = kindSelect;
+        if (kind.group) {
+          parent = kindSelect.lastElementChild;
+          if (parent?.label !== kind.group || parent.tagName !== 'OPTGROUP') {
+            parent = document.createElement('optgroup');
+            parent.label = kind.group;
+            kindSelect.appendChild(parent);
+          }
+        }
+        parent.appendChild(opt);
       }
       renderFields();
     }

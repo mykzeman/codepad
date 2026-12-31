@@ -31,13 +31,61 @@
       "type": "array",
       "items": { "$ref": "#/$defs/blockSnippet" }
     },
+    "operators": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "text"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string" },
+          "text": { "type": "string", "description": "What the key types, including any spaces. The key's label leaves those out." }
+        }
+      },
+      "description": "Keys for the keyboard's Math / Logic panel. One with the id of a standard key, such as \"and\" for \"&&\", takes its place, and the others are added after them."
+    },
     "symbolKinds": {
       "type": "array",
       "items": { "$ref": "#/$defs/symbolKind" }
     },
+    "autoDeclare": { "$ref": "#/$defs/autoDeclare" },
     "imports": { "$ref": "#/$defs/importRules" }
   },
   "$defs": {
+    "autoDeclare": {
+      "type": "object",
+      "required": ["declarations"],
+      "additionalProperties": false,
+      "description": "What gets filled in when a line consists of modifiers, one of these keywords and a space.",
+      "properties": {
+        "modifiers": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Words that can come before any of the keywords, such as \"private\"."
+        },
+        "declarations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["keywords", "template"],
+            "additionalProperties": false,
+            "properties": {
+              "keywords": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+              "template": {
+                "type": "string",
+                "pattern": "^\\$\\{1:",
+                "description": "Snippet that follows the keyword and its space. It starts with the name, as ${1:name}."
+              },
+              "memberTemplate": {
+                "type": "string",
+                "pattern": "^\\$\\{1:",
+                "description": "Used instead of template directly inside a class, for languages that go by indentation."
+              }
+            }
+          }
+        }
+      }
+    },
     "blockSnippet": {
       "type": "object",
       "required": ["id", "label", "template"],
@@ -121,7 +169,8 @@
           "description": "e.g. \"#include <{path}>\" or \"import {path};\". Must contain a {path} placeholder. {name}, for languages that assign a module to a variable, is replaced by the path's last part."
         },
         "insertPosition": {
-          "enum": ["top-of-file", "after-existing-imports"]
+          "enum": ["top-of-file", "after-existing-imports", "after-docstring"],
+          "description": "Where a file's first import goes. \"after-docstring\" is for Python, and reads the file by Python's rules."
         },
         "stdlib": {
           "type": "array",

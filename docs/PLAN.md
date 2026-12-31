@@ -23,6 +23,7 @@ Decisions locked in (2026-07-10):
 | Platform | Windows only for v1 |
 | MVP languages | C, Java, Kotlin (brace/C-family syntax) |
 | Game development languages | C# (Unity), C++ (Unreal), GDScript (Godot), Lua (LÖVE, Roblox) |
+| Other languages | Python |
 | Symbol naming | Wizard + on-screen keyboard's predictive word list, not free typing |
 | Module reference editor | Stdlib + installed project dependencies (Maven/Gradle, vcpkg/conan) |
 | Language-specific behavior | Defined in JSON rule-set files, not hardcoded per-language logic |
@@ -60,6 +61,7 @@ extensions/codepad-rules/
   java.json
   kotlin.json
   lua.json
+  python.json
 ```
 
 Each file defines, for its language: block snippet templates (with a caret
@@ -83,6 +85,9 @@ codepad/
   extensions/
     codepad-input-core/      (shared: selection/focus model, scan-order, dwell-click event bus)
     codepad-rules/           (JSON language rule sets + schema)
+    codepad-unreal/          (everything for Unreal Engine: a language pack on top of the C++ rules)
+    codepad-unity/           (the same for Unity, on top of C#)
+    codepad-godot/           (the same for Godot, on top of GDScript and C#)
     codepad-onscreen-keyboard/  (code-block keyboard panel — ported concept from the old WPF app)
     codepad-symbol-maker/     (variable/function/class creation wizard + symbol registry)
     codepad-kotlin-language-server/ (Kotlin lexer, declaration parser and LSP server)

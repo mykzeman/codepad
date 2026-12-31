@@ -1,0 +1,101 @@
+diff --git a/src/vs/platform/update/common/update.config.contribution.ts b/src/vs/platform/update/common/update.config.contribution.ts
+index a65da4e..7436c79 100644
+--- a/src/vs/platform/update/common/update.config.contribution.ts
++++ b/src/vs/platform/update/common/update.config.contribution.ts
+@@ -65,9 +65,10 @@ configurationRegistry.registerConfiguration({
+ 		},
+ 		'update.minReleaseAge': {
+ 			type: 'integer',
+-			default: 120,
++			default: 0,
++			minimum: 0,
+ 			scope: ConfigurationScope.APPLICATION,
+-			description: localize('update.cooldown', "Control how old an update need to be before installing it (in hours)."),
++			description: localize('update.cooldown', "How many hours to wait after a new version of Codepad comes out before getting it."),
+ 		},
+ 		'update.enableWindowsBackgroundUpdates': {
+ 			type: 'boolean',
+diff --git a/src/vs/workbench/browser/parts/notifications/notificationsToasts.ts b/src/vs/workbench/browser/parts/notifications/notificationsToasts.ts
+index 0b62b58..e9c8360 100644
+--- a/src/vs/workbench/browser/parts/notifications/notificationsToasts.ts
++++ b/src/vs/workbench/browser/parts/notifications/notificationsToasts.ts
+@@ -173,7 +173,7 @@ export class NotificationsToasts extends Themable implements INotificationsToast
+ 
+ 		const position = getNotificationsPosition(this.configurationService);
+ 		if (position === NotificationsPosition.TOP_RIGHT) {
+-			let topOffset = 3;
++			let topOffset = 3 + 35; // under the editor tabs, whose buttons open the on-screen keyboard
+ 			if (this.layoutService.isVisible(Parts.TITLEBAR_PART, mainWindow)) {
+ 				topOffset += DEFAULT_CUSTOM_TITLEBAR_HEIGHT;
+ 			}
+diff --git a/src/vs/workbench/browser/workbench.contribution.ts b/src/vs/workbench/browser/workbench.contribution.ts
+index 2e4cc14..32afdd4 100644
+--- a/src/vs/workbench/browser/workbench.contribution.ts
++++ b/src/vs/workbench/browser/workbench.contribution.ts
+@@ -649,7 +649,7 @@ const registry = Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Con
+ 			[NotificationsSettings.NOTIFICATIONS_POSITION]: {
+ 				'type': 'string',
+ 				'enum': [NotificationsPosition.BOTTOM_RIGHT, NotificationsPosition.BOTTOM_LEFT, NotificationsPosition.TOP_RIGHT],
+-				'default': NotificationsPosition.BOTTOM_RIGHT,
++				'default': NotificationsPosition.TOP_RIGHT,
+ 				'description': localize('notificationsPosition', "Controls the position of the notification toasts and notification center."),
+ 				'enumDescriptions': [
+ 					localize('workbench.notifications.position.bottom-right', "Show notifications in the bottom right corner."),
+diff --git a/src/vs/workbench/contrib/update/browser/update.ts b/src/vs/workbench/contrib/update/browser/update.ts
+index 1e9c8bb..42bdedb 100644
+--- a/src/vs/workbench/contrib/update/browser/update.ts
++++ b/src/vs/workbench/contrib/update/browser/update.ts
+@@ -220,6 +220,7 @@ export class UpdateContribution extends Disposable implements IWorkbenchContribu
+ 	private readonly badgeDisposable = this._register(new MutableDisposable());
+ 	private updateStateContextKey: IContextKey<string>;
+ 	private majorMinorUpdateAvailableContextKey: IContextKey<boolean>;
++	private announcedVersion: string | undefined;
+ 
+ 	constructor(
+ 		@IStorageService storageService: IStorageService,
+@@ -230,6 +231,7 @@ export class UpdateContribution extends Disposable implements IWorkbenchContribu
+ 		@IContextKeyService private readonly contextKeyService: IContextKeyService,
+ 		@IProductService private readonly productService: IProductService,
+ 		@IHostService private readonly hostService: IHostService,
++		@INotificationService private readonly notificationService: INotificationService,
+ 	) {
+ 		super();
+ 		this.state = updateService.state;
+@@ -285,6 +287,7 @@ export class UpdateContribution extends Disposable implements IWorkbenchContribu
+ 					const nextVersion = tryParseVersion(productVersion);
+ 					this.majorMinorUpdateAvailableContextKey.set(Boolean(currentVersion && nextVersion && isMajorMinorUpdate(currentVersion, nextVersion)));
+ 				}
++				await this.announceUpdate(state.update.version);
+ 				break;
+ 			}
+ 		}
+@@ -294,6 +297,29 @@ export class UpdateContribution extends Disposable implements IWorkbenchContribu
+ 		this.state = state;
+ 	}
+ 
++	/** Says that an update is ready, once for each version, and only in the window in use. */
++	private async announceUpdate(version: string): Promise<void> {
++		if (this.announcedVersion === version) {
++			return;
++		}
++
++		this.announcedVersion = version;
++
++		if (!await this.hostService.hadLastFocus()) {
++			return;
++		}
++
++		this.notificationService.prompt(
++			severity.Info,
++			nls.localize('updateReady', "A new version of {0} is ready. Restart {0} to start using it.", this.productService.nameShort),
++			[
++				{ label: nls.localize('updateRestartNow', "Restart Now"), run: () => this.updateService.quitAndInstall() },
++				{ label: nls.localize('updateLater', "Later"), run: () => { } }
++			],
++			{ sticky: true }
++		);
++	}
++
+ 	private updateBadge(state: UpdateState): void {
+ 		let badge: IBadge | undefined;
+ 

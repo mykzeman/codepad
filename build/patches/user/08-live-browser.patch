@@ -1,0 +1,18 @@
+diff --git a/src/vs/workbench/contrib/browserView/electron-browser/features/browserTabManagementFeatures.ts b/src/vs/workbench/contrib/browserView/electron-browser/features/browserTabManagementFeatures.ts
+index 6f220798..f271728d 100644
+--- a/src/vs/workbench/contrib/browserView/electron-browser/features/browserTabManagementFeatures.ts
++++ b/src/vs/workbench/contrib/browserView/electron-browser/features/browserTabManagementFeatures.ts
+@@ -372,12 +372,7 @@ class OpenFileInIntegratedBrowserAction extends Action2 {
+ 					order: 5,
+ 					when: IS_SUPPORTED_LOCAL_BROWSER_FILE,
+ 				},
+-				{
+-					id: MenuId.EditorTitle,
+-					group: 'navigation',
+-					order: 99,
+-					when: IS_SUPPORTED_LOCAL_BROWSER_FILE,
+-				},
++				// Codepad: its Live Browser button is there instead, which also shows unsaved changes.
+ 			]
+ 		});
+ 	}

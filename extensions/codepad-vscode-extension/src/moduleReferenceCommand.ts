@@ -43,7 +43,9 @@ export async function insertModuleImportCommand(): Promise<void> {
   const insertLine = importInsertLine(ruleSet.imports, lines);
 
   await editor.edit((editBuilder) => {
-    editBuilder.insert(new vscode.Position(insertLine, 0), plan.statement + "\n");
+    // Past the last line there's no line to push down, so the import needs a new one.
+    const isPastEnd = insertLine >= document.lineCount;
+    editBuilder.insert(new vscode.Position(insertLine, 0), isPastEnd ? "\n" + plan.statement : plan.statement + "\n");
   });
 }
 

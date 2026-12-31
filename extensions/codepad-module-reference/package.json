@@ -1,6 +1,7 @@
 {
   "name": "@codepad/module-reference",
   "version": "0.0.1",
+  "license": "CC-BY-NC-SA-4.0",
   "private": true,
   "description": "Stdlib browsing and import-statement insertion planning for the module reference editor, driven by codepad-rules. Project-dependency parsing (pom.xml/build.gradle/vcpkg.json) is a later phase.",
   "main": "dist/index.js",

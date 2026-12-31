@@ -1,0 +1,115 @@
+{
+  "$schema": "../codepad-rules/schema/language-pack.schema.json",
+  "id": "godot-csharp",
+  "displayName": "Godot",
+  "languageId": "csharp",
+  "blocks": [
+    {
+      "id": "script",
+      "label": "Script file",
+      "template": "using Godot;\n\npublic partial class ${TM_FILENAME_BASE} : ${1:Node2D}\n{\n    $0\n}"
+    },
+    {
+      "id": "ready",
+      "label": "_Ready",
+      "template": "public override void _Ready()\n{\n    $0\n}"
+    },
+    {
+      "id": "process",
+      "label": "_Process",
+      "template": "public override void _Process(double delta)\n{\n    $0\n}"
+    },
+    {
+      "id": "physics-process",
+      "label": "_PhysicsProcess",
+      "template": "public override void _PhysicsProcess(double delta)\n{\n    $0\n}"
+    },
+    {
+      "id": "input",
+      "label": "_Input",
+      "template": "public override void _Input(InputEvent @event)\n{\n    $0\n}"
+    },
+    {
+      "id": "print",
+      "label": "Print",
+      "template": "GD.Print(\"${1:message}\");$0"
+    },
+    {
+      "id": "export",
+      "label": "Inspector value",
+      "template": "[Export] public ${1:float} ${2:Speed} { get; set; }$0"
+    },
+    {
+      "id": "get-node",
+      "label": "Get node",
+      "template": "var ${1:sprite} = GetNode<${2:Sprite2D}>(\"${3:Sprite2D}\");$0"
+    },
+    {
+      "id": "action-pressed",
+      "label": "Action pressed",
+      "template": "if (Input.IsActionJustPressed(\"${1:ui_accept}\"))\n{\n    $0\n}"
+    },
+    {
+      "id": "move",
+      "label": "Move character",
+      "template": "Velocity = Input.GetVector(\"ui_left\", \"ui_right\", \"ui_up\", \"ui_down\") * ${1:200f};\nMoveAndSlide();$0"
+    },
+    {
+      "id": "emit",
+      "label": "Emit signal",
+      "template": "EmitSignal(SignalName.${1:Died});$0"
+    },
+    {
+      "id": "connect",
+      "label": "Connect signal",
+      "template": "${1:button}.${2:Pressed} += ${3:OnButtonPressed};$0"
+    },
+    {
+      "id": "wait",
+      "label": "Wait (async)",
+      "template": "await ToSignal(GetTree().CreateTimer(${1:1.0}), SceneTreeTimer.SignalName.Timeout);$0"
+    },
+    {
+      "id": "spawn",
+      "label": "Spawn scene",
+      "template": "var ${1:enemy} = GD.Load<PackedScene>(\"res://${2:enemy.tscn}\").Instantiate();\nAddChild($1);$0"
+    },
+    {
+      "id": "change-scene",
+      "label": "Change scene",
+      "template": "GetTree().ChangeSceneToFile(\"res://${1:main.tscn}\");$0"
+    },
+    {
+      "id": "remove",
+      "label": "Remove node",
+      "template": "QueueFree();$0"
+    }
+  ],
+  "types": ["Vector2", "Vector3", "Color", "Node", "Node2D", "Node3D", "PackedScene", "Texture2D"],
+  "symbolKinds": [
+    {
+      "id": "godot-class",
+      "label": "Godot script (name it like its file)",
+      "types": [
+        "Node", "Node2D", "Node3D", "CharacterBody2D", "CharacterBody3D", "RigidBody2D", "RigidBody3D",
+        "Area2D", "Area3D", "Sprite2D", "Control", "Resource"
+      ],
+      "template": "public partial class {name} : {type}\n{\n    $0\n}"
+    },
+    {
+      "id": "godot-export",
+      "label": "Godot inspector value",
+      "types": ["int", "float", "bool", "string", "Vector2", "Vector3", "Color", "Node", "PackedScene", "Texture2D"],
+      "template": "[Export] public {type} {name} { get; set; }"
+    },
+    {
+      "id": "godot-signal",
+      "label": "Godot signal",
+      "template": "[Signal] public delegate void {name}EventHandler($0);"
+    }
+  ],
+  "imports": [
+    { "path": "Godot", "label": "Godot engine", "description": "Node, Node2D, GD, Vector2" },
+    { "path": "Godot.Collections", "label": "Godot collections", "description": "Array and Dictionary that the inspector and GDScript can use" }
+  ]
+}

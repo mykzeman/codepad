@@ -18,6 +18,7 @@
 # set up per build/README.md. Pass -s to skip re-fetching the vscode
 # source (still resets and reapplies patches, and still does a full
 # recompile - there's no fast incremental-resume after a prior run).
+# Pass -p to also make the installer, in $CODEPAD_VSCODIUM_DIR/assets.
 set -e
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -30,9 +31,11 @@ if [[ ! -d "${VSCODIUM_DIR}" ]]; then
 fi
 
 SKIP_SOURCE="no"
-while getopts ":s" opt; do
+MAKE_INSTALLER="no"
+while getopts ":sp" opt; do
   case "${opt}" in
     s) SKIP_SOURCE="yes" ;;
+    p) MAKE_INSTALLER="yes" ;;
     *) ;;
   esac
 done
@@ -59,7 +62,8 @@ export APP_NAME="Codepad"
 export ASSETS_REPOSITORY="VSCodium/vscodium"
 export BINARY_NAME="codepad"
 export CI_BUILD="no"
-export GH_REPO_PATH="VSCodium/vscodium"
+# Where "Report Issue" and the like go.
+export GH_REPO_PATH="mykzeman/codepad"
 export ORG_NAME="Codepad"
 export SHOULD_BUILD="yes"
 export SKIP_ASSETS="yes"
@@ -154,6 +158,40 @@ else
   cd ..
 fi
 
+# The installer shows this file, and the app comes with it. VSCodium's own
+# licence has to stay in it. The byte order mark tells old Windows programs
+# that the text is UTF-8.
+{
+  printf '\xEF\xBB\xBF'
+  echo "Codepad is built on VSCodium and Visual Studio Code. Codepad's own work, copyright (c) 2026 mykzeman, is under the first licence below. VSCodium and Visual Studio Code are under the second. Help > Credits in Codepad names the other work in it."
+  echo
+  # The same permission as in README.md and CREDITS.md.
+  echo "You may also use Codepad at work. On top of its licence, anyone may install, use and adapt Codepad for their own work, including at a paid job and to make things that they sell. Employers may do so for their staff. What you make with Codepad is yours. Selling Codepad itself, or a changed version of it, is still not allowed."
+  printf '\n----------------------------------------\n\n'
+  cat "${SCRIPT_DIR}/../LICENSE"
+  printf '\n----------------------------------------\n\n'
+  git show HEAD:LICENSE
+} > LICENSE
+
+# build.sh sources this to make the installer's copy of it. See license-rtf.mjs.
+cat > build/windows/rtf/make.sh <<EOF
+cd "\$( dirname "\${BASH_SOURCE[0]}" )"/../../../vscode || exit 1
+node "${SCRIPT_DIR}/license-rtf.mjs" LICENSE.txt LICENSE.rtf
+EOF
+
+# build.sh sources install_inno_update.sh to download VSCodium's updater. This
+# puts Codepad's own in its place. See build-updater.sh.
+if [[ "${OS_NAME}" == "windows" ]]; then
+  if command -v cargo > /dev/null; then
+    git checkout -q build/windows/install_inno_update.sh
+    bash "${SCRIPT_DIR}/build-updater.sh" "${VSCODIUM_DIR}" "${VSCODIUM_DIR}/inno_updater.exe"
+    echo "cp \"${VSCODIUM_DIR}/inno_updater.exe\" ./build/win32/inno_updater.exe" > build/windows/install_inno_update.sh
+  elif [[ "${MAKE_INSTALLER}" == "yes" ]]; then
+    echo "Error: making the installer needs Rust (https://rustup.rs)."
+    exit 1
+  fi
+fi
+
 # Regenerates the .exe icon, Start Menu/taskbar tiles, and the empty-editor
 # "letterpress" watermark (light/dark/hcLight/hcDark) from
 # build/icons/stable/codium_cnl.svg, so build.sh's own packaging step (which
@@ -182,17 +220,19 @@ fi
 
 . build.sh
 
-# codepad-vscode-extension ships as a regular installed extension, not a
-# core-build-integrated one - build.sh's packaging above has no knowledge of
-# it. Package it and install into the packaged app's own CLI so a fresh
-# build actually has Codepad's commands (on-screen keyboard, symbol maker,
-# workspace wizard) wired up, instead of leaving the welcome page's Codepad
-# entries pointing at commands nothing has registered.
-CODEPAD_EXT_DIR="${SCRIPT_DIR}/../extensions/codepad-vscode-extension"
-CODEPAD_CLI="${VSCODIUM_DIR}/VSCode-win32-${VSCODE_ARCH}/bin/codepad.cmd"
-if [[ -d "${CODEPAD_EXT_DIR}" && -f "${CODEPAD_CLI}" ]]; then
-  ( cd "${CODEPAD_EXT_DIR}" && npm run package )
-  "${CODEPAD_CLI}" --install-extension "${CODEPAD_EXT_DIR}/codepad.vsix" --force
-else
-  echo "codepad-vscode-extension or the packaged CLI not found - skipping extension install."
+# build.sh's packaging above has no knowledge of Codepad's own extension, so
+# add it to the packaged app. Without it, the welcome page's and menus'
+# Codepad entries point at commands nothing has registered. Must stay before
+# anything that makes an installer or archive from the packaged app.
+bash "${SCRIPT_DIR}/bundle-extension.sh" "${VSCODIUM_DIR}/VSCode-win32-${VSCODE_ARCH}"
+
+if [[ "${MAKE_INSTALLER}" == "yes" ]]; then
+  # Only the installer for one user, which needs no administrator rights.
+  # In a subshell, since prepare_assets.sh changes folder and settings.
+  (
+    export SHOULD_BUILD_ZIP="no" SHOULD_BUILD_EXE_SYS="no" SHOULD_BUILD_MSI="no" SHOULD_BUILD_MSI_NOUP="no"
+    export SHOULD_BUILD_REH="no" SHOULD_BUILD_REH_WEB="no" SHOULD_BUILD_CLI="no"
+    . prepare_assets.sh
+  )
+  ls -l assets
 fi

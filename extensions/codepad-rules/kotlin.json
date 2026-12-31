@@ -155,6 +155,14 @@
       "template": "{visibility}{qualifiers}class {name} {\n    $0\n}"
     }
   ],
+  "autoDeclare": {
+    "modifiers": ["public", "private", "protected", "internal", "open", "override", "abstract", "final", "sealed", "data", "inline", "suspend", "const"],
+    "declarations": [
+      { "keywords": ["var", "val"], "template": "${1:name} = $0" },
+      { "keywords": ["fun"], "template": "${1:name}($2) {\n    $0\n}" },
+      { "keywords": ["class", "interface", "object", "enum class"], "template": "${1:Name} {\n    $0\n}" }
+    ]
+  },
   "imports": {
     "statementTemplate": "import {path}",
     "insertPosition": "after-existing-imports",

@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://codepad.dev/schemas/language-pack.schema.json",
+  "title": "Codepad Language Pack",
+  "description": "What an engine or library adds to one language's rule set. Extensions name these files under contributes.codepadPacks.",
+  "type": "object",
+  "required": ["id", "displayName", "languageId", "blocks"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "id": { "type": "string", "description": "Unique among packs, e.g. \"unreal\"." },
+    "displayName": { "type": "string", "description": "The engine's name: on the keyboard tab, on the symbol maker group and in the list where the user turns it on. An engine's packs for different languages share it." },
+    "languageId": { "type": "string", "description": "The language it adds to, which must have a rule set." },
+    "blocks": {
+      "type": "array",
+      "items": { "$ref": "language-rules.schema.json#/$defs/blockSnippet" },
+      "description": "Shown in a keyboard tab of their own."
+    },
+    "types": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Added to the types that the language's own symbol kinds offer."
+    },
+    "symbolKinds": {
+      "type": "array",
+      "items": { "$ref": "language-rules.schema.json#/$defs/symbolKind" },
+      "description": "Listed in the symbol maker in a group of their own. Ids must differ from the language's."
+    },
+    "imports": {
+      "type": "array",
+      "items": { "$ref": "language-rules.schema.json#/$defs/importRules/properties/stdlib/items" }
+    },
+    "starter": {
+      "type": "object",
+      "required": ["label", "fileName", "content"],
+      "additionalProperties": false,
+      "properties": {
+        "label": { "type": "string", "description": "What the new workspace wizard calls it." },
+        "fileName": { "type": "string" },
+        "content": { "type": "string" },
+        "projectFiles": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["fileName", "content"],
+            "additionalProperties": false,
+            "properties": { "fileName": { "type": "string" }, "content": { "type": "string" } }
+          }
+        }
+      }
+    }
+  }
+}

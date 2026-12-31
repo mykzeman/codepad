@@ -96,8 +96,10 @@ test("throws if a template references a placeholder no group/type/name covers", 
   assert.throws(() => renderDeclaration(brokenKind, { name: "x" }), /unresolved placeholder/);
 });
 
-test("every symbol kind in every rule set renders with its first choices", () => {
-  for (const fileName of fs.readdirSync(rulesDir).filter((f) => f.endsWith(".json"))) {
+const packs = ["codepad-unreal/unreal.json", "codepad-unity/unity.json", "codepad-godot/gdscript.json", "codepad-godot/csharp.json"];
+
+test("every symbol kind in every rule set and engine renders with its first choices", () => {
+  for (const fileName of [...fs.readdirSync(rulesDir).filter((f) => f.endsWith(".json")), ...packs.map((pack) => `../${pack}`)]) {
     const { symbolKinds } = JSON.parse(fs.readFileSync(path.join(rulesDir, fileName), "utf8")) as { symbolKinds: RuleSetSymbolKind[] };
     for (const kind of symbolKinds) {
       const modifiers = Object.fromEntries((kind.modifiers ?? []).map((group) => [group.id, [group.options[0].id]]));
@@ -109,8 +111,8 @@ test("every symbol kind in every rule set renders with its first choices", () =>
 
 test("renders a Unity field, a C# read-only property and a Godot export", () => {
   assert.equal(
-    renderDeclaration(loadSymbolKind("csharp.json", "field"), {
-      modifiers: { attributes: ["serialize-field"], visibility: ["private"] },
+    renderDeclaration(loadSymbolKind("../codepad-unity/unity.json", "unity-field"), {
+      modifiers: { access: ["inspector"] },
       type: "float",
       name: "speed",
     }),
@@ -128,19 +130,23 @@ test("renders a Unity field, a C# read-only property and a Godot export", () => 
     renderDeclaration(loadSymbolKind("gdscript.json", "variable"), { modifiers: { annotation: ["export"] }, type: "int", name: "health" }),
     "@export var health: int",
   );
+  assert.equal(
+    renderDeclaration(loadSymbolKind("../codepad-godot/gdscript.json", "godot-node"), { type: "Sprite2D", name: "body" }),
+    '@onready var body: Sprite2D = get_node("${1:Sprite2D}")$0',
+  );
 });
 
 test("renders an Unreal actor, property and function", () => {
   assert.equal(
-    renderDeclaration(loadSymbolKind("cpp.json", "unreal-class"), { modifiers: { specifiers: ["none"] }, type: "AActor", name: "ADoor" }),
+    renderDeclaration(loadSymbolKind("../codepad-unreal/unreal.json", "unreal-class"), { modifiers: { specifiers: ["none"] }, type: "AActor", name: "ADoor" }),
     "UCLASS()\nclass ADoor : public AActor {\n    GENERATED_BODY()\n\npublic:\n    $0\n};",
   );
   assert.equal(
-    renderDeclaration(loadSymbolKind("cpp.json", "unreal-property"), { modifiers: { access: ["edit"] }, type: "float", name: "Health" }),
+    renderDeclaration(loadSymbolKind("../codepad-unreal/unreal.json", "unreal-property"), { modifiers: { access: ["edit"] }, type: "float", name: "Health" }),
     "UPROPERTY(EditAnywhere, BlueprintReadWrite)\nfloat Health = {};",
   );
   assert.equal(
-    renderDeclaration(loadSymbolKind("cpp.json", "unreal-function"), { modifiers: { access: ["callable"] }, type: "void", name: "Open" }),
+    renderDeclaration(loadSymbolKind("../codepad-unreal/unreal.json", "unreal-function"), { modifiers: { access: ["callable"] }, type: "void", name: "Open" }),
     "UFUNCTION(BlueprintCallable)\nvoid Open() {\n    $0\n}",
   );
 });

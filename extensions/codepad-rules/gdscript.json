@@ -49,26 +49,6 @@
       "id": "extends",
       "label": "extends",
       "template": "extends ${1:Node2D}\n$0"
-    },
-    {
-      "id": "ready",
-      "label": "_ready",
-      "template": "func _ready() -> void:\n\t${0:pass}"
-    },
-    {
-      "id": "process",
-      "label": "_process",
-      "template": "func _process(delta: float) -> void:\n\t${0:pass}"
-    },
-    {
-      "id": "physics-process",
-      "label": "_physics_process",
-      "template": "func _physics_process(delta: float) -> void:\n\t${0:pass}"
-    },
-    {
-      "id": "input",
-      "label": "_input",
-      "template": "func _input(event: InputEvent) -> void:\n\t${0:pass}"
     }
   ],
   "symbolKinds": [
@@ -139,6 +119,17 @@
       "template": "class_name {name}"
     }
   ],
+  "autoDeclare": {
+    "modifiers": ["static", "@export", "@onready"],
+    "declarations": [
+      { "keywords": ["var", "const"], "template": "${1:name} = $0" },
+      { "keywords": ["func"], "template": "${1:name}($2):\n\t$0" },
+      { "keywords": ["class"], "template": "${1:Name}:\n\t$0" },
+      { "keywords": ["enum"], "template": "${1:Name} { $0 }" },
+      { "keywords": ["signal"], "template": "${1:name}$0" },
+      { "keywords": ["class_name"], "template": "${1:Name}$0" }
+    ]
+  },
   "imports": {
     "statementTemplate": "const {name} = preload(\"{path}\")",
     "insertPosition": "after-existing-imports",

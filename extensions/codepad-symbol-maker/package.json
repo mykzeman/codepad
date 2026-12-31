@@ -1,13 +1,14 @@
 {
   "name": "@codepad/symbol-maker",
   "version": "0.0.1",
+  "license": "CC-BY-NC-SA-4.0",
   "private": true,
   "description": "Wizard logic and registry for creating variables/functions/classes without typing: pick modifiers and a type from codepad-rules, name via the on-screen keyboard's predictive list, and register the symbol for later click-to-reference.",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "scripts": {
     "build": "tsc -b",
-    "test": "npm run build && node --test dist/wizard.test.js dist/template.test.js dist/registry.test.js dist/references.test.js dist/scan.test.js"
+    "test": "npm run build && node --test dist/wizard.test.js dist/template.test.js dist/registry.test.js dist/references.test.js dist/scan.test.js dist/projectSymbols.test.js dist/autoDeclare.test.js"
   },
   "devDependencies": {
     "typescript": "^5.9.3",

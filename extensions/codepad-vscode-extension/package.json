@@ -3,6 +3,7 @@
   "displayName": "Codepad",
   "description": "On-screen code-block keyboard, symbol maker, and module reference editor for coding without a keyboard.",
   "version": "0.0.1",
+  "license": "CC-BY-NC-SA-4.0",
   "publisher": "codepad",
   "private": true,
   "repository": {
@@ -14,7 +15,13 @@
   },
   "categories": ["Other"],
   "main": "./dist/extension.js",
+  "enabledApiProposals": ["browser"],
   "activationEvents": ["onStartupFinished"],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true
+    }
+  },
   "contributes": {
     "languages": [
       {
@@ -32,10 +39,34 @@
       {
         "id": "lua",
         "extensions": [".luau"]
+      }
+    ],
+    "themes": [
+      {
+        "id": "Codepad Dark",
+        "label": "Codepad Dark",
+        "uiTheme": "vs-dark",
+        "path": "./themes/codepad-dark.json"
       },
       {
-        "id": "json",
-        "extensions": [".uproject", ".uplugin"]
+        "id": "Codepad Light",
+        "label": "Codepad Light",
+        "uiTheme": "vs",
+        "path": "./themes/codepad-light.json"
+      }
+    ],
+    "productIconThemes": [
+      {
+        "id": "codepad-icons",
+        "label": "Codepad (Google Material Symbols)",
+        "path": "./icons/product-icons.json"
+      }
+    ],
+    "iconThemes": [
+      {
+        "id": "codepad-files",
+        "label": "Codepad (Google Material Symbols)",
+        "path": "./icons/file-icons.json"
       }
     ],
     "grammars": [
@@ -53,6 +84,46 @@
         "path": "./syntaxes/gdscript.tmLanguage.json"
       }
     ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "codepadSymbols",
+          "title": "Symbols",
+          "icon": "$(symbol-class)"
+        }
+      ],
+      "panel": [
+        {
+          "id": "codepadKeyboard",
+          "title": "Keyboard",
+          "icon": "$(keyboard)"
+        },
+        {
+          "id": "codepadConsole",
+          "title": "Console",
+          "icon": "$(terminal)"
+        }
+      ]
+    },
+    "views": {
+      "codepadSymbols": [
+        {
+          "id": "codepad.symbols",
+          "name": "All Symbols",
+          "type": "webview",
+          "icon": "$(symbol-class)"
+        }
+      ],
+      "codepadKeyboard": [
+        {
+          "id": "codepad.keyboard",
+          "name": "Keyboard",
+          "type": "webview",
+          "icon": "$(keyboard)",
+          "initialSize": 30
+        }
+      ]
+    },
     "commands": [
       {
         "command": "codepad.openKeyboard",
@@ -77,12 +148,29 @@
         "title": "Codepad: Add File's Symbols to Project"
       },
       {
+        "command": "codepad.chooseGameEngines",
+        "title": "Codepad: Choose Game Engines"
+      },
+      {
+        "command": "codepad.analyseSymbols",
+        "title": "Codepad: Analyse All Symbols in Project"
+      },
+      {
+        "command": "codepad.openLiveBrowser",
+        "title": "Codepad: Open Live Browser",
+        "icon": "$(globe)"
+      },
+      {
         "command": "codepad.newWorkspaceWizard",
         "title": "Codepad: New Workspace with Wizard"
       },
       {
         "command": "codepad.newWorkspaceWithGitAndWizard",
         "title": "Codepad: New Workspace with Git and Wizard"
+      },
+      {
+        "command": "codepad.showCredits",
+        "title": "Codepad: Credits"
       }
     ],
     "menus": {
@@ -96,6 +184,18 @@
           "command": "codepad.newSymbol",
           "group": "navigation@2",
           "when": "!isWeb"
+        },
+        {
+          "command": "codepad.openLiveBrowser",
+          "group": "navigation@3",
+          "when": "!isWeb && resourceScheme == file && resourceLangId == html"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "codepad.openLiveBrowser",
+          "group": "navigation@29",
+          "when": "!isWeb && resourceScheme == file && resourceLangId == html"
         }
       ]
     },
@@ -108,10 +208,44 @@
         "command": "codepad.newSymbol",
         "key": "ctrl+alt+n",
         "when": "editorTextFocus"
+      },
+      {
+        "command": "codepad.openLiveBrowser",
+        "key": "ctrl+alt+l"
       }
     ],
+    "configuration": {
+      "title": "Codepad",
+      "properties": {
+        "codepad.gameEngines": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true,
+          "default": [],
+          "scope": "application",
+          "markdownDescription": "The game engines you use, such as `Unity`, `Godot` or `Unreal`. Each gets a tab on the on-screen keyboard, and its symbols and imports. **Codepad: Choose Game Engines** lists them."
+        },
+        "codepad.createSymbolsWhileTyping": {
+          "type": "boolean",
+          "default": true,
+          "scope": "language-overridable",
+          "markdownDescription": "Fill in a new variable, function, class and so on when you type its keyword and a space. For example, `var ` becomes `var name = `, with the name ready to type over."
+        },
+        "codepad.liveBrowser.refresh": {
+          "type": "string",
+          "enum": ["whileTyping", "onSave"],
+          "enumDescriptions": ["Shortly after you stop typing, saved or not.", "Only when you save a file."],
+          "default": "whileTyping",
+          "scope": "window",
+          "description": "When the live browser shows your changes."
+        }
+      }
+    },
     "configurationDefaults": {
       "security.workspace.trust.enabled": false,
+      "files.autoSave": "onWindowChange",
       "files.readonlyInclude": {
         "**/dist/kotlin-stdlib/*.kt": true
       },
@@ -123,7 +257,7 @@
   },
   "scripts": {
     "build": "tsc --noEmit -p tsconfig.json && node esbuild.mjs",
-    "test": "node --test test/kotlinGrammar.test.mjs test/gdscriptGrammar.test.mjs",
+    "test": "node --test test/kotlinGrammar.test.mjs test/gdscriptGrammar.test.mjs test/languagePacks.test.mjs test/liveServer.test.mjs",
     "package": "npm run build && vsce package --no-dependencies -o codepad.vsix"
   },
   "dependencies": {

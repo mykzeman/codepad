@@ -76,8 +76,11 @@ preserving the shape while staying within the same muted watermark look.
 left alone, since they're an unrelated illustration for that feature, not
 app branding, and aren't just a recolor of the logo.)
 
+**A sixth**: the installer's own pictures, `resources/win32/inno-*.bmp`.
+`generate-icons.py` replaces each one with the logo at the same size.
+
 Needs `python3 -m pip install --user Pillow`; silently falls back to
-VSCodium's stock assets for all five if `python3`/Pillow aren't available
+VSCodium's stock assets for all of these if `python3`/Pillow aren't available
 (the title-bar SVG copy doesn't need Pillow and always runs on its own).
 
 **This only works because the current artwork is rectangle-only.** If a

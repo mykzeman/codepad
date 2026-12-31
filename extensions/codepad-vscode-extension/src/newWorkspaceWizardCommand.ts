@@ -1,6 +1,5 @@
 import * as vscode from "vscode";
-import { ruleSetForLanguage } from "./ruleSets";
-import { UNREAL_STARTER } from "./unrealStarter";
+import { availableLanguagePacks, chooseEngines, chosenEngines, ruleSetForLanguage } from "./ruleSets";
 
 export interface StarterFile {
   readonly fileName: string;
@@ -14,7 +13,7 @@ export interface Starter extends StarterFile {
   readonly label?: string;
 }
 
-/** In the order the wizard lists them, by language or, for engines sharing one, by engine. */
+/** By language. Game engines have starters of their own, in their packs. */
 const STARTERS: Record<string, Starter> = {
   c: {
     fileName: "main.c",
@@ -24,7 +23,6 @@ const STARTERS: Record<string, Starter> = {
     fileName: "main.cpp",
     content: '#include <iostream>\n\nint main() {\n    std::cout << "Hello, Codepad!\\n";\n    return 0;\n}\n',
   },
-  unreal: UNREAL_STARTER,
   csharp: {
     fileName: "Program.cs",
     content:
@@ -34,21 +32,6 @@ const STARTERS: Record<string, Starter> = {
         fileName: "App.csproj",
         content:
           '<Project Sdk="Microsoft.NET.Sdk">\n\n  <PropertyGroup>\n    <OutputType>Exe</OutputType>\n    <TargetFramework>net8.0</TargetFramework>\n    <RollForward>Major</RollForward>\n  </PropertyGroup>\n\n</Project>\n',
-      },
-    ],
-  },
-  gdscript: {
-    fileName: "main.gd",
-    content: 'extends Node\n\nfunc _ready() -> void:\n\tprint("Hello, Codepad!")\n',
-    projectFiles: [
-      {
-        fileName: "project.godot",
-        content: 'config_version=5\n\n[application]\n\nconfig/name="Codepad Game"\nrun/main_scene="res://main.tscn"\n',
-      },
-      {
-        fileName: "main.tscn",
-        content:
-          '[gd_scene load_steps=2 format=3]\n\n[ext_resource type="Script" path="res://main.gd" id="1"]\n\n[node name="Main" type="Node"]\nscript = ExtResource("1")\n',
       },
     ],
   },
@@ -64,6 +47,10 @@ const STARTERS: Record<string, Starter> = {
   lua: {
     fileName: "main.lua",
     content: 'print("Hello, Codepad!")\n',
+  },
+  python: {
+    fileName: "main.py",
+    content: 'def main():\n    print("Hello, Codepad!")\n\n\nif __name__ == "__main__":\n    main()\n',
   },
 };
 
@@ -104,8 +91,14 @@ async function writeIfMissing(uri: vscode.Uri, content: string): Promise<void> {
  * nothing queued after that call is guaranteed to run.
  */
 async function runNewWorkspaceWizard(options: { initGit: boolean }): Promise<void> {
+  const choices: { label: string; starter: Starter; engine?: string }[] = [
+    ...Object.entries(STARTERS).map(([id, starter]) => ({ label: ruleSetForLanguage(id)?.displayName ?? id, starter })),
+    ...availableLanguagePacks().flatMap(({ displayName, starter }) =>
+      starter ? [{ label: starter.label ?? displayName, starter, engine: displayName }] : [],
+    ),
+  ];
   const languagePick = await vscode.window.showQuickPick(
-    Object.entries(STARTERS).map(([id, starter]) => ({ label: starter.label ?? ruleSetForLanguage(id)?.displayName ?? id, starter })),
+    choices.sort((a, b) => a.label.localeCompare(b.label)),
     { placeHolder: "Language for the new workspace" },
   );
   if (!languagePick) {
@@ -127,6 +120,12 @@ async function runNewWorkspaceWizard(options: { initGit: boolean }): Promise<voi
   const starter = languagePick.starter;
   for (const file of [starter, ...(starter.projectFiles ?? [])]) {
     await writeIfMissing(vscode.Uri.joinPath(folderUri, file.fileName), file.content);
+  }
+
+  // Starting a game with an engine means wanting its keyboard tab.
+  const { engine } = languagePick;
+  if (engine && !chosenEngines().includes(engine)) {
+    await chooseEngines([...chosenEngines(), engine]);
   }
 
   if (options.initGit) {

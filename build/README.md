@@ -130,8 +130,29 @@ A successful build produces a runnable app at
 `$HOME/codepad-vscodium-build/VSCode-win32-x64/Codepad.exe` (or
 `VSCodium.exe` if built via VSCodium's own unmodified `dev/build.sh`), plus
 remote-extension-host builds (`vscode-reh-win32-x64/`,
-`vscode-reh-web-win32-x64/`). No installer packages are produced unless
-`-p` is passed (skipped by default via `SKIP_ASSETS=yes`).
+`vscode-reh-web-win32-x64/`). Pass `-p` to also make an installer,
+`assets/CodepadUserSetup-x64-<version>.exe`.
+
+### On GitHub
+
+[`windows-build.yml`](../.github/workflows/windows-build.yml) does all of
+this on GitHub's computers, for pull requests that change the app, for
+`master`, and whenever it is started from the Actions tab. It then tries the
+installer on clean Windows machines: [`smoke-test.mjs`](smoke-test.mjs) uses
+Codepad, [`no-ai-test.mjs`](no-ai-test.mjs) checks that it shows no AI unless
+an AI extension is installed, and that one then works, and
+[`update-test.mjs`](update-test.mjs) has it update itself. The
+installer is under "Artifacts" on the run's page.
+
+On `master`, a build that passes is released and offered to everyone who has
+Codepad: see [`updates/`](../updates), which also explains test versions.
+Both are numbered by [`next-version.sh`](next-version.sh).
+
+It uses the VSCodium version in [`vscodium.json`](vscodium.json).
+[`vscodium-update.yml`](../.github/workflows/vscodium-update.yml) looks for a
+newer VSCodium release every day. If Codepad builds and works on it, that is
+released and written to `vscodium.json`. If not, usually because a patch no
+longer fits, Codepad stays where it is and an issue says so.
 
 **Don't `cd` into the vendored checkout and leave your shell sitting
 there.** Windows refuses to delete a directory that any process has as its
@@ -164,6 +185,39 @@ Wrap the hunk in a `diff --git a/... b/...` / `index ...` / `--- a/...` /
 it under `build/patches/user/`. `git apply --ignore-whitespace` is what
 actually applies it, so it needs to be a clean unified diff, not a raw file
 copy.
+
+## What's Codepad's and what's VSCodium's
+
+- `product.json` sets the names, the links in the Help menu, and `updateUrl`:
+  updates only come from [`updates/`](../updates) in this repo.
+- `patches/user/04-no-update-notes.patch` removes VSCodium's announcements
+  from the welcome page and stops VS Code's release notes opening after an
+  update.
+- `patches/user/06-update-notice.patch` says when an update is ready, without
+  VSCodium's wait of 120 hours, and shows notices at the top right, clear of
+  the on-screen keyboard and the button that opens it.
+- `patches/user/07-no-built-in-ai.patch` hides what VSCodium leaves of the
+  built-in AI features: their commands, shortcuts, settings and separate
+  "agents" window. They come back by themselves while an extension that adds a
+  chat model or assistant is installed. It goes by names
+  (`codepadBuiltInAI.ts`), so most of what a newer version adds is hidden too.
+- `patches/user/08-live-browser.patch` takes "Open in Integrated Browser" off
+  the editor's title bar, where Codepad's own Live Browser button is. The
+  other one only shows what's saved.
+- `patches/user/09-open-during-update.patch` makes Codepad step aside when it
+  is opened while its update is being put in place, which it would block. It
+  opens by itself afterwards.
+- `patches/user/05-codepad-identity.patch` sets the default themes and
+  layout, the credits, and the names in the installer and issue reporter.
+- The themes, the icons and the credits page are in
+  [`codepad-vscode-extension`](../extensions/codepad-vscode-extension). The
+  licence texts in `CREDITS.md` and `icons/LICENSE.txt` have to stay:
+  VSCodium, VS Code and Google's icons require them.
+- `build-updater.sh` builds the program that puts an update in place, with
+  `patches/inno-updater.patch`: it has Codepad's name, and closes what an
+  earlier Codepad left running instead of giving up.
+- `generate-ui-icons.py` makes the icons inside the app from Google's Material
+  Symbols. Run it after changing which icon stands for what.
 
 ## Icons
 

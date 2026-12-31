@@ -1,0 +1,274 @@
+# Builds Codepad for Windows and tries it out. On master, what passes is
+# released and offered to everyone who has Codepad. For a pull request with
+# the label "testers", it is offered to test copies: see updates/README.md.
+name: Windows build
+
+on:
+  workflow_dispatch:
+    inputs:
+      vscodium:
+        description: "VSCodium release to move to, e.g. 1.143.17232. Empty: stay on the one in build/vscodium.json."
+        type: string
+        default: ""
+  push:
+    branches: [master]
+    paths: &app
+      - ".github/workflows/windows-build.yml"
+      - "build/**"
+      - "extensions/**"
+      - "package-lock.json"
+      - "!**/*.md"
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+    paths: *app
+
+permissions:
+  contents: read
+
+concurrency:
+  # Other labels than "testers" don't start a build, so they mustn't stop one.
+  group: windows-build-${{ github.event.action == 'labeled' && github.event.label.name != 'testers' && github.run_id || github.ref }}
+  # A release that has started is finished first. If more is merged meanwhile,
+  # the newest of it is released next.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # Who gets this build: "release" is everyone, "test" is test copies.
+  CHANNEL: >-
+    ${{ github.ref == 'refs/heads/master' && 'release'
+    || contains(github.event.pull_request.labels.*.name, 'testers')
+    && github.event.pull_request.head.repo.full_name == github.repository && 'test'
+    || '' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    if: github.event.action != 'labeled' || github.event.label.name == 'testers'
+    runs-on: windows-2022
+    timeout-minutes: 240
+    outputs:
+      channel: ${{ env.CHANNEL }}
+      release-version: ${{ steps.version.outputs.RELEASE_VERSION }}
+      source-version: ${{ steps.version.outputs.BUILD_SOURCEVERSION }}
+      vscodium-tag: ${{ steps.vscodium.outputs.tag }}
+      vscodium-commit: ${{ steps.vscodium.outputs.commit }}
+    steps:
+      # Bash scripts and patches don't work with Windows line endings.
+      - name: Keep line endings as they are
+        run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Outside this repo's folder: see build/README.md.
+      - name: Get VSCodium
+        id: vscodium
+        env:
+          NEW_TAG: ${{ inputs.vscodium }}
+        run: |
+          tag="${NEW_TAG:-$(jq -r .tag build/vscodium.json)}"
+          ref="${NEW_TAG:+refs/tags/${NEW_TAG}}"
+          git init -q /d/codepad-vscodium
+          cd /d/codepad-vscodium
+          git fetch -q --depth 1 https://github.com/VSCodium/vscodium.git "${ref:-$(jq -r .commit "${GITHUB_WORKSPACE}/build/vscodium.json")}"
+          git checkout -q FETCH_HEAD
+          cp .nvmrc "${GITHUB_WORKSPACE}/build/.nvmrc"
+          echo "tag=${tag}" >> "${GITHUB_OUTPUT}"
+          echo "commit=$(git rev-parse HEAD)" >> "${GITHUB_OUTPUT}"
+
+      - name: Number the release
+        if: env.CHANNEL != ''
+        run: |
+          version=$(git ls-remote --tags "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}.git" | bash build/next-version.sh "$(jq -r .tag /d/codepad-vscodium/upstream/stable.json)" "${CHANNEL}")
+          echo "RELEASE_VERSION=${version}" | tee -a "${GITHUB_ENV}"
+
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: build/.nvmrc
+
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.11"
+
+      - name: Install what the build needs
+        run: |
+          python3 -m pip install Pillow
+          python3 -c "import PIL"
+          npm ci
+
+      - name: Test
+        run: npm run build && npm test
+
+      - name: Leave out the development build warning
+        if: env.CHANNEL == 'release'
+        run: |
+          jq 'del(.codepadDevelopmentBuild)' build/product.json > "${RUNNER_TEMP}/product.json"
+          mv "${RUNNER_TEMP}/product.json" build/product.json
+
+      - name: Get updates for testers
+        if: env.CHANNEL == 'test'
+        run: |
+          jq '.updateUrl |= sub("/master/"; "/test-updates/")' build/product.json > "${RUNNER_TEMP}/product.json"
+          grep -F '/codepad/test-updates/updates"' "${RUNNER_TEMP}/product.json"
+          mv "${RUNNER_TEMP}/product.json" build/product.json
+
+      - name: Build Codepad and its installer
+        env:
+          CODEPAD_VSCODIUM_DIR: /d/codepad-vscodium
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SHOULD_BUILD_REH: "no"
+          SHOULD_BUILD_REH_WEB: "no"
+        run: bash build/build-codepad.sh -p
+
+      # The installer's licence page is the same kind of text box as this one.
+      - name: Check that the installer's licence page is readable
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Windows.Forms
+          $box = New-Object System.Windows.Forms.RichTextBox
+          $box.LoadFile('D:\codepad-vscodium\vscode\LICENSE.rtf')
+          $shown = $box.Text -replace '\s'
+          $licence = (Get-Content 'D:\codepad-vscodium\vscode\LICENSE.txt' -Raw -Encoding utf8) -replace '\s'
+          if ($licence.Length -lt 10000 -or $shown -cne $licence) { $box.Text.Substring(0, 3000); throw 'The licence page differs from the licence.' }
+          "The licence page shows all $($shown.Length) characters as they should be."
+
+      - name: Pass on the version
+        id: version
+        run: grep -E '^(RELEASE_VERSION|BUILD_SOURCEVERSION)=' /d/codepad-vscodium/.codepad-build.env | tr -d '"' | tee -a "${GITHUB_OUTPUT}"
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: Codepad-installer
+          path: D:/codepad-vscodium/assets/CodepadUserSetup-*.exe
+          if-no-files-found: error
+
+  try-it:
+    needs: build
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: Codepad-installer
+          path: installer
+
+      - name: Install Codepad
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem installer/*.exe
+          $log = "$env:RUNNER_TEMP\install.log"
+          $process = Start-Process $setup.FullName -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/MERGETASKS=!runcode', "/LOG=$log" -PassThru
+          if (-not $process.WaitForExit(600000)) { Get-Content $log -Tail 40; throw 'The installer did not finish.' }
+          if ($process.ExitCode -ne 0) { Get-Content $log -Tail 40; throw "The installer failed: $($process.ExitCode)" }
+          Get-Item "$env:LOCALAPPDATA\Programs\Codepad\Codepad.exe" | Format-List Name, Length, VersionInfo
+
+      - name: Try it
+        run: |
+          npm install --no-save --no-package-lock --ignore-scripts --prefix "${RUNNER_TEMP}/try" playwright@1.56.1
+          cp build/smoke-test.mjs "${RUNNER_TEMP}/try/"
+          node "${RUNNER_TEMP}/try/smoke-test.mjs" "${LOCALAPPDATA}/Programs/Codepad/Codepad.exe" "${RUNNER_TEMP}/screenshots"
+
+      - name: Check that it has no AI unless someone installs it
+        run: |
+          cp build/no-ai-test.mjs "${RUNNER_TEMP}/try/"
+          node "${RUNNER_TEMP}/try/no-ai-test.mjs" "${LOCALAPPDATA}/Programs/Codepad/Codepad.exe" "${RUNNER_TEMP}/screenshots"
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always()
+        with:
+          name: screenshot
+          path: ${{ runner.temp }}/screenshots
+
+  try-update:
+    needs: build
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: Codepad-installer
+          path: installer
+
+      # GitHub's machines run everything as administrator, and Codepad doesn't
+      # update itself then. So this runs as an ordinary user.
+      - name: Update Codepad as an ordinary user
+        shell: pwsh
+        run: |
+          $folder = 'C:\codepad-update'
+          npm install --no-save --no-package-lock --ignore-scripts --prefix $folder playwright@1.56.1
+          Copy-Item build/update-test.mjs $folder
+          Copy-Item installer/*.exe "$folder\setup.exe"
+          $password = ConvertTo-SecureString "Aa1!$(New-Guid)" -AsPlainText -Force
+          New-LocalUser tester -Password $password | Out-Null
+          Add-LocalGroupMember Users tester
+          icacls $folder /grant 'tester:(OI)(CI)F' /T /Q
+          $process = Start-Process (Get-Command node).Source -ArgumentList "$folder\update-test.mjs", "$folder\setup.exe", "$folder\screenshots" -WorkingDirectory $folder -Credential ([pscredential]::new('tester', $password)) -LoadUserProfile -RedirectStandardOutput "$folder\out.txt" -RedirectStandardError "$folder\err.txt" -PassThru
+          $finished = $process.WaitForExit(1200000)
+          Get-Content "$folder\out.txt", "$folder\err.txt"
+          if (-not $finished) { throw 'The test did not finish.' }
+          if ($process.ExitCode -ne 0) { throw 'The update did not work.' }
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always()
+        with:
+          name: update-screenshot
+          path: C:\codepad-update\screenshots
+
+  release:
+    if: needs.build.outputs.channel != ''
+    needs: [build, try-it, try-update]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: Codepad-installer
+          path: installer
+
+      - name: Release Codepad
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+          RELEASE_VERSION: ${{ needs.build.outputs.release-version }}
+          BUILD_SOURCEVERSION: ${{ needs.build.outputs.source-version }}
+          VSCODIUM_TAG: ${{ needs.build.outputs.vscodium-tag }}
+          VSCODIUM_COMMIT: ${{ needs.build.outputs.vscodium-commit }}
+        run: build/publish-release.sh installer/*.exe "${CHANNEL}"
+
+  # Codepad stays on the version it has. The next try is after the issue is
+  # closed, or when VSCodium has another release.
+  vscodium-failed:
+    if: failure() && github.ref == 'refs/heads/master' && inputs.vscodium != ''
+    needs: [build, try-it, try-update, release]
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - name: Tell the owner
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.vscodium }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh issue create --assignee "${GITHUB_REPOSITORY_OWNER}" \
+            --title "Codepad couldn't move to VSCodium ${TAG}" \
+            --body "Codepad stays on the version it has, and nothing was released. [This run](${RUN}) shows which step failed. Usually a patch in \`build/patches/user\` no longer fits.
+
+          Close this issue to have it tried again the next day."

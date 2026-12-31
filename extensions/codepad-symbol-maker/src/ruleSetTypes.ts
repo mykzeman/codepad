@@ -19,5 +19,7 @@ export interface RuleSetSymbolKind {
   readonly label: string;
   readonly modifiers?: readonly RuleSetModifierGroup[];
   readonly types?: readonly string[];
+  /** The language pack it comes from, if it isn't the language's own. */
+  readonly group?: string;
   readonly template: string;
 }

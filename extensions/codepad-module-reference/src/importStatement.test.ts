@@ -25,6 +25,9 @@ test("parseImportPath() round-trips with buildImportStatement() for every langua
     ["cpp.json", "SDL3/SDL.h"],
     ["csharp.json", "System.Collections.Generic"],
     ["lua.json", "socket.http"],
+    ["python.json", "urllib.request"],
+    ["python.json", "Path"],
+    ["python.json", "numpy as np"],
   ] as const) {
     const rules = loadImports(fileName);
     const statement = buildImportStatement(rules, samplePath);
@@ -100,11 +103,42 @@ test("importInsertLine() keeps what must come first above a file's first import"
 });
 
 test("Unreal's headers are included with quotes, and other C++ headers without", () => {
-  const rules = loadImports("cpp.json");
+  const cpp = loadImports("cpp.json");
+  const unreal = JSON.parse(fs.readFileSync(path.join(rulesDir, "..", "codepad-unreal", "unreal.json"), "utf8")).imports;
+  const rules = { ...cpp, stdlib: [...cpp.stdlib, ...unreal] };
   assert.equal(buildImportStatement(rules, "GameFramework/Actor.h"), '#include "GameFramework/Actor.h"');
   assert.equal(buildImportStatement(rules, "vector"), "#include <vector>");
   assert.deepEqual(planImportInsertion(rules, ['#include "Engine/World.h"'], "Engine/World.h"), { alreadyPresent: true });
   assert.equal(importInsertLine(rules, ['#include "Hero.h"', "", "int x;"]), 1);
+});
+
+test("Python names are imported from their module", () => {
+  const rules = loadImports("python.json");
+  assert.equal(buildImportStatement(rules, "math"), "import math");
+  assert.equal(buildImportStatement(rules, "Path"), "from pathlib import Path");
+  assert.equal(new Set(rules.stdlib.map((entry) => entry.path)).size, rules.stdlib.length, "paths tell entries apart");
+});
+
+test("importInsertLine() goes after Python's imports, but not inside a function, condition, string or brackets", () => {
+  const line = (source: string) => importInsertLine(loadImports("python.json"), source.split("\n"));
+  assert.equal(line("import os\nfrom math import pi\n\nx = 1"), 2);
+  assert.equal(line("from __future__ import annotations\n\ndef f():\n    import os"), 1);
+  assert.equal(line("from math import (  # both :(\n    pi,\n    sqrt,\n)\nx = 1"), 4);
+  assert.equal(line("from math import pi, \\\n    sqrt\nx = 1"), 2);
+  assert.equal(line("import os\ntry:\n    import numpy\nexcept ImportError:\n    pass"), 1);
+  assert.equal(line('import os\ntext = """\nimport fake\n"""'), 1);
+});
+
+test("importInsertLine() keeps a Python file's docstring and special comments above its first import", () => {
+  const line = (source: string) => importInsertLine(loadImports("python.json"), source.split("\n"));
+  assert.equal(line(""), 0);
+  assert.equal(line("x = 1"), 0);
+  assert.equal(line("# Adds numbers.\ndef add(): pass"), 0);
+  assert.equal(line("#!/usr/bin/env python3\n# -*- coding: utf-8 -*-\nx = 1"), 2);
+  assert.equal(line('"""A game."""\nx = 1'), 1);
+  assert.equal(line("'''A game.'''\nx = 1"), 1);
+  assert.equal(line('#!/usr/bin/env python3\n\n"""A game.\n\nMore.\n"""  # done\nx = 1'), 6);
+  assert.equal(line('"a".upper()\nx = 1'), 0);
 });
 
 test("importInsertLine() keeps Unreal's generated include last", () => {

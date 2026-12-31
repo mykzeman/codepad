@@ -1,0 +1,1289 @@
+{
+  "fonts": [
+    {
+      "id": "material-symbols",
+      "src": [
+        {
+          "path": "./material-symbols.woff2",
+          "format": "woff2"
+        }
+      ],
+      "weight": "normal",
+      "style": "normal"
+    }
+  ],
+  "iconDefinitions": {
+    "account": {
+      "fontCharacter": "\\e853",
+      "fontId": "material-symbols"
+    },
+    "add": {
+      "fontCharacter": "\\e145",
+      "fontId": "material-symbols"
+    },
+    "add-small": {
+      "fontCharacter": "\\e145",
+      "fontId": "material-symbols"
+    },
+    "plus": {
+      "fontCharacter": "\\e145",
+      "fontId": "material-symbols"
+    },
+    "archive": {
+      "fontCharacter": "\\e149",
+      "fontId": "material-symbols"
+    },
+    "arrow-down": {
+      "fontCharacter": "\\e5db",
+      "fontId": "material-symbols"
+    },
+    "arrow-small-down": {
+      "fontCharacter": "\\e5db",
+      "fontId": "material-symbols"
+    },
+    "arrow-left": {
+      "fontCharacter": "\\e5c4",
+      "fontId": "material-symbols"
+    },
+    "arrow-small-left": {
+      "fontCharacter": "\\e5c4",
+      "fontId": "material-symbols"
+    },
+    "arrow-right": {
+      "fontCharacter": "\\e5c8",
+      "fontId": "material-symbols"
+    },
+    "arrow-small-right": {
+      "fontCharacter": "\\e5c8",
+      "fontId": "material-symbols"
+    },
+    "arrow-up": {
+      "fontCharacter": "\\e5d8",
+      "fontId": "material-symbols"
+    },
+    "arrow-small-up": {
+      "fontCharacter": "\\e5d8",
+      "fontId": "material-symbols"
+    },
+    "arrow-swap": {
+      "fontCharacter": "\\e8d4",
+      "fontId": "material-symbols"
+    },
+    "attach": {
+      "fontCharacter": "\\e226",
+      "fontId": "material-symbols"
+    },
+    "beaker": {
+      "fontCharacter": "\\ea4b",
+      "fontId": "material-symbols"
+    },
+    "bell": {
+      "fontCharacter": "\\e7f4",
+      "fontId": "material-symbols"
+    },
+    "bell-slash": {
+      "fontCharacter": "\\e7f6",
+      "fontId": "material-symbols"
+    },
+    "bell-dot": {
+      "fontCharacter": "\\f4fe",
+      "fontId": "material-symbols"
+    },
+    "bold": {
+      "fontCharacter": "\\e238",
+      "fontId": "material-symbols"
+    },
+    "book": {
+      "fontCharacter": "\\f53e",
+      "fontId": "material-symbols"
+    },
+    "bookmark": {
+      "fontCharacter": "\\e866",
+      "fontId": "material-symbols"
+    },
+    "briefcase": {
+      "fontCharacter": "\\eb3f",
+      "fontId": "material-symbols"
+    },
+    "browser": {
+      "fontCharacter": "\\e80b",
+      "fontId": "material-symbols"
+    },
+    "globe": {
+      "fontCharacter": "\\e80b",
+      "fontId": "material-symbols"
+    },
+    "bug": {
+      "fontCharacter": "\\e868",
+      "fontId": "material-symbols"
+    },
+    "debug": {
+      "fontCharacter": "\\e868",
+      "fontId": "material-symbols"
+    },
+    "build": {
+      "fontCharacter": "\\e869",
+      "fontId": "material-symbols"
+    },
+    "tools": {
+      "fontCharacter": "\\e869",
+      "fontId": "material-symbols"
+    },
+    "wrench": {
+      "fontCharacter": "\\e869",
+      "fontId": "material-symbols"
+    },
+    "calendar": {
+      "fontCharacter": "\\e935",
+      "fontId": "material-symbols"
+    },
+    "case-sensitive": {
+      "fontCharacter": "\\f6f1",
+      "fontId": "material-symbols"
+    },
+    "check": {
+      "fontCharacter": "\\e5ca",
+      "fontId": "material-symbols"
+    },
+    "check-all": {
+      "fontCharacter": "\\e877",
+      "fontId": "material-symbols"
+    },
+    "checklist": {
+      "fontCharacter": "\\e6b1",
+      "fontId": "material-symbols"
+    },
+    "tasklist": {
+      "fontCharacter": "\\e6b1",
+      "fontId": "material-symbols"
+    },
+    "chevron-down": {
+      "fontCharacter": "\\e313",
+      "fontId": "material-symbols"
+    },
+    "chevron-left": {
+      "fontCharacter": "\\e314",
+      "fontId": "material-symbols"
+    },
+    "chevron-right": {
+      "fontCharacter": "\\e315",
+      "fontId": "material-symbols"
+    },
+    "chevron-up": {
+      "fontCharacter": "\\e316",
+      "fontId": "material-symbols"
+    },
+    "chip": {
+      "fontCharacter": "\\e322",
+      "fontId": "material-symbols"
+    },
+    "circuit-board": {
+      "fontCharacter": "\\e322",
+      "fontId": "material-symbols"
+    },
+    "close": {
+      "fontCharacter": "\\e14c",
+      "fontId": "material-symbols"
+    },
+    "chrome-close": {
+      "fontCharacter": "\\e14c",
+      "fontId": "material-symbols"
+    },
+    "remove-close": {
+      "fontCharacter": "\\e14c",
+      "fontId": "material-symbols"
+    },
+    "x": {
+      "fontCharacter": "\\e14c",
+      "fontId": "material-symbols"
+    },
+    "chrome-maximize": {
+      "fontCharacter": "\\e3c1",
+      "fontId": "material-symbols"
+    },
+    "primitive-square": {
+      "fontCharacter": "\\e3c1",
+      "fontId": "material-symbols"
+    },
+    "chrome-minimize": {
+      "fontCharacter": "\\e931",
+      "fontId": "material-symbols"
+    },
+    "chrome-restore": {
+      "fontCharacter": "\\e3e0",
+      "fontId": "material-symbols"
+    },
+    "circle-slash": {
+      "fontCharacter": "\\e033",
+      "fontId": "material-symbols"
+    },
+    "clear-all": {
+      "fontCharacter": "\\e0b8",
+      "fontId": "material-symbols"
+    },
+    "clippy": {
+      "fontCharacter": "\\e14f",
+      "fontId": "material-symbols"
+    },
+    "clock": {
+      "fontCharacter": "\\e192",
+      "fontId": "material-symbols"
+    },
+    "watch": {
+      "fontCharacter": "\\e192",
+      "fontId": "material-symbols"
+    },
+    "cloud": {
+      "fontCharacter": "\\e2bd",
+      "fontId": "material-symbols"
+    },
+    "cloud-download": {
+      "fontCharacter": "\\e2c0",
+      "fontId": "material-symbols"
+    },
+    "cloud-upload": {
+      "fontCharacter": "\\e2c3",
+      "fontId": "material-symbols"
+    },
+    "code": {
+      "fontCharacter": "\\e86f",
+      "fontId": "material-symbols"
+    },
+    "file-code": {
+      "fontCharacter": "\\e86f",
+      "fontId": "material-symbols"
+    },
+    "collapse-all": {
+      "fontCharacter": "\\e944",
+      "fontId": "material-symbols"
+    },
+    "expand-all": {
+      "fontCharacter": "\\e946",
+      "fontId": "material-symbols"
+    },
+    "color-mode": {
+      "fontCharacter": "\\e3b7",
+      "fontId": "material-symbols"
+    },
+    "paintcan": {
+      "fontCharacter": "\\e3b7",
+      "fontId": "material-symbols"
+    },
+    "symbol-color": {
+      "fontCharacter": "\\e3b7",
+      "fontId": "material-symbols"
+    },
+    "comment": {
+      "fontCharacter": "\\e0ca",
+      "fontId": "material-symbols"
+    },
+    "comment-add": {
+      "fontCharacter": "\\e266",
+      "fontId": "material-symbols"
+    },
+    "comment-discussion": {
+      "fontCharacter": "\\e0bf",
+      "fontId": "material-symbols"
+    },
+    "compare-changes": {
+      "fontCharacter": "\\eb7d",
+      "fontId": "material-symbols"
+    },
+    "diff": {
+      "fontCharacter": "\\eb7d",
+      "fontId": "material-symbols"
+    },
+    "diff-multiple": {
+      "fontCharacter": "\\eb7d",
+      "fontId": "material-symbols"
+    },
+    "compass": {
+      "fontCharacter": "\\e87a",
+      "fontId": "material-symbols"
+    },
+    "copy": {
+      "fontCharacter": "\\e14d",
+      "fontId": "material-symbols"
+    },
+    "files": {
+      "fontCharacter": "\\e173",
+      "fontId": "material-symbols"
+    },
+    "credit-card": {
+      "fontCharacter": "\\e870",
+      "fontId": "material-symbols"
+    },
+    "dash": {
+      "fontCharacter": "\\e15b",
+      "fontId": "material-symbols"
+    },
+    "remove": {
+      "fontCharacter": "\\e15b",
+      "fontId": "material-symbols"
+    },
+    "remove-small": {
+      "fontCharacter": "\\e15b",
+      "fontId": "material-symbols"
+    },
+    "dashboard": {
+      "fontCharacter": "\\e871",
+      "fontId": "material-symbols"
+    },
+    "database": {
+      "fontCharacter": "\\f20e",
+      "fontId": "material-symbols"
+    },
+    "debug-start": {
+      "fontCharacter": "\\e037",
+      "fontId": "material-symbols"
+    },
+    "debug-continue": {
+      "fontCharacter": "\\e037",
+      "fontId": "material-symbols"
+    },
+    "play": {
+      "fontCharacter": "\\e037",
+      "fontId": "material-symbols"
+    },
+    "run": {
+      "fontCharacter": "\\e037",
+      "fontId": "material-symbols"
+    },
+    "debug-alt": {
+      "fontCharacter": "\\f0fa",
+      "fontId": "material-symbols"
+    },
+    "debug-alt-small": {
+      "fontCharacter": "\\f0fa",
+      "fontId": "material-symbols"
+    },
+    "debug-pause": {
+      "fontCharacter": "\\e034",
+      "fontId": "material-symbols"
+    },
+    "debug-restart": {
+      "fontCharacter": "\\f053",
+      "fontId": "material-symbols"
+    },
+    "debug-rerun": {
+      "fontCharacter": "\\f053",
+      "fontId": "material-symbols"
+    },
+    "debug-step-into": {
+      "fontCharacter": "\\f701",
+      "fontId": "material-symbols"
+    },
+    "debug-step-out": {
+      "fontCharacter": "\\f700",
+      "fontId": "material-symbols"
+    },
+    "debug-step-over": {
+      "fontCharacter": "\\f6ff",
+      "fontId": "material-symbols"
+    },
+    "debug-stop": {
+      "fontCharacter": "\\e047",
+      "fontId": "material-symbols"
+    },
+    "debug-console": {
+      "fontCharacter": "\\eb8e",
+      "fontId": "material-symbols"
+    },
+    "terminal": {
+      "fontCharacter": "\\eb8e",
+      "fontId": "material-symbols"
+    },
+    "console": {
+      "fontCharacter": "\\eb8e",
+      "fontId": "material-symbols"
+    },
+    "desktop-download": {
+      "fontCharacter": "\\e171",
+      "fontId": "material-symbols"
+    },
+    "download": {
+      "fontCharacter": "\\e171",
+      "fontId": "material-symbols"
+    },
+    "device-camera": {
+      "fontCharacter": "\\e3b0",
+      "fontId": "material-symbols"
+    },
+    "device-camera-video": {
+      "fontCharacter": "\\e04b",
+      "fontId": "material-symbols"
+    },
+    "device-desktop": {
+      "fontCharacter": "\\e30c",
+      "fontId": "material-symbols"
+    },
+    "vm": {
+      "fontCharacter": "\\e30c",
+      "fontId": "material-symbols"
+    },
+    "window": {
+      "fontCharacter": "\\e30c",
+      "fontId": "material-symbols"
+    },
+    "discard": {
+      "fontCharacter": "\\e166",
+      "fontId": "material-symbols"
+    },
+    "edit": {
+      "fontCharacter": "\\e150",
+      "fontId": "material-symbols"
+    },
+    "pencil": {
+      "fontCharacter": "\\e150",
+      "fontId": "material-symbols"
+    },
+    "rename": {
+      "fontCharacter": "\\e150",
+      "fontId": "material-symbols"
+    },
+    "ellipsis": {
+      "fontCharacter": "\\e5d3",
+      "fontId": "material-symbols"
+    },
+    "kebab-horizontal": {
+      "fontCharacter": "\\e5d3",
+      "fontId": "material-symbols"
+    },
+    "more": {
+      "fontCharacter": "\\e5d3",
+      "fontId": "material-symbols"
+    },
+    "kebab-vertical": {
+      "fontCharacter": "\\e5d4",
+      "fontId": "material-symbols"
+    },
+    "eraser": {
+      "fontCharacter": "\\e6d0",
+      "fontId": "material-symbols"
+    },
+    "error": {
+      "fontCharacter": "\\e000",
+      "fontId": "material-symbols"
+    },
+    "issues": {
+      "fontCharacter": "\\e000",
+      "fontId": "material-symbols"
+    },
+    "issue-opened": {
+      "fontCharacter": "\\e000",
+      "fontId": "material-symbols"
+    },
+    "important": {
+      "fontCharacter": "\\e000",
+      "fontId": "material-symbols"
+    },
+    "extensions": {
+      "fontCharacter": "\\e87b",
+      "fontId": "material-symbols"
+    },
+    "eye": {
+      "fontCharacter": "\\e417",
+      "fontId": "material-symbols"
+    },
+    "eye-watch": {
+      "fontCharacter": "\\e417",
+      "fontId": "material-symbols"
+    },
+    "eye-closed": {
+      "fontCharacter": "\\e8f5",
+      "fontId": "material-symbols"
+    },
+    "eye-unwatch": {
+      "fontCharacter": "\\e8f5",
+      "fontId": "material-symbols"
+    },
+    "feedback": {
+      "fontCharacter": "\\e560",
+      "fontId": "material-symbols"
+    },
+    "code-review": {
+      "fontCharacter": "\\e560",
+      "fontId": "material-symbols"
+    },
+    "file": {
+      "fontCharacter": "\\e873",
+      "fontId": "material-symbols"
+    },
+    "file-text": {
+      "fontCharacter": "\\e873",
+      "fontId": "material-symbols"
+    },
+    "symbol-file": {
+      "fontCharacter": "\\e873",
+      "fontId": "material-symbols"
+    },
+    "new-file": {
+      "fontCharacter": "\\e89c",
+      "fontId": "material-symbols"
+    },
+    "file-add": {
+      "fontCharacter": "\\e89c",
+      "fontId": "material-symbols"
+    },
+    "file-media": {
+      "fontCharacter": "\\e251",
+      "fontId": "material-symbols"
+    },
+    "file-pdf": {
+      "fontCharacter": "\\e415",
+      "fontId": "material-symbols"
+    },
+    "folder": {
+      "fontCharacter": "\\e2c7",
+      "fontId": "material-symbols"
+    },
+    "file-directory": {
+      "fontCharacter": "\\e2c7",
+      "fontId": "material-symbols"
+    },
+    "symbol-folder": {
+      "fontCharacter": "\\e2c7",
+      "fontId": "material-symbols"
+    },
+    "root-folder": {
+      "fontCharacter": "\\e2c7",
+      "fontId": "material-symbols"
+    },
+    "folder-opened": {
+      "fontCharacter": "\\e2c8",
+      "fontId": "material-symbols"
+    },
+    "root-folder-opened": {
+      "fontCharacter": "\\e2c8",
+      "fontId": "material-symbols"
+    },
+    "folder-active": {
+      "fontCharacter": "\\e2c8",
+      "fontId": "material-symbols"
+    },
+    "new-folder": {
+      "fontCharacter": "\\e2cc",
+      "fontId": "material-symbols"
+    },
+    "file-directory-create": {
+      "fontCharacter": "\\e2cc",
+      "fontId": "material-symbols"
+    },
+    "file-zip": {
+      "fontCharacter": "\\eb2c",
+      "fontId": "material-symbols"
+    },
+    "filter": {
+      "fontCharacter": "\\e152",
+      "fontId": "material-symbols"
+    },
+    "list-filter": {
+      "fontCharacter": "\\e152",
+      "fontId": "material-symbols"
+    },
+    "flag": {
+      "fontCharacter": "\\e153",
+      "fontId": "material-symbols"
+    },
+    "milestone": {
+      "fontCharacter": "\\e153",
+      "fontId": "material-symbols"
+    },
+    "flame": {
+      "fontCharacter": "\\ea05",
+      "fontId": "material-symbols"
+    },
+    "fold": {
+      "fontCharacter": "\\e5d6",
+      "fontId": "material-symbols"
+    },
+    "unfold": {
+      "fontCharacter": "\\e5d7",
+      "fontId": "material-symbols"
+    },
+    "game": {
+      "fontCharacter": "\\e6ec",
+      "fontId": "material-symbols"
+    },
+    "gear": {
+      "fontCharacter": "\\e8b8",
+      "fontId": "material-symbols"
+    },
+    "settings-gear": {
+      "fontCharacter": "\\e8b8",
+      "fontId": "material-symbols"
+    },
+    "settings": {
+      "fontCharacter": "\\e429",
+      "fontId": "material-symbols"
+    },
+    "gift": {
+      "fontCharacter": "\\e8b1",
+      "fontId": "material-symbols"
+    },
+    "git-commit": {
+      "fontCharacter": "\\eaf5",
+      "fontId": "material-symbols"
+    },
+    "git-merge": {
+      "fontCharacter": "\\eb98",
+      "fontId": "material-symbols"
+    },
+    "repo-forked": {
+      "fontCharacter": "\\e0b6",
+      "fontId": "material-symbols"
+    },
+    "git-fork-private": {
+      "fontCharacter": "\\e0b6",
+      "fontId": "material-symbols"
+    },
+    "gripper": {
+      "fontCharacter": "\\e945",
+      "fontId": "material-symbols"
+    },
+    "graph": {
+      "fontCharacter": "\\f190",
+      "fontId": "material-symbols"
+    },
+    "graph-line": {
+      "fontCharacter": "\\f190",
+      "fontId": "material-symbols"
+    },
+    "pulse": {
+      "fontCharacter": "\\f190",
+      "fontId": "material-symbols"
+    },
+    "history": {
+      "fontCharacter": "\\e28e",
+      "fontId": "material-symbols"
+    },
+    "home": {
+      "fontCharacter": "\\e88a",
+      "fontId": "material-symbols"
+    },
+    "inbox": {
+      "fontCharacter": "\\e156",
+      "fontId": "material-symbols"
+    },
+    "info": {
+      "fontCharacter": "\\e88e",
+      "fontId": "material-symbols"
+    },
+    "italic": {
+      "fontCharacter": "\\e23f",
+      "fontId": "material-symbols"
+    },
+    "json": {
+      "fontCharacter": "\\ead3",
+      "fontId": "material-symbols"
+    },
+    "symbol-object": {
+      "fontCharacter": "\\ead3",
+      "fontId": "material-symbols"
+    },
+    "bracket": {
+      "fontCharacter": "\\ead3",
+      "fontId": "material-symbols"
+    },
+    "key": {
+      "fontCharacter": "\\e73c",
+      "fontId": "material-symbols"
+    },
+    "keyboard": {
+      "fontCharacter": "\\e312",
+      "fontId": "material-symbols"
+    },
+    "keyboard-tab": {
+      "fontCharacter": "\\e31c",
+      "fontId": "material-symbols"
+    },
+    "indent": {
+      "fontCharacter": "\\e31c",
+      "fontId": "material-symbols"
+    },
+    "law": {
+      "fontCharacter": "\\eaf6",
+      "fontId": "material-symbols"
+    },
+    "layers": {
+      "fontCharacter": "\\e53b",
+      "fontId": "material-symbols"
+    },
+    "layout": {
+      "fontCharacter": "\\e8f1",
+      "fontId": "material-symbols"
+    },
+    "editor-layout": {
+      "fontCharacter": "\\e8f1",
+      "fontId": "material-symbols"
+    },
+    "layout-panel": {
+      "fontCharacter": "\\f72a",
+      "fontId": "material-symbols"
+    },
+    "layout-panel-off": {
+      "fontCharacter": "\\f729",
+      "fontId": "material-symbols"
+    },
+    "layout-sidebar-left": {
+      "fontCharacter": "\\f717",
+      "fontId": "material-symbols"
+    },
+    "layout-sidebar-left-off": {
+      "fontCharacter": "\\f716",
+      "fontId": "material-symbols"
+    },
+    "layout-sidebar-right": {
+      "fontCharacter": "\\f705",
+      "fontId": "material-symbols"
+    },
+    "right-panel-hide": {
+      "fontCharacter": "\\f705",
+      "fontId": "material-symbols"
+    },
+    "layout-sidebar-right-off": {
+      "fontCharacter": "\\f704",
+      "fontId": "material-symbols"
+    },
+    "right-panel-show": {
+      "fontCharacter": "\\f704",
+      "fontId": "material-symbols"
+    },
+    "library": {
+      "fontCharacter": "\\e02f",
+      "fontId": "material-symbols"
+    },
+    "light-bulb": {
+      "fontCharacter": "\\e0f0",
+      "fontId": "material-symbols"
+    },
+    "lightbulb": {
+      "fontCharacter": "\\e0f0",
+      "fontId": "material-symbols"
+    },
+    "lightbulb-empty": {
+      "fontCharacter": "\\e0f0",
+      "fontId": "material-symbols"
+    },
+    "lightbulb-autofix": {
+      "fontCharacter": "\\e0f0",
+      "fontId": "material-symbols"
+    },
+    "link": {
+      "fontCharacter": "\\e157",
+      "fontId": "material-symbols"
+    },
+    "link-external": {
+      "fontCharacter": "\\e895",
+      "fontId": "material-symbols"
+    },
+    "open-in-window": {
+      "fontCharacter": "\\e895",
+      "fontId": "material-symbols"
+    },
+    "empty-window": {
+      "fontCharacter": "\\e895",
+      "fontId": "material-symbols"
+    },
+    "list-unordered": {
+      "fontCharacter": "\\e241",
+      "fontId": "material-symbols"
+    },
+    "list-flat": {
+      "fontCharacter": "\\e241",
+      "fontId": "material-symbols"
+    },
+    "list-ordered": {
+      "fontCharacter": "\\e242",
+      "fontId": "material-symbols"
+    },
+    "list-tree": {
+      "fontCharacter": "\\e97a",
+      "fontId": "material-symbols"
+    },
+    "type-hierarchy": {
+      "fontCharacter": "\\e97a",
+      "fontId": "material-symbols"
+    },
+    "loading": {
+      "fontCharacter": "\\e9d0",
+      "fontId": "material-symbols"
+    },
+    "lock": {
+      "fontCharacter": "\\e88d",
+      "fontId": "material-symbols"
+    },
+    "lock-small": {
+      "fontCharacter": "\\e88d",
+      "fontId": "material-symbols"
+    },
+    "unlock": {
+      "fontCharacter": "\\e898",
+      "fontId": "material-symbols"
+    },
+    "sign-in": {
+      "fontCharacter": "\\ea77",
+      "fontId": "material-symbols"
+    },
+    "log-in": {
+      "fontCharacter": "\\ea77",
+      "fontId": "material-symbols"
+    },
+    "sign-out": {
+      "fontCharacter": "\\e9ba",
+      "fontId": "material-symbols"
+    },
+    "log-out": {
+      "fontCharacter": "\\e9ba",
+      "fontId": "material-symbols"
+    },
+    "mail": {
+      "fontCharacter": "\\e0be",
+      "fontId": "material-symbols"
+    },
+    "map": {
+      "fontCharacter": "\\e55b",
+      "fontId": "material-symbols"
+    },
+    "markdown": {
+      "fontCharacter": "\\f552",
+      "fontId": "material-symbols"
+    },
+    "megaphone": {
+      "fontCharacter": "\\ef49",
+      "fontId": "material-symbols"
+    },
+    "mention": {
+      "fontCharacter": "\\e0e6",
+      "fontId": "material-symbols"
+    },
+    "menu": {
+      "fontCharacter": "\\e5d2",
+      "fontId": "material-symbols"
+    },
+    "three-bars": {
+      "fontCharacter": "\\e5d2",
+      "fontId": "material-symbols"
+    },
+    "mic": {
+      "fontCharacter": "\\e029",
+      "fontId": "material-symbols"
+    },
+    "mic-off": {
+      "fontCharacter": "\\e02b",
+      "fontId": "material-symbols"
+    },
+    "mortar-board": {
+      "fontCharacter": "\\e80c",
+      "fontId": "material-symbols"
+    },
+    "move": {
+      "fontCharacter": "\\e89f",
+      "fontId": "material-symbols"
+    },
+    "multiple-windows": {
+      "fontCharacter": "\\e6fa",
+      "fontId": "material-symbols"
+    },
+    "mute": {
+      "fontCharacter": "\\e04f",
+      "fontId": "material-symbols"
+    },
+    "unmute": {
+      "fontCharacter": "\\e050",
+      "fontId": "material-symbols"
+    },
+    "split-horizontal": {
+      "fontCharacter": "\\f674",
+      "fontId": "material-symbols"
+    },
+    "split-vertical": {
+      "fontCharacter": "\\f676",
+      "fontId": "material-symbols"
+    },
+    "output": {
+      "fontCharacter": "\\ebbe",
+      "fontId": "material-symbols"
+    },
+    "package": {
+      "fontCharacter": "\\f569",
+      "fontId": "material-symbols"
+    },
+    "symbol-package": {
+      "fontCharacter": "\\f569",
+      "fontId": "material-symbols"
+    },
+    "symbol-module": {
+      "fontCharacter": "\\f569",
+      "fontId": "material-symbols"
+    },
+    "pass": {
+      "fontCharacter": "\\e86c",
+      "fontId": "material-symbols"
+    },
+    "issue-closed": {
+      "fontCharacter": "\\e86c",
+      "fontId": "material-symbols"
+    },
+    "person": {
+      "fontCharacter": "\\e7fd",
+      "fontId": "material-symbols"
+    },
+    "person-add": {
+      "fontCharacter": "\\e7fe",
+      "fontId": "material-symbols"
+    },
+    "organization": {
+      "fontCharacter": "\\e7ef",
+      "fontId": "material-symbols"
+    },
+    "pie-chart": {
+      "fontCharacter": "\\e6c4",
+      "fontId": "material-symbols"
+    },
+    "pin": {
+      "fontCharacter": "\\e6aa",
+      "fontId": "material-symbols"
+    },
+    "pinned": {
+      "fontCharacter": "\\e6aa",
+      "fontId": "material-symbols"
+    },
+    "play-circle": {
+      "fontCharacter": "\\e038",
+      "fontId": "material-symbols"
+    },
+    "plug": {
+      "fontCharacter": "\\e63c",
+      "fontId": "material-symbols"
+    },
+    "preview": {
+      "fontCharacter": "\\f1c5",
+      "fontId": "material-symbols"
+    },
+    "open-preview": {
+      "fontCharacter": "\\f1c5",
+      "fontId": "material-symbols"
+    },
+    "question": {
+      "fontCharacter": "\\e887",
+      "fontId": "material-symbols"
+    },
+    "redo": {
+      "fontCharacter": "\\e15a",
+      "fontId": "material-symbols"
+    },
+    "references": {
+      "fontCharacter": "\\f02f",
+      "fontId": "material-symbols"
+    },
+    "search-fuzzy": {
+      "fontCharacter": "\\f02f",
+      "fontId": "material-symbols"
+    },
+    "refresh": {
+      "fontCharacter": "\\e5d5",
+      "fontId": "material-symbols"
+    },
+    "regex": {
+      "fontCharacter": "\\f750",
+      "fontId": "material-symbols"
+    },
+    "replace": {
+      "fontCharacter": "\\e881",
+      "fontId": "material-symbols"
+    },
+    "replace-all": {
+      "fontCharacter": "\\e881",
+      "fontId": "material-symbols"
+    },
+    "reply": {
+      "fontCharacter": "\\e15e",
+      "fontId": "material-symbols"
+    },
+    "rocket": {
+      "fontCharacter": "\\eb9b",
+      "fontId": "material-symbols"
+    },
+    "rss": {
+      "fontCharacter": "\\e0e5",
+      "fontId": "material-symbols"
+    },
+    "save": {
+      "fontCharacter": "\\e161",
+      "fontId": "material-symbols"
+    },
+    "save-all": {
+      "fontCharacter": "\\e161",
+      "fontId": "material-symbols"
+    },
+    "save-as": {
+      "fontCharacter": "\\eb60",
+      "fontId": "material-symbols"
+    },
+    "screen-full": {
+      "fontCharacter": "\\e5d0",
+      "fontId": "material-symbols"
+    },
+    "screen-normal": {
+      "fontCharacter": "\\e5d1",
+      "fontId": "material-symbols"
+    },
+    "search": {
+      "fontCharacter": "\\e8b6",
+      "fontId": "material-symbols"
+    },
+    "send": {
+      "fontCharacter": "\\e163",
+      "fontId": "material-symbols"
+    },
+    "server": {
+      "fontCharacter": "\\e875",
+      "fontId": "material-symbols"
+    },
+    "server-process": {
+      "fontCharacter": "\\e875",
+      "fontId": "material-symbols"
+    },
+    "share": {
+      "fontCharacter": "\\e80d",
+      "fontId": "material-symbols"
+    },
+    "shield": {
+      "fontCharacter": "\\e75b",
+      "fontId": "material-symbols"
+    },
+    "smiley": {
+      "fontCharacter": "\\e24e",
+      "fontId": "material-symbols"
+    },
+    "source-control": {
+      "fontCharacter": "\\e335",
+      "fontId": "material-symbols"
+    },
+    "git-branch": {
+      "fontCharacter": "\\e335",
+      "fontId": "material-symbols"
+    },
+    "sparkle": {
+      "fontCharacter": "\\e65f",
+      "fontId": "material-symbols"
+    },
+    "star": {
+      "fontCharacter": "\\e838",
+      "fontId": "material-symbols"
+    },
+    "star-empty": {
+      "fontCharacter": "\\e838",
+      "fontId": "material-symbols"
+    },
+    "stop-circle": {
+      "fontCharacter": "\\ef71",
+      "fontId": "material-symbols"
+    },
+    "symbol-array": {
+      "fontCharacter": "\\ead1",
+      "fontId": "material-symbols"
+    },
+    "symbol-boolean": {
+      "fontCharacter": "\\e9f6",
+      "fontId": "material-symbols"
+    },
+    "symbol-class": {
+      "fontCharacter": "\\e4fd",
+      "fontId": "material-symbols"
+    },
+    "symbol-structure": {
+      "fontCharacter": "\\e4fd",
+      "fontId": "material-symbols"
+    },
+    "symbol-struct": {
+      "fontCharacter": "\\e4fd",
+      "fontId": "material-symbols"
+    },
+    "symbol-constant": {
+      "fontCharacter": "\\ef57",
+      "fontId": "material-symbols"
+    },
+    "symbol-enum": {
+      "fontCharacter": "\\e267",
+      "fontId": "material-symbols"
+    },
+    "symbol-event": {
+      "fontCharacter": "\\ea0b",
+      "fontId": "material-symbols"
+    },
+    "zap": {
+      "fontCharacter": "\\ea0b",
+      "fontId": "material-symbols"
+    },
+    "symbol-field": {
+      "fontCharacter": "\\e892",
+      "fontId": "material-symbols"
+    },
+    "tag": {
+      "fontCharacter": "\\e892",
+      "fontId": "material-symbols"
+    },
+    "symbol-function": {
+      "fontCharacter": "\\f866",
+      "fontId": "material-symbols"
+    },
+    "symbol-method": {
+      "fontCharacter": "\\f866",
+      "fontId": "material-symbols"
+    },
+    "symbol-constructor": {
+      "fontCharacter": "\\f866",
+      "fontId": "material-symbols"
+    },
+    "symbol-interface": {
+      "fontCharacter": "\\e9f4",
+      "fontId": "material-symbols"
+    },
+    "symbol-misc": {
+      "fontCharacter": "\\e574",
+      "fontId": "material-symbols"
+    },
+    "symbol-snippet": {
+      "fontCharacter": "\\f84d",
+      "fontId": "material-symbols"
+    },
+    "symbol-namespace": {
+      "fontCharacter": "\\f84d",
+      "fontId": "material-symbols"
+    },
+    "symbol-number": {
+      "fontCharacter": "\\eac7",
+      "fontId": "material-symbols"
+    },
+    "symbol-numeric": {
+      "fontCharacter": "\\eac7",
+      "fontId": "material-symbols"
+    },
+    "symbol-operator": {
+      "fontCharacter": "\\ea5f",
+      "fontId": "material-symbols"
+    },
+    "symbol-parameter": {
+      "fontCharacter": "\\e890",
+      "fontId": "material-symbols"
+    },
+    "symbol-property": {
+      "fontCharacter": "\\f10b",
+      "fontId": "material-symbols"
+    },
+    "symbol-ruler": {
+      "fontCharacter": "\\e41c",
+      "fontId": "material-symbols"
+    },
+    "symbol-unit": {
+      "fontCharacter": "\\e41c",
+      "fontId": "material-symbols"
+    },
+    "symbol-string": {
+      "fontCharacter": "\\eb94",
+      "fontId": "material-symbols"
+    },
+    "symbol-text": {
+      "fontCharacter": "\\eb94",
+      "fontId": "material-symbols"
+    },
+    "symbol-key": {
+      "fontCharacter": "\\eb94",
+      "fontId": "material-symbols"
+    },
+    "symbol-variable": {
+      "fontCharacter": "\\f851",
+      "fontId": "material-symbols"
+    },
+    "variable": {
+      "fontCharacter": "\\f851",
+      "fontId": "material-symbols"
+    },
+    "sync": {
+      "fontCharacter": "\\e627",
+      "fontId": "material-symbols"
+    },
+    "table": {
+      "fontCharacter": "\\f191",
+      "fontId": "material-symbols"
+    },
+    "target": {
+      "fontCharacter": "\\e719",
+      "fontId": "material-symbols"
+    },
+    "thumbsup": {
+      "fontCharacter": "\\e817",
+      "fontId": "material-symbols"
+    },
+    "thumbsdown": {
+      "fontCharacter": "\\e816",
+      "fontId": "material-symbols"
+    },
+    "trash": {
+      "fontCharacter": "\\e872",
+      "fontId": "material-symbols"
+    },
+    "trashcan": {
+      "fontCharacter": "\\e872",
+      "fontId": "material-symbols"
+    },
+    "triangle-down": {
+      "fontCharacter": "\\e5c5",
+      "fontId": "material-symbols"
+    },
+    "triangle-left": {
+      "fontCharacter": "\\e5de",
+      "fontId": "material-symbols"
+    },
+    "triangle-right": {
+      "fontCharacter": "\\e5df",
+      "fontId": "material-symbols"
+    },
+    "triangle-up": {
+      "fontCharacter": "\\e5c7",
+      "fontId": "material-symbols"
+    },
+    "verified": {
+      "fontCharacter": "\\e031",
+      "fontId": "material-symbols"
+    },
+    "warning": {
+      "fontCharacter": "\\e002",
+      "fontId": "material-symbols"
+    },
+    "whitespace": {
+      "fontCharacter": "\\e256",
+      "fontId": "material-symbols"
+    },
+    "whole-word": {
+      "fontCharacter": "\\f6f0",
+      "fontId": "material-symbols"
+    },
+    "word-wrap": {
+      "fontCharacter": "\\e25b",
+      "fontId": "material-symbols"
+    },
+    "workspace-trusted": {
+      "fontCharacter": "\\e8e8",
+      "fontId": "material-symbols"
+    },
+    "workspace-unknown": {
+      "fontCharacter": "\\f014",
+      "fontId": "material-symbols"
+    },
+    "workspace-untrusted": {
+      "fontCharacter": "\\f012",
+      "fontId": "material-symbols"
+    },
+    "zoom-in": {
+      "fontCharacter": "\\e8ff",
+      "fontId": "material-symbols"
+    },
+    "zoom-out": {
+      "fontCharacter": "\\e900",
+      "fontId": "material-symbols"
+    }
+  }
+}

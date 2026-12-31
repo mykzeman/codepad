@@ -1,0 +1,55 @@
+# Looks for a new VSCodium release every day. If there is one, "Windows build"
+# builds Codepad on it, and releases that if everything passes.
+name: VSCodium update
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 17 * * *"
+
+permissions:
+  actions: write
+  contents: read
+  issues: read
+
+concurrency:
+  group: vscodium-update
+
+jobs:
+  check:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Move to the newest VSCodium release
+        run: |
+          # What VSCodium itself offers people on Windows.
+          newest=$(curl -fsSL --retry 3 https://raw.githubusercontent.com/VSCodium/versions/master/stable/win32/x64/user/latest.json | jq -r .name)
+          if [[ ! "${newest}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Error: ${newest} isn't a version."
+            exit 1
+          fi
+          if [[ "${newest}" == "$(jq -r .tag build/vscodium.json)" ]]; then
+            echo "Codepad is on the newest VSCodium, ${newest}."
+            exit 0
+          fi
+          if gh issue list --state open --limit 200 --json title --jq '.[].title' | grep -qxF "Codepad couldn't move to VSCodium ${newest}"; then
+            echo "VSCodium ${newest} didn't work, and its issue is still open."
+            exit 0
+          fi
+          # Starting now would take the place of a release that is waiting.
+          for status in queued in_progress pending waiting; do
+            if [[ "$(gh run list --workflow windows-build.yml --branch master --status "${status}" --json databaseId --jq length)" != 0 ]]; then
+              echo "A release is being made. Trying again tomorrow."
+              exit 0
+            fi
+          done
+          gh workflow run windows-build.yml --ref master -f vscodium="${newest}"
+          echo "Building Codepad on VSCodium ${newest}."

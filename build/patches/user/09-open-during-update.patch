@@ -1,0 +1,76 @@
+diff --git a/src/vs/code/electron-main/main.ts b/src/vs/code/electron-main/main.ts
+index 93527ec8..1175c94a 100644
+--- a/src/vs/code/electron-main/main.ts
++++ b/src/vs/code/electron-main/main.ts
+@@ -7,6 +7,7 @@ import '../../platform/update/common/update.config.contribution.js';
+ 
+ import { app, dialog } from 'electron';
+ import { unlinkSync, promises } from 'fs';
++import { tmpdir } from 'os';
+ import { URI } from '../../base/common/uri.js';
+ import { coalesce, distinct } from '../../base/common/arrays.js';
+ import { Promises, retry } from '../../base/common/async.js';
+@@ -16,7 +17,7 @@ import { IPathWithLineAndColumn, isValidBasename, parseLineAndColumnAware, sanit
+ import { Event } from '../../base/common/event.js';
+ import { getPathLabel } from '../../base/common/labels.js';
+ import { Schemas } from '../../base/common/network.js';
+-import { basename, join, resolve } from '../../base/common/path.js';
++import { basename, dirname, join, resolve } from '../../base/common/path.js';
+ import { mark } from '../../base/common/performance.js';
+ import { IProcessEnvironment, isLinux, isMacintosh, isWindows, OS } from '../../base/common/platform.js';
+ import { cwd } from '../../base/common/process.js';
+@@ -360,6 +361,11 @@ class CodeMain {
+ 			mainProcessNodeIpcServer = await nodeIPCServe(environmentMainService.mainIPCHandle);
+ 			mark('code/didStartMainServer');
+ 
++			if (await this.isUpdateBeingInstalled(productService, logService)) {
++				mainProcessNodeIpcServer.dispose();
++				throw new ExpectedError('An update is being installed, which starts the application when it is done. Terminating...');
++			}
++
+ 			let releasedServerForUpdate = false;
+ 			const innoSetupActive = await this.checkInnoSetupMutex(productService, logService, () => {
+ 				mainProcessNodeIpcServer.dispose();
+@@ -557,6 +563,42 @@ class CodeMain {
+ 		lifecycleMainService.kill(exitCode);
+ 	}
+ 
++	/**
++	 * Without `win32VersionedUpdate`, an update replaces every file of the application, which fails while it runs.
++	 * So if someone opens it again too early, let the update finish and have it start the application afterwards.
++	 */
++	private async isUpdateBeingInstalled(productService: IProductService, logService: ILogService): Promise<boolean> {
++		if (!isWindows || !productService.win32MutexName || productService.win32VersionedUpdate || !isInnoSetupInstall(productService.target)) {
++			return false;
++		}
++
++		try {
++			const mutex = await import('@vscode/windows-mutex');
++			if (!mutex.isActive(`${productService.win32MutexName}-updating`) || mutex.isActive(productService.win32MutexName)) {
++				return false; // no update, or it is waiting for another instance to close
++			}
++
++			// Setup has this file from when the update is ready until it has replaced the files.
++			await promises.access(join(dirname(process.execPath), 'updating_version'));
++		} catch {
++			return false;
++		}
++
++		try {
++			// Setup only starts the application afterwards if this file is gone, see `UpdateService.doQuitAndInstall`.
++			const cachePath = join(tmpdir(), `${productService.applicationName}-${productService.quality}-${productService.target}-${process.arch}`);
++			for (const name of await promises.readdir(cachePath)) {
++				if (/^CodeSetup-.*\.flag$/.test(name)) {
++					await promises.unlink(join(cachePath, name));
++				}
++			}
++		} catch (error) {
++			logService.error('Failed to have the application started after its update:', error);
++		}
++
++		return true;
++	}
++
+ 	private async checkInnoSetupMutex(productService: IProductService, logService: ILogService, onActive: () => void): Promise<boolean> {
+ 		if (!(isWindows && productService.win32MutexName && productService.win32VersionedUpdate && isInnoSetupInstall(productService.target))) {
+ 			return false;

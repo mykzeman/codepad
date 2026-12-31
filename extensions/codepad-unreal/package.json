@@ -1,0 +1,30 @@
+{
+  "name": "codepad-unreal",
+  "displayName": "Codepad for Unreal Engine",
+  "description": "Unreal Engine code blocks, symbols, headers and a starter project for Codepad.",
+  "version": "0.0.1",
+  "license": "CC-BY-NC-SA-4.0",
+  "publisher": "codepad",
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mykzeman/codepad.git"
+  },
+  "engines": {
+    "vscode": "^1.125.0"
+  },
+  "categories": ["Snippets", "Other"],
+  "contributes": {
+    "codepadPacks": [
+      {
+        "path": "./unreal.json"
+      }
+    ],
+    "languages": [
+      {
+        "id": "json",
+        "extensions": [".uproject", ".uplugin"]
+      }
+    ]
+  }
+}

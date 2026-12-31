@@ -1,0 +1,652 @@
+diff --git a/build/lib/electron.ts b/build/lib/electron.ts
+index 27151cc4..c7a3a527 100644
+--- a/build/lib/electron.ts
++++ b/build/lib/electron.ts
+@@ -143,8 +143,8 @@ const electronAssetResolver = electronFeed
+ export const config = {
+ 	version: electronVersion,
+ 	productAppName: product.nameLong,
+-	companyName: 'Microsoft Corporation',
+-	copyright: 'Copyright (C) 2026 Microsoft. All rights reserved',
++	companyName: 'Codepad',
++	copyright: 'Codepad. Built on VSCodium and Visual Studio Code, copyright (C) Microsoft',
+ 	darwinExecutable: product.nameShort,
+ 	darwinIcon: 'resources/darwin/code.icns',
+ 	darwinBundleIdentifier: product.darwinBundleIdentifier,
+diff --git a/build/win32/code.iss b/build/win32/code.iss
+index 28002f15..36f75c60 100644
+--- a/build/win32/code.iss
++++ b/build/win32/code.iss
+@@ -8,10 +8,10 @@
+ AppId={#AppId}
+ AppName={#NameLong}
+ AppVerName={#NameVersion}
+-AppPublisher=Microsoft Corporation
+-AppPublisherURL=https://code.visualstudio.com/
+-AppSupportURL=https://code.visualstudio.com/
+-AppUpdatesURL=https://code.visualstudio.com/
++AppPublisher=Codepad
++AppPublisherURL=https://github.com/mykzeman/codepad/
++AppSupportURL=https://github.com/mykzeman/codepad/
++AppUpdatesURL=https://github.com/mykzeman/codepad/
+ DefaultGroupName={#NameLong}
+ AllowNoIcons=yes
+ OutputDir={#OutputDir}
+@@ -1390,7 +1390,7 @@ begin
+ 
+   #if "user" == InstallTarget
+     if not WizardSilent() and IsAdmin() then begin
+-      if MsgBox('This User Installer is not meant to be run as an Administrator. If you would like to install VS Code for all users in this system, download the System Installer instead from https://code.visualstudio.com. Are you sure you want to continue?', mbError, MB_OKCANCEL) = IDCANCEL then begin
++      if MsgBox('This User Installer is not meant to be run as an Administrator. If you would like to install Codepad for all users in this system, download the System Installer instead from https://github.com/mykzeman/codepad. Are you sure you want to continue?', mbError, MB_OKCANCEL) = IDCANCEL then begin
+         Result := False;
+       end;
+     end;
+diff --git a/src/vs/platform/dialogs/electron-browser/dialog.ts b/src/vs/platform/dialogs/electron-browser/dialog.ts
+index 3ace541a..de526c57 100644
+--- a/src/vs/platform/dialogs/electron-browser/dialog.ts
++++ b/src/vs/platform/dialogs/electron-browser/dialog.ts
+@@ -38,7 +38,7 @@ export function createNativeAboutDialogDetails(productService: IProductService,
+ 
+ 	return {
+ 		title: productService.nameLong,
+-		details: details,
++		details: `${details}\n\n${localize('codepad.builtOn', "Built on VSCodium and Visual Studio Code. See Help > Credits.")}`,
+ 		detailsToCopy: detailsToCopy
+ 	};
+ }
+diff --git a/src/vs/workbench/browser/parts/titlebar/menubar.contribution.ts b/src/vs/workbench/browser/parts/titlebar/menubar.contribution.ts
+index c2f7fd7d..98652984 100644
+--- a/src/vs/workbench/browser/parts/titlebar/menubar.contribution.ts
++++ b/src/vs/workbench/browser/parts/titlebar/menubar.contribution.ts
+@@ -144,6 +144,15 @@ MenuRegistry.appendMenuItem(MenuId.MenubarFileMenu, {
+ 	when: ContextKeyExpr.deserialize('config.git.enabled && !git.missing')
+ });
+ 
++MenuRegistry.appendMenuItem(MenuId.MenubarHelpMenu, {
++	group: 'z_about',
++	command: {
++		id: 'codepad.showCredits',
++		title: localize({ key: 'miCredits', comment: ['&& denotes a mnemonic'] }, "&&Credits")
++	},
++	order: 0
++});
++
+ MenuRegistry.appendMenuItem(MenuId.MenubarAddMenu, {
+ 	group: '1_symbols',
+ 	command: {
+diff --git a/src/vs/workbench/browser/workbench.contribution.ts b/src/vs/workbench/browser/workbench.contribution.ts
+index 61a0a5ca..a3c4ba2d 100644
+--- a/src/vs/workbench/browser/workbench.contribution.ts
++++ b/src/vs/workbench/browser/workbench.contribution.ts
+@@ -616,7 +616,7 @@ const registry = Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Con
+ 			'workbench.secondarySideBar.defaultVisibility': {
+ 				'type': 'string',
+ 				'enum': ['hidden', 'visibleInWorkspace', 'visible', 'maximizedInWorkspace', 'maximized'],
+-				'default': 'visibleInWorkspace',
++				'default': 'hidden',
+ 				'description': localize('secondarySideBarDefaultVisibility', "Controls the default visibility of the secondary side bar in workspaces or empty windows that are opened for the first time. Can be overridden by the agent sessions startup editor setting."),
+ 				'enumDescriptions': [
+ 					localize('workbench.secondarySideBar.defaultVisibility.hidden', "The secondary side bar is hidden by default."),
+diff --git a/src/vs/workbench/contrib/issue/browser/issueReporterOverlay.ts b/src/vs/workbench/contrib/issue/browser/issueReporterOverlay.ts
+index 74e1e0c8..93e79d3f 100644
+--- a/src/vs/workbench/contrib/issue/browser/issueReporterOverlay.ts
++++ b/src/vs/workbench/contrib/issue/browser/issueReporterOverlay.ts
+@@ -256,7 +256,7 @@ export class IssueReporterOverlay {
+ 		heading.textContent = localize('screenshotsHeading', "Add attachments for better context");
+ 
+ 		const subtitle = append(page, $('p.wizard-subtitle'));
+-		subtitle.textContent = localize('screenshotsSubtitle', "You can add up to {0} screenshots or videos. Navigate VS Code and choose when to capture.", MAX_ATTACHMENTS);
++		subtitle.textContent = localize('screenshotsSubtitle', "You can add up to {0} screenshots or videos. Navigate Codepad and choose when to capture.", MAX_ATTACHMENTS);
+ 
+ 		const captureShortcut = this.resolveKeybinding?.('workbench.action.issueReporter.captureScreenshot');
+ 		const recordShortcut = this.recordingSupported ? this.resolveKeybinding?.('workbench.action.issueReporter.toggleRecording') : undefined;
+@@ -751,9 +751,9 @@ export class IssueReporterOverlay {
+ 
+ 	private getAllSourceOptions(): { label: string; value: IssueSource }[] {
+ 		return [
+-			{ label: product.nameLong || localize('vscode', "Visual Studio Code"), value: IssueSource.VSCode },
++			{ label: product.nameLong || localize('vscode', "Codepad"), value: IssueSource.VSCode },
+ 			{ label: localize('agentsWindow', "Agents Window"), value: IssueSource.AgentsWindow },
+-			{ label: localize('extensionSource', "A VS Code extension"), value: IssueSource.Extension },
++			{ label: localize('extensionSource', "An extension"), value: IssueSource.Extension },
+ 			{ label: localize('marketplace', "Extensions Marketplace"), value: IssueSource.Marketplace },
+ 		];
+ 	}
+@@ -1059,11 +1059,11 @@ export class IssueReporterOverlay {
+ 	private getIssueSourceLabel(): string {
+ 		switch (this.selectedIssueSource) {
+ 			case IssueSource.VSCode:
+-				return product.nameLong || localize('vscode', "Visual Studio Code");
++				return product.nameLong || localize('vscode', "Codepad");
+ 			case IssueSource.AgentsWindow:
+ 				return localize('agentsWindow', "Agents Window");
+ 			case IssueSource.Extension:
+-				return this.selectedExtension?.displayName || this.selectedExtension?.name || localize('extensionSource', "A VS Code extension");
++				return this.selectedExtension?.displayName || this.selectedExtension?.name || localize('extensionSource', "An extension");
+ 			case IssueSource.Marketplace:
+ 				return localize('marketplace', "Extensions Marketplace");
+ 			case IssueSource.Unknown:
+diff --git a/src/vs/workbench/contrib/issue/browser/issueReporterPage.ts b/src/vs/workbench/contrib/issue/browser/issueReporterPage.ts
+index 5f5bf55d..4396b8e6 100644
+--- a/src/vs/workbench/contrib/issue/browser/issueReporterPage.ts
++++ b/src/vs/workbench/contrib/issue/browser/issueReporterPage.ts
+@@ -17,11 +17,11 @@ const reviewGuidanceLabel = localize( // intentionally not escaped because of it
+ 	{
+ 		key: 'reviewGuidanceLabel',
+ 		comment: [
+-			'{Locked="<a href=\"https://github.com/mykzeman/codepad/wiki/Submitting-Bugs-and-Suggestions\" target=\"_blank\">"}',
++			'{Locked="<a href=\"https://github.com/mykzeman/codepad/issues\" target=\"_blank\">"}',
+ 			'{Locked="</a>"}'
+ 		]
+ 	},
+-	'Before you report an issue here please <a href="https://github.com/mykzeman/codepad/wiki/Submitting-Bugs-and-Suggestions" target="_blank">review the guidance we provide</a>. Please complete the form in English.'
++	'Before you report an issue here please <a href="https://github.com/mykzeman/codepad/issues" target="_blank">check if it is already listed</a>. Please complete the form in English.'
+ );
+ 
+ export default (): string => `
+diff --git a/src/vs/workbench/services/themes/browser/workbenchThemeService.ts b/src/vs/workbench/services/themes/browser/workbenchThemeService.ts
+index 28ab7564..e98ad984 100644
+--- a/src/vs/workbench/services/themes/browser/workbenchThemeService.ts
++++ b/src/vs/workbench/services/themes/browser/workbenchThemeService.ts
+@@ -281,7 +281,7 @@ export class WorkbenchThemeService extends Disposable implements IWorkbenchTheme
+ 		const keepTheme = await new Promise(resolve => {
+ 			this.notificationService.prompt(
+ 				Severity.Info,
+-				nls.localize({ key: 'themeUpdatedNotification', comment: ['{0} is the name of the new default theme'] }, "VS Code has a new default theme: '{0}'.", this.getColorTheme().label),
++				nls.localize({ key: 'themeUpdatedNotification', comment: ['{0} is the name of the new default theme'] }, "Codepad has a new default theme: '{0}'.", this.getColorTheme().label),
+ 				[
+ 					toAction({
+ 						id: 'themeUpdated.tryItOut',
+diff --git a/src/vs/workbench/services/themes/common/themeConfiguration.ts b/src/vs/workbench/services/themes/common/themeConfiguration.ts
+--- a/src/vs/workbench/services/themes/common/themeConfiguration.ts
++++ b/src/vs/workbench/services/themes/common/themeConfiguration.ts
+@@ -103,3 +103,3 @@ const fileIconThemeSettingSchema: IConfigurationPropertySchema = {
+ 	type: ['string', 'null'],
+-	default: ThemeSettingDefaults.FILE_ICON_THEME,
++	default: 'codepad-files',
+ 	description: nls.localize('iconTheme', "Specifies the file icon theme used in the workbench or 'null' to not show any file icons."),
+@@ -112,3 +112,3 @@ const productIconThemeSettingSchema: IConfigurationPropertySchema = {
+ 	type: ['string', 'null'],
+-	default: ThemeSettingDefaults.PRODUCT_ICON_THEME,
++	default: 'codepad-icons',
+ 	description: nls.localize('productIconTheme', "Specifies the product icon theme used."),
+diff --git a/src/vs/workbench/services/themes/common/workbenchThemeService.ts b/src/vs/workbench/services/themes/common/workbenchThemeService.ts
+index 35917200..274e5378 100644
+--- a/src/vs/workbench/services/themes/common/workbenchThemeService.ts
++++ b/src/vs/workbench/services/themes/common/workbenchThemeService.ts
+@@ -40,8 +40,8 @@ export enum ThemeSettings {
+ }
+ 
+ export namespace ThemeSettingDefaults {
+-	export const COLOR_THEME_DARK = 'Dark 2026';
+-	export const COLOR_THEME_LIGHT = 'Light 2026';
++	export const COLOR_THEME_DARK = 'Codepad Dark';
++	export const COLOR_THEME_LIGHT = 'Codepad Light';
+ 	export const COLOR_THEME_HC_DARK = 'Default High Contrast';
+ 	export const COLOR_THEME_HC_LIGHT = 'Default High Contrast Light';
+ 
+@@ -72,118 +72,118 @@ export function migrateThemeSettingsId(settingsId: string): string {
+ 
+ export const COLOR_THEME_DARK_INITIAL_COLORS = {
+ 	'actionBar.toggledBackground': '#383a49',
+-	'activityBar.activeBorder': '#0078D4',
+-	'activityBar.background': '#181818',
+-	'activityBar.border': '#2B2B2B',
+-	'activityBar.foreground': '#D7D7D7',
+-	'activityBar.inactiveForeground': '#868686',
+-	'activityBarBadge.background': '#0078D4',
+-	'activityBarBadge.foreground': '#FFFFFF',
+-	'badge.background': '#616161',
+-	'badge.foreground': '#F8F8F8',
+-	'button.background': '#0078D4',
+-	'button.border': '#FFFFFF12',
+-	'button.foreground': '#FFFFFF',
+-	'button.hoverBackground': '#026EC1',
+-	'button.secondaryBackground': '#313131',
+-	'button.secondaryForeground': '#CCCCCC',
+-	'button.secondaryHoverBackground': '#3C3C3C',
++	'activityBar.activeBorder': '#FFFFFF',
++	'activityBar.background': '#000000',
++	'activityBar.border': '#3D3D3D',
++	'activityBar.foreground': '#FFFFFF',
++	'activityBar.inactiveForeground': '#B3B3B3',
++	'activityBarBadge.background': '#FFFFFF',
++	'activityBarBadge.foreground': '#000000',
++	'badge.background': '#FFFFFF',
++	'badge.foreground': '#000000',
++	'button.background': '#FFFFFF',
++	'button.border': '#8C8C8C',
++	'button.foreground': '#000000',
++	'button.hoverBackground': '#D4D4D4',
++	'button.secondaryBackground': '#1A1A1A',
++	'button.secondaryForeground': '#F5F5F5',
++	'button.secondaryHoverBackground': '#454545',
+ 	'chat.slashCommandBackground': '#26477866',
+ 	'chat.slashCommandForeground': '#85B6FF',
+ 	'chat.editedFileForeground': '#E2C08D',
+-	'checkbox.background': '#313131',
+-	'checkbox.border': '#3C3C3C',
++	'checkbox.background': '#0D0D0D',
++	'checkbox.border': '#8C8C8C',
+ 	'debugToolBar.background': '#181818',
+-	'descriptionForeground': '#9D9D9D',
+-	'dropdown.background': '#313131',
+-	'dropdown.border': '#3C3C3C',
+-	'dropdown.foreground': '#CCCCCC',
++	'descriptionForeground': '#B3B3B3',
++	'dropdown.background': '#1A1A1A',
++	'dropdown.border': '#8C8C8C',
++	'dropdown.foreground': '#F5F5F5',
+ 	'dropdown.listBackground': '#1F1F1F',
+-	'editor.background': '#1F1F1F',
++	'editor.background': '#0D0D0D',
+ 	'editor.findMatchBackground': '#9E6A03',
+-	'editor.foreground': '#CCCCCC',
+-	'editor.inactiveSelectionBackground': '#3A3D41',
++	'editor.foreground': '#F5F5F5',
++	'editor.inactiveSelectionBackground': '#1F1F1F',
+ 	'editor.selectionHighlightBackground': '#ADD6FF26',
+-	'editorGroup.border': '#FFFFFF17',
+-	'editorGroupHeader.tabsBackground': '#181818',
+-	'editorGroupHeader.tabsBorder': '#2B2B2B',
++	'editorGroup.border': '#3D3D3D',
++	'editorGroupHeader.tabsBackground': '#000000',
++	'editorGroupHeader.tabsBorder': '#3D3D3D',
+ 	'editorGutter.addedBackground': '#2EA043',
+ 	'editorGutter.deletedBackground': '#F85149',
+ 	'editorGutter.modifiedBackground': '#0078D4',
+-	'editorIndentGuide.activeBackground1': '#707070',
+-	'editorIndentGuide.background1': '#404040',
+-	'editorLineNumber.activeForeground': '#CCCCCC',
+-	'editorLineNumber.foreground': '#6E7681',
++	'editorIndentGuide.activeBackground1': '#B3B3B3',
++	'editorIndentGuide.background1': '#3D3D3D',
++	'editorLineNumber.activeForeground': '#FFFFFF',
++	'editorLineNumber.foreground': '#B3B3B3',
+ 	'editorOverviewRuler.border': '#010409',
+-	'editorWidget.background': '#202020',
+-	'errorForeground': '#F85149',
+-	'focusBorder': '#0078D4',
+-	'foreground': '#CCCCCC',
+-	'icon.foreground': '#CCCCCC',
+-	'input.background': '#313131',
+-	'input.border': '#3C3C3C',
+-	'input.foreground': '#CCCCCC',
+-	'input.placeholderForeground': '#989898',
++	'editorWidget.background': '#000000',
++	'errorForeground': '#FF8F9C',
++	'focusBorder': '#FFFFFF',
++	'foreground': '#F5F5F5',
++	'icon.foreground': '#F5F5F5',
++	'input.background': '#0D0D0D',
++	'input.border': '#8C8C8C',
++	'input.foreground': '#F5F5F5',
++	'input.placeholderForeground': '#B3B3B3',
+ 	'inputOption.activeBackground': '#2489DB82',
+ 	'inputOption.activeBorder': '#2488DB',
+ 	'keybindingLabel.foreground': '#CCCCCC',
+ 	'list.activeSelectionIconForeground': '#FFF',
+ 	'list.dropBackground': '#383B3D',
+-	'menu.background': '#1F1F1F',
+-	'menu.border': '#454545',
+-	'menu.foreground': '#CCCCCC',
+-	'menu.selectionBackground': '#0078d4',
++	'menu.background': '#000000',
++	'menu.border': '#3D3D3D',
++	'menu.foreground': '#F5F5F5',
++	'menu.selectionBackground': '#454545',
+ 	'menu.separatorBackground': '#454545',
+ 	'notificationCenterHeader.background': '#1F1F1F',
+ 	'notificationCenterHeader.foreground': '#CCCCCC',
+-	'notifications.background': '#1F1F1F',
+-	'notifications.border': '#2B2B2B',
++	'notifications.background': '#000000',
++	'notifications.border': '#3D3D3D',
+ 	'notifications.foreground': '#CCCCCC',
+-	'panel.background': '#181818',
+-	'panel.border': '#2B2B2B',
++	'panel.background': '#000000',
++	'panel.border': '#3D3D3D',
+ 	'panelInput.border': '#2B2B2B',
+-	'panelTitle.activeBorder': '#0078D4',
+-	'panelTitle.activeForeground': '#CCCCCC',
+-	'panelTitle.inactiveForeground': '#9D9D9D',
++	'panelTitle.activeBorder': '#FFFFFF',
++	'panelTitle.activeForeground': '#F5F5F5',
++	'panelTitle.inactiveForeground': '#B3B3B3',
+ 	'peekViewEditor.background': '#1F1F1F',
+ 	'peekViewEditor.matchHighlightBackground': '#BB800966',
+ 	'peekViewResult.background': '#1F1F1F',
+ 	'peekViewResult.matchHighlightBackground': '#BB800966',
+ 	'pickerGroup.border': '#3C3C3C',
+ 	'ports.iconRunningProcessForeground': '#369432',
+-	'progressBar.background': '#0078D4',
+-	'quickInput.background': '#222222',
++	'progressBar.background': '#FFFFFF',
++	'quickInput.background': '#000000',
+ 	'quickInput.foreground': '#CCCCCC',
+ 	'settings.dropdownBackground': '#313131',
+ 	'settings.dropdownBorder': '#3C3C3C',
+ 	'settings.headerForeground': '#FFFFFF',
+ 	'settings.modifiedItemIndicator': '#BB800966',
+-	'sideBar.background': '#181818',
+-	'sideBar.border': '#2B2B2B',
+-	'sideBar.foreground': '#CCCCCC',
+-	'sideBarSectionHeader.background': '#181818',
+-	'sideBarSectionHeader.border': '#2B2B2B',
++	'sideBar.background': '#000000',
++	'sideBar.border': '#3D3D3D',
++	'sideBar.foreground': '#F5F5F5',
++	'sideBarSectionHeader.background': '#000000',
++	'sideBarSectionHeader.border': '#3D3D3D',
+ 	'sideBarSectionHeader.foreground': '#CCCCCC',
+-	'sideBarTitle.foreground': '#CCCCCC',
+-	'statusBar.background': '#181818',
+-	'statusBar.border': '#2B2B2B',
+-	'statusBar.debuggingBackground': '#0078D4',
+-	'statusBar.debuggingForeground': '#FFFFFF',
++	'sideBarTitle.foreground': '#F5F5F5',
++	'statusBar.background': '#000000',
++	'statusBar.border': '#3D3D3D',
++	'statusBar.debuggingBackground': '#FFFFFF',
++	'statusBar.debuggingForeground': '#000000',
+ 	'statusBar.focusBorder': '#0078D4',
+-	'statusBar.foreground': '#CCCCCC',
+-	'statusBar.noFolderBackground': '#1F1F1F',
++	'statusBar.foreground': '#F5F5F5',
++	'statusBar.noFolderBackground': '#000000',
+ 	'statusBarItem.focusBorder': '#0078D4',
+ 	'statusBarItem.prominentBackground': '#6E768166',
+-	'statusBarItem.remoteBackground': '#0078D4',
+-	'statusBarItem.remoteForeground': '#FFFFFF',
+-	'tab.activeBackground': '#1F1F1F',
++	'statusBarItem.remoteBackground': '#FFFFFF',
++	'statusBarItem.remoteForeground': '#000000',
++	'tab.activeBackground': '#0D0D0D',
+ 	'tab.activeBorder': '#1F1F1F',
+-	'tab.activeBorderTop': '#0078D4',
+-	'tab.activeForeground': '#FFFFFF',
+-	'tab.border': '#2B2B2B',
+-	'tab.hoverBackground': '#1F1F1F',
+-	'tab.inactiveBackground': '#181818',
+-	'tab.inactiveForeground': '#9D9D9D',
++	'tab.activeBorderTop': '#FFFFFF',
++	'tab.activeForeground': '#F5F5F5',
++	'tab.border': '#3D3D3D',
++	'tab.hoverBackground': '#1F1F1F',
++	'tab.inactiveBackground': '#000000',
++	'tab.inactiveForeground': '#B3B3B3',
+ 	'tab.lastPinnedBorder': '#ccc3',
+ 	'tab.selectedBackground': '#37373D',
+ 	'tab.selectedBorderTop': '#6caddf',
+@@ -191,114 +191,114 @@ export const COLOR_THEME_DARK_INITIAL_COLORS = {
+ 	'tab.unfocusedActiveBorder': '#1F1F1F',
+ 	'tab.unfocusedActiveBorderTop': '#2B2B2B',
+ 	'tab.unfocusedHoverBackground': '#1F1F1F',
+-	'terminal.foreground': '#CCCCCC',
++	'terminal.foreground': '#F5F5F5',
+ 	'terminal.inactiveSelectionBackground': '#3A3D41',
+ 	'terminal.tab.activeBorder': '#0078D4',
+ 	'textBlockQuote.background': '#2B2B2B',
+ 	'textBlockQuote.border': '#616161',
+ 	'textCodeBlock.background': '#2B2B2B',
+-	'textLink.activeForeground': '#4daafc',
+-	'textLink.foreground': '#4daafc',
++	'textLink.activeForeground': '#FFFFFF',
++	'textLink.foreground': '#FFFFFF',
+ 	'textPreformat.background': '#3C3C3C',
+ 	'textPreformat.foreground': '#D0D0D0',
+ 	'textSeparator.foreground': '#21262D',
+-	'titleBar.activeBackground': '#181818',
+-	'titleBar.activeForeground': '#CCCCCC',
+-	'titleBar.border': '#2B2B2B',
+-	'titleBar.inactiveBackground': '#1F1F1F',
+-	'titleBar.inactiveForeground': '#9D9D9D',
+-	'welcomePage.progress.foreground': '#0078D4',
+-	'welcomePage.tileBackground': '#2B2B2B',
+-	'widget.border': '#313131'
++	'titleBar.activeBackground': '#000000',
++	'titleBar.activeForeground': '#F5F5F5',
++	'titleBar.border': '#3D3D3D',
++	'titleBar.inactiveBackground': '#000000',
++	'titleBar.inactiveForeground': '#B3B3B3',
++	'welcomePage.progress.foreground': '#FFFFFF',
++	'welcomePage.tileBackground': '#1A1A1A',
++	'widget.border': '#3D3D3D'
+ };
+ 
+ export const COLOR_THEME_LIGHT_INITIAL_COLORS = {
+ 	'actionBar.toggledBackground': '#dddddd',
+-	'activityBar.activeBorder': '#005FB8',
+-	'activityBar.background': '#F8F8F8',
+-	'activityBar.border': '#E5E5E5',
+-	'activityBar.foreground': '#1F1F1F',
+-	'activityBar.inactiveForeground': '#616161',
+-	'activityBarBadge.background': '#005FB8',
++	'activityBar.activeBorder': '#000000',
++	'activityBar.background': '#F0F0F0',
++	'activityBar.border': '#C4C4C4',
++	'activityBar.foreground': '#000000',
++	'activityBar.inactiveForeground': '#555555',
++	'activityBarBadge.background': '#000000',
+ 	'activityBarBadge.foreground': '#FFFFFF',
+-	'badge.background': '#CCCCCC',
+-	'badge.foreground': '#3B3B3B',
+-	'button.background': '#005FB8',
+-	'button.border': '#0000001a',
++	'badge.background': '#000000',
++	'badge.foreground': '#FFFFFF',
++	'button.background': '#000000',
++	'button.border': '#767676',
+ 	'button.foreground': '#FFFFFF',
+-	'button.hoverBackground': '#0258A8',
+-	'button.secondaryBackground': '#E5E5E5',
+-	'button.secondaryForeground': '#3B3B3B',
+-	'button.secondaryHoverBackground': '#CCCCCC',
++	'button.hoverBackground': '#333333',
++	'button.secondaryBackground': '#FFFFFF',
++	'button.secondaryForeground': '#1A1A1A',
++	'button.secondaryHoverBackground': '#CCCCCC',
+ 	'chat.slashCommandBackground': '#ADCEFF7A',
+ 	'chat.slashCommandForeground': '#26569E',
+ 	'chat.editedFileForeground': '#895503',
+-	'checkbox.background': '#F8F8F8',
+-	'checkbox.border': '#CECECE',
+-	'descriptionForeground': '#3B3B3B',
++	'checkbox.background': '#FFFFFF',
++	'checkbox.border': '#767676',
++	'descriptionForeground': '#555555',
+ 	'diffEditor.unchangedRegionBackground': '#f8f8f8',
+ 	'dropdown.background': '#FFFFFF',
+-	'dropdown.border': '#CECECE',
+-	'dropdown.foreground': '#3B3B3B',
++	'dropdown.border': '#767676',
++	'dropdown.foreground': '#1A1A1A',
+ 	'dropdown.listBackground': '#FFFFFF',
+-	'editor.background': '#FFFFFF',
+-	'editor.foreground': '#3B3B3B',
+-	'editor.inactiveSelectionBackground': '#E5EBF1',
++	'editor.background': '#FFFFFF',
++	'editor.foreground': '#1A1A1A',
++	'editor.inactiveSelectionBackground': '#E2E2E2',
+ 	'editor.selectionHighlightBackground': '#ADD6FF80',
+-	'editorGroup.border': '#E5E5E5',
+-	'editorGroupHeader.tabsBackground': '#F8F8F8',
+-	'editorGroupHeader.tabsBorder': '#E5E5E5',
++	'editorGroup.border': '#C4C4C4',
++	'editorGroupHeader.tabsBackground': '#F0F0F0',
++	'editorGroupHeader.tabsBorder': '#C4C4C4',
+ 	'editorGutter.addedBackground': '#2EA043',
+ 	'editorGutter.deletedBackground': '#F85149',
+ 	'editorGutter.modifiedBackground': '#005FB8',
+-	'editorIndentGuide.activeBackground1': '#939393',
+-	'editorIndentGuide.background1': '#D3D3D3',
+-	'editorLineNumber.activeForeground': '#171184',
+-	'editorLineNumber.foreground': '#6E7681',
++	'editorIndentGuide.activeBackground1': '#555555',
++	'editorIndentGuide.background1': '#C4C4C4',
++	'editorLineNumber.activeForeground': '#000000',
++	'editorLineNumber.foreground': '#555555',
+ 	'editorOverviewRuler.border': '#E5E5E5',
+ 	'editorSuggestWidget.background': '#F8F8F8',
+-	'editorWidget.background': '#F8F8F8',
+-	'errorForeground': '#F85149',
+-	'focusBorder': '#005FB8',
+-	'foreground': '#3B3B3B',
+-	'icon.foreground': '#3B3B3B',
+-	'input.background': '#FFFFFF',
+-	'input.border': '#CECECE',
+-	'input.foreground': '#3B3B3B',
+-	'input.placeholderForeground': '#767676',
++	'editorWidget.background': '#F0F0F0',
++	'errorForeground': '#AD1F33',
++	'focusBorder': '#000000',
++	'foreground': '#1A1A1A',
++	'icon.foreground': '#1A1A1A',
++	'input.background': '#FFFFFF',
++	'input.border': '#767676',
++	'input.foreground': '#1A1A1A',
++	'input.placeholderForeground': '#555555',
+ 	'inputOption.activeBackground': '#BED6ED',
+ 	'inputOption.activeBorder': '#005FB8',
+ 	'inputOption.activeForeground': '#000000',
+ 	'keybindingLabel.foreground': '#3B3B3B',
+-	'list.activeSelectionBackground': '#E8E8E8',
+-	'list.activeSelectionForeground': '#000000',
++	'list.activeSelectionBackground': '#CCCCCC',
++	'list.activeSelectionForeground': '#1A1A1A',
+ 	'list.activeSelectionIconForeground': '#000000',
+ 	'list.focusAndSelectionOutline': '#005FB8',
+-	'list.hoverBackground': '#F2F2F2',
+-	'menu.border': '#CECECE',
+-	'menu.selectionBackground': '#005FB8',
+-	'menu.selectionForeground': '#ffffff',
++	'list.hoverBackground': '#E2E2E2',
++	'menu.border': '#C4C4C4',
++	'menu.selectionBackground': '#CCCCCC',
++	'menu.selectionForeground': '#1A1A1A',
+ 	'notebook.cellBorderColor': '#E5E5E5',
+ 	'notebook.selectedCellBackground': '#C8DDF150',
+ 	'notificationCenterHeader.background': '#FFFFFF',
+ 	'notificationCenterHeader.foreground': '#3B3B3B',
+-	'notifications.background': '#FFFFFF',
+-	'notifications.border': '#E5E5E5',
++	'notifications.background': '#F0F0F0',
++	'notifications.border': '#C4C4C4',
+ 	'notifications.foreground': '#3B3B3B',
+-	'panel.background': '#F8F8F8',
+-	'panel.border': '#E5E5E5',
++	'panel.background': '#F0F0F0',
++	'panel.border': '#C4C4C4',
+ 	'panelInput.border': '#E5E5E5',
+-	'panelTitle.activeBorder': '#005FB8',
+-	'panelTitle.activeForeground': '#3B3B3B',
+-	'panelTitle.inactiveForeground': '#3B3B3B',
++	'panelTitle.activeBorder': '#000000',
++	'panelTitle.activeForeground': '#1A1A1A',
++	'panelTitle.inactiveForeground': '#555555',
+ 	'peekViewEditor.matchHighlightBackground': '#BB800966',
+ 	'peekViewResult.background': '#FFFFFF',
+ 	'peekViewResult.matchHighlightBackground': '#BB800966',
+ 	'pickerGroup.border': '#E5E5E5',
+ 	'pickerGroup.foreground': '#8B949E',
+ 	'ports.iconRunningProcessForeground': '#369432',
+-	'progressBar.background': '#005FB8',
+-	'quickInput.background': '#F8F8F8',
++	'progressBar.background': '#000000',
++	'quickInput.background': '#F0F0F0',
+ 	'quickInput.foreground': '#3B3B3B',
+ 	'searchEditor.textInputBorder': '#CECECE',
+ 	'settings.dropdownBackground': '#FFFFFF',
+@@ -307,35 +307,35 @@ export const COLOR_THEME_LIGHT_INITIAL_COLORS = {
+ 	'settings.modifiedItemIndicator': '#BB800966',
+ 	'settings.numberInputBorder': '#CECECE',
+ 	'settings.textInputBorder': '#CECECE',
+-	'sideBar.background': '#F8F8F8',
+-	'sideBar.border': '#E5E5E5',
+-	'sideBar.foreground': '#3B3B3B',
+-	'sideBarSectionHeader.background': '#F8F8F8',
+-	'sideBarSectionHeader.border': '#E5E5E5',
++	'sideBar.background': '#F0F0F0',
++	'sideBar.border': '#C4C4C4',
++	'sideBar.foreground': '#1A1A1A',
++	'sideBarSectionHeader.background': '#F0F0F0',
++	'sideBarSectionHeader.border': '#C4C4C4',
+ 	'sideBarSectionHeader.foreground': '#3B3B3B',
+-	'sideBarTitle.foreground': '#3B3B3B',
+-	'statusBar.background': '#F8F8F8',
+-	'statusBar.border': '#E5E5E5',
+-	'statusBar.debuggingBackground': '#FD716C',
+-	'statusBar.debuggingForeground': '#000000',
++	'sideBarTitle.foreground': '#1A1A1A',
++	'statusBar.background': '#F0F0F0',
++	'statusBar.border': '#C4C4C4',
++	'statusBar.debuggingBackground': '#000000',
++	'statusBar.debuggingForeground': '#FFFFFF',
+ 	'statusBar.focusBorder': '#005FB8',
+-	'statusBar.foreground': '#3B3B3B',
+-	'statusBar.noFolderBackground': '#F8F8F8',
++	'statusBar.foreground': '#1A1A1A',
++	'statusBar.noFolderBackground': '#F0F0F0',
+ 	'statusBarItem.compactHoverBackground': '#CCCCCC',
+ 	'statusBarItem.errorBackground': '#C72E0F',
+ 	'statusBarItem.focusBorder': '#005FB8',
+ 	'statusBarItem.hoverBackground': '#B8B8B850',
+ 	'statusBarItem.prominentBackground': '#6E768166',
+-	'statusBarItem.remoteBackground': '#005FB8',
++	'statusBarItem.remoteBackground': '#000000',
+ 	'statusBarItem.remoteForeground': '#FFFFFF',
+-	'tab.activeBackground': '#FFFFFF',
++	'tab.activeBackground': '#FFFFFF',
+ 	'tab.activeBorder': '#F8F8F8',
+-	'tab.activeBorderTop': '#005FB8',
+-	'tab.activeForeground': '#3B3B3B',
+-	'tab.border': '#E5E5E5',
+-	'tab.hoverBackground': '#FFFFFF',
+-	'tab.inactiveBackground': '#F8F8F8',
+-	'tab.inactiveForeground': '#868686',
++	'tab.activeBorderTop': '#000000',
++	'tab.activeForeground': '#1A1A1A',
++	'tab.border': '#C4C4C4',
++	'tab.hoverBackground': '#E2E2E2',
++	'tab.inactiveBackground': '#F0F0F0',
++	'tab.inactiveForeground': '#555555',
+ 	'tab.lastPinnedBorder': '#D4D4D4',
+ 	'tab.selectedBackground': '#E4E6F1',
+ 	'tab.selectedBorderTop': '#68a3da',
+@@ -343,25 +343,25 @@ export const COLOR_THEME_LIGHT_INITIAL_COLORS = {
+ 	'tab.unfocusedActiveBorder': '#F8F8F8',
+ 	'tab.unfocusedActiveBorderTop': '#E5E5E5',
+ 	'tab.unfocusedHoverBackground': '#F8F8F8',
+-	'terminal.foreground': '#3B3B3B',
++	'terminal.foreground': '#1A1A1A',
+ 	'terminal.inactiveSelectionBackground': '#E5EBF1',
+ 	'terminal.tab.activeBorder': '#005FB8',
+ 	'terminalCursor.foreground': '#005FB8',
+ 	'textBlockQuote.background': '#F8F8F8',
+ 	'textBlockQuote.border': '#E5E5E5',
+ 	'textCodeBlock.background': '#F8F8F8',
+-	'textLink.activeForeground': '#005FB8',
+-	'textLink.foreground': '#005FB8',
++	'textLink.activeForeground': '#000000',
++	'textLink.foreground': '#000000',
+ 	'textPreformat.background': '#0000001F',
+ 	'textPreformat.foreground': '#3B3B3B',
+ 	'textSeparator.foreground': '#21262D',
+-	'titleBar.activeBackground': '#F8F8F8',
+-	'titleBar.activeForeground': '#1E1E1E',
+-	'titleBar.border': '#E5E5E5',
+-	'titleBar.inactiveBackground': '#F8F8F8',
+-	'titleBar.inactiveForeground': '#8B949E',
+-	'welcomePage.tileBackground': '#F3F3F3',
+-	'widget.border': '#E5E5E5'
++	'titleBar.activeBackground': '#F0F0F0',
++	'titleBar.activeForeground': '#1A1A1A',
++	'titleBar.border': '#C4C4C4',
++	'titleBar.inactiveBackground': '#F0F0F0',
++	'titleBar.inactiveForeground': '#555555',
++	'welcomePage.tileBackground': '#FFFFFF',
++	'widget.border': '#C4C4C4'
+ };
+ 
+ export interface IWorkbenchTheme {
