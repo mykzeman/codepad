@@ -63,18 +63,22 @@ index a901b61..1a68886 100644
  				0
  			}
 diff --git a/src/main.rs b/src/main.rs
-index 5ebaa2f..039b1f5 100644
+index 5ebaa2f..5c6c069 100644
 --- a/src/main.rs
 +++ b/src/main.rs
-@@ -160,6 +160,7 @@ fn delete_existing_version(
+@@ -160,8 +160,10 @@ fn delete_existing_version(
  						);
  
  						FileHandle::new(&entry_path)
 +							.map_err(|err| process::add_file_users(log, &entry_path, err))
  					},
- 					Some(16),
+-					Some(16),
++					// About 5 minutes, since a virus scanner lets go by itself
++					Some(27),
  				)?;
-@@ -600,6 +601,17 @@ fn update(
+ 
+ 				file_handles.push_back(file_handle);
+@@ -600,6 +602,17 @@ fn update(
  			"New executable not found: {:?}, using traditional update method", new_exe_path
  		);
  		// Fall back to the original update method if no new executable is found
@@ -92,7 +96,7 @@ index 5ebaa2f..039b1f5 100644
  		do_update(log, code_path, update_folder_name)?;
  	}
  
-@@ -676,13 +688,13 @@ fn _main(log: &slog::Logger, args: &[String]) -> Result<(), Box<dyn error::Error
+@@ -676,13 +689,13 @@ fn _main(log: &slog::Logger, args: &[String]) -> Result<(), Box<dyn error::Error
  
  fn handle_error(log_path: &str) {
  	let msg = format!(
