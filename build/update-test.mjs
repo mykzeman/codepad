@@ -194,7 +194,8 @@ try {
   }
   if (ways.includes("opened-too-early")) {
     await update("opened-too-early", [], async (app, window) => {
-      // Keeps the update from being over before Codepad is opened again.
+      // Has the updater wait for it, so that it isn't over before Codepad is
+      // opened again.
       const leftover = start(["-e", "setInterval(() => {}, 1000)"], { ELECTRON_RUN_AS_NODE: "1" });
       const before = processes();
       const closed = window.waitForEvent("close", { timeout: 60_000 });

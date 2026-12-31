@@ -9,38 +9,37 @@ jobs:
   stuck:
     runs-on: windows-2022
     timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      matrix:
-        way: [opened-too-early]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - shell: bash
         run: mkdir installer && curl -fLo installer/setup.exe https://github.com/mykzeman/codepad/releases/download/1.143.18809/CodepadUserSetup-x64-1.143.18809.exe
-      # GitHub's machines run everything as administrator, and Codepad doesn't
-      # update itself then. So this runs as an ordinary user.
-      - name: Update Codepad as an ordinary user
-        shell: pwsh
+      - shell: pwsh
         run: |
-          $folder = 'C:\codepad-update'
-          npm install --no-save --no-package-lock --ignore-scripts --prefix $folder playwright@1.56.1
-          Copy-Item build/update-test.mjs $folder
-          Copy-Item installer/*.exe "$folder\setup.exe"
-          $password = ConvertTo-SecureString "Aa1!$(New-Guid)" -AsPlainText -Force
-          New-LocalUser tester -Password $password | Out-Null
-          Add-LocalGroupMember Users tester
-          icacls $folder /grant 'tester:(OI)(CI)F' /T /Q
-          $process = Start-Process (Get-Command node).Source -ArgumentList "$folder\update-test.mjs", "$folder\setup.exe", "$folder\screenshots", "${{ matrix.way }}" -WorkingDirectory $folder -Credential ([pscredential]::new('tester', $password)) -LoadUserProfile -RedirectStandardOutput "$folder\out.txt" -RedirectStandardError "$folder\err.txt" -PassThru
-          $finished = $process.WaitForExit(1200000)
-          Get-Content "$folder\out.txt", "$folder\err.txt"
-          if (-not $finished) { throw 'The test did not finish.' }
-          if ($process.ExitCode -ne 0) { throw 'The update did not work.' }
-
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        if: always()
-        with:
-          name: stuck-${{ matrix.way }}
-          path: C:\codepad-update\screenshots
-
+          Start-Process (Get-Item installer/setup.exe).FullName -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/MERGETASKS=!runcode' -Wait
+          $app = "$env:LOCALAPPDATA\Programs\Codepad"
+          function Try-Update($what) {
+            New-Item -ItemType Directory -Force "$app\_" | Out-Null
+            Remove-Item "$env:TEMP\*inno*updater*.log" -ErrorAction SilentlyContinue
+            $updater = Start-Process "$app\tools\inno_updater.exe" -ArgumentList "`"$app\Codepad.exe`"", 'true', 'test' -PassThru
+            Start-Sleep 8
+            Stop-Process $updater -Force -ErrorAction SilentlyContinue
+            "--- $what"
+            Get-ChildItem "$env:TEMP\*inno*updater*.log" | Get-Content | Select-Object -Last 4
+          }
+          # What each kind of use holds: the last file is the one in the way.
+          Start-Process "$app\Codepad.exe" -ArgumentList '--disable-gpu'
+          Start-Sleep 25
+          Get-CimInstance Win32_Process -Filter "Name='Codepad.exe'" | ForEach-Object { "$($_.ProcessId) $($_.CommandLine)".Substring(0, 150) } -ErrorAction SilentlyContinue
+          Try-Update 'Codepad open'
+          Stop-Process -Name Codepad -Force; Start-Sleep 3
+          Rename-Item "$app\ffmpeg.dll" ffmpeg.off
+          Start-Process "$app\Codepad.exe" -ErrorAction Continue
+          Start-Sleep 5
+          Get-Process Codepad -ErrorAction SilentlyContinue | Format-Table Id, MainWindowTitle, StartTime
+          Try-Update 'Codepad stuck while starting, with a file missing'
+          Stop-Process -Name Codepad -Force -ErrorAction SilentlyContinue; Start-Sleep 3
+          $file = [IO.File]::Open("$app\Codepad.exe", 'Open', 'Read', 'Read')
+          Try-Update 'another program reading Codepad.exe'
+          $file.Close()
